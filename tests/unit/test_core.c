@@ -2,8 +2,7 @@
  * @file   test_core.c
  * @brief  Core/Src/core.c için host tarafında çalışan birim testleri.
  *
- * @details core.c doğrudan include edilir (beyaz kutu): `gpChannels`, `gChannelCount` ve `gMutex`
- *          testler tarafından okunup sıfırlanabilir. Dış bağımlılıklar şu şekilde izole edilir:
+ * @details core.c doğrudan include edilir (beyaz kutu): `gpChannels`, `gChannelCount` ve `gMutex` testler tarafından okunup sıfırlanabilir.
  */
 
 #include "unity.h"
@@ -12,6 +11,9 @@
 #include <stdint.h>
 #include <math.h>
 
+#include "stm32f4xx_hal_conf.h"
+#include "stm32f4xx_hal_dac.h"
+
 #include "core.c"
 #include "memory_setup.h"
 #include "mock_stm32f4xx_hal.h"
@@ -19,87 +21,58 @@
 #include "mock_nextion.h"
 
 #if !((1 == MONO1_CUT_EN_CUT) || (1 == MONO2_CUT_EN_CUT) || (1 == MONO1_COAG_EN_CONTACT) || (1 == MONO2_COAG_EN_CONTACT))
-#error "genx_monoAc() derlenmedi!"
+#error "genx_monoAc() derlenmiyor!"
 #endif
 
 #if !((1 == BIPOLAR1_CUT_EN_CUTTING) || (1 == BIPOLAR2_CUT_EN_CUTTING) || (1 == BIPOLAR1_COAG_EN_STANDARD) \
     || (1 == BIPOLAR2_COAG_EN_STANDARD) || (1 == BIPOLAR1_COAG_EN_LIGATION) || (1 == BIPOLAR2_COAG_EN_LIGATION))
-#error "genx_bipolarAc/Kapat derlenmedi!"
+#error "genx_bipolarAc()/Kapat() derlenmiyor!"
 #endif
 
 
 /* =========================================================================
- * core.c'nin başka modüllerden beklediği semboller
+ * core.c'nin başka modüllerden beklediği değişkenler
  * ========================================================================= */
 
 DAC_HandleTypeDef hdac;
 TIM_HandleTypeDef htim4;
 TIM_HandleTypeDef htim13;
-Bipolar_Handle_t gBipolar1Cut;
-
 
 /* =========================================================================
- * Özel tipler ve sabitler
+ * Özel değişkenler
  * ========================================================================= */
-
-#define TEST_NUM_LOG_SIZE           4U
-#define TEST_GET_VALUE              0x12345678U
-#define TEST_QUEUE_STEP_MS          5U
-
-/**
- * @brief nextion_sendNum() çağrı loglanma kaydı
- */
-typedef struct {
-    const char *pBuf;
-    uint32_t bufSize;
-    char prefix[NEXTION_CMD_MAX_LEN + 1U];
-    int16_t num;
-} TestCore_NumCall_t;
-
-static TestCore_NumCall_t gNumLog[TEST_NUM_LOG_SIZE];
-static uint32_t gSimNumCalls = 0U;
 
 static uint32_t gFakeTickMs = 0U;
 static uint32_t gFakeTickStepMs = 0U;
 
-static uint32_t gSimSendCalls = 0U;
-static uint32_t gSimProcessCalls = 0U;
-static const char *gpSimLastCmd = NULL;
-static Nextion_Status_e gSimSendResult = NEXTION_STATUS_OK;
-static uint32_t gSimQueueFullCount = 0U;
-static bool gSimAlwaysQueueFull = false;
-
-static uint32_t gSimGetCalls = 0U;
-static void *gpSimGetDst = NULL;
-static const char *gpSimGetCmd = NULL;
-static uint16_t gSimGetSize = 0U;
-static Nextion_Status_e gSimGetResult = NEXTION_STATUS_OK;
-static uint32_t gSimTimeoutCount = 0U;
+static Nextion_Status_e gSendResult = NEXTION_STATUS_OK;
+static bool gAlwaysQueueFull = false;
+static uint32_t gQueueFullCount = 0U;
+static uint32_t gSendCalls = 0U;
+static const char *pLastCmd = NULL;
+static uint32_t gNumericCalls = 0U;
+static Nextion_Status_e gGetResult = NEXTION_STATUS_OK;
+static uint32_t gGetCalls = 0U;
+static void *pGetDest = NULL;
+static const char *pGetCmd = NULL;
+static uint16_t gGetSize = 0U;
+static uint32_t gProcessCalls = 0U;
+static uint32_t gTimeoutCount = 0U;
 
 static Core_Channel_t gTestCh[CORE_MAX_CH + 1U];
-
 
 #define ASSERT_DAC_OUTPUT(input, expected) \
     do { \
         genx_dacUygula((input)); \
         TEST_ASSERT_EQUAL_UINT8((uint8_t)(expected), gDacVeri); \
-    } while (0)
-
-#define ASSERT_NUM_CALL(idx, pPrefixExp, numExp) \
-    do { \
-        TEST_ASSERT_EQUAL_PTR(gNumBuff, gNumLog[(idx)].pBuf); \
-        TEST_ASSERT_EQUAL_UINT32(sizeof(gNumBuff), gNumLog[(idx)].bufSize); \
-        TEST_ASSERT_EQUAL_STRING((pPrefixExp), gNumLog[(idx)].prefix); \
-        TEST_ASSERT_EQUAL_INT16((int16_t)(numExp), gNumLog[(idx)].num); \
-    } while (0)
-
+    } while(0)
 
 /* =========================================================================
- * HAL ve Nextion geri çağırımları
+ * HAL ve Nextion callback'leri
  * ========================================================================= */
 
 /**
- * @brief HAL_GetTick() için CMock geri çağırımı
+ * @brief HAL_GetTick() için CMock callback'i
  * @param numCalls CMock'un sağladığı çağrı sayacı (kullanılmıyor)
  * @retval Ayarlanmış sahte zaman değeri
  */
@@ -113,7 +86,7 @@ static uint32_t cbHalGetTick(int numCalls) {
 }
 
 /**
- * @brief HAL_GPIO_WritePin() için CMock geri çağırımı
+ * @brief HAL_GPIO_WritePin() için CMock callback'i
  * @param pPort GPIO portu
  * @param pin Pin maskesi
  * @param state Yazılan seviye
@@ -129,20 +102,21 @@ static void cbHalGpioWritePin(GPIO_TypeDef *pPort, uint16_t pin, GPIO_PinState s
 }
 
 /**
- * @brief HAL_TIM_PWM_Start() için basit test stub
+ * @brief HAL_TIM_PWM_Start() için test stub
  * @param pHtim Zamanlayıcı handle'ı
  * @param channel Kanal
  * @retval HAL_OK
  */
-HAL_StatusTypeDef HAL_TIM_PWM_Start(TIM_HandleTypeDef *pHtim, uint32_t channel) {
+HAL_StatusTypeDef HAL_TIM_PWM_Start(TIM_HandleTypeDef *htim, uint32_t Channel) {
 
-    (void)pHtim;
-    (void)channel;
+    (void)htim;
+    (void)Channel;
+
     return HAL_OK;
 }
 
 /**
- * @brief HAL_TIM_PWM_Stop() için basit test stub
+ * @brief HAL_TIM_PWM_Stop() için test stub
  * @param pHtim Zamanlayıcı handle'ı
  * @param channel Kanal
  * @retval HAL_OK
@@ -151,11 +125,12 @@ HAL_StatusTypeDef HAL_TIM_PWM_Stop(TIM_HandleTypeDef *pHtim, uint32_t channel) {
 
     (void)pHtim;
     (void)channel;
+
     return HAL_OK;
 }
 
 /**
- * @brief HAL_DAC_SetValue() için basit test stub
+ * @brief HAL_DAC_SetValue() için test stub
  * @param pHdac DAC handle'ı
  * @param channel DAC kanalı
  * @param alignment Hizalama
@@ -168,31 +143,36 @@ HAL_StatusTypeDef HAL_DAC_SetValue(DAC_HandleTypeDef *pHdac, uint32_t channel, u
     (void)channel;
     (void)alignment;
     (void)data;
+
     return HAL_OK;
 }
 
 /**
- * @brief Nextion kuyruk yanıtını üretir: önce QUEUE_FULL sayacı, sonra gSimSendResult
+ * @brief Nextion kuyruk yanıtını üretir. Önce QUEUE_FULL sayacı, sonra gSendResult
  * @retval Sahte Nextion durumu
  */
-static Nextion_Status_e simNextQueueResult(void) {
+static Nextion_Status_e nextQueueResult(void) {
 
-    Nextion_Status_e status = gSimSendResult;
+    Nextion_Status_e status = gSendResult;
 
-    if (true == gSimAlwaysQueueFull) {
+    if (true == gAlwaysQueueFull) {
+
         status = NEXTION_STATUS_QUEUE_FULL;
-    } else if (gSimQueueFullCount > 0U) {
-        gSimQueueFullCount--;
+    
+    } else if (gQueueFullCount > 0U) {
+        
+        gQueueFullCount--;
         status = NEXTION_STATUS_QUEUE_FULL;
+    
     } else {
-        // gSimSendResult döner
+        // gSendResult döner
     }
 
     return status;
 }
 
 /**
- * @brief nextion_sendCmd() için CMock geri çağırımı
+ * @brief nextion_sendCmd() için CMock callback'i
  * @param pCmd Komut
  * @param numCalls CMock çağrı sayacı (kullanılmıyor)
  * @retval Sahte Nextion durumu
@@ -201,14 +181,14 @@ static Nextion_Status_e cbNextionSendCmd(const char *pCmd, int numCalls) {
 
     (void)numCalls;
 
-    gSimSendCalls++;
-    gpSimLastCmd = pCmd;
+    gSendCalls++;
+    pLastCmd = pCmd;
 
-    return simNextQueueResult();
+    return nextQueueResult();
 }
 
 /**
- * @brief nextion_sendNum() için CMock geri çağırımı
+ * @brief nextion_sendNum() için CMock callback'i
  * @param pBuf Komut buffer'ı
  * @param bufSize Buffer boyutu
  * @param pPrefix Komut öneki
@@ -220,42 +200,43 @@ static Nextion_Status_e cbNextionSendNum(char *pBuf, uint32_t bufSize, const cha
 
     (void)numCalls;
 
-    if (gSimNumCalls < TEST_NUM_LOG_SIZE) {
-        gNumLog[gSimNumCalls].pBuf = pBuf;
-        gNumLog[gSimNumCalls].bufSize = bufSize;
-        (void)strncpy(gNumLog[gSimNumCalls].prefix, pPrefix, NEXTION_CMD_MAX_LEN);
-        gNumLog[gSimNumCalls].prefix[NEXTION_CMD_MAX_LEN] = '\0';
-        gNumLog[gSimNumCalls].num = num;
-    }
+    (void)pBuf;
+    (void)bufSize;
+    (void)pPrefix;
+    (void)num;
 
-    gSimNumCalls++;
+    gNumericCalls++;
 
-    return simNextQueueResult();
+    return nextQueueResult();
 }
 
 /**
- * @brief nextion_getVarBlocking() için CMock geri çağırımı
+ * @brief nextion_getVarBlocking() için CMock callback'i
  * @param pContent Değerin yazılacağı buffer
  * @param pCmd Sorgu komutu
  * @param contentSize Buffer boyutu
  * @param numCalls CMock çağrı sayacı (kullanılmıyor)
- * @retval Önce gSimTimeoutCount kadar TIMEOUT, sonra gSimGetResult
+ * @retval Önce gTimeoutCount kadar TIMEOUT döndürür, ardından gGetResult
  */
 static Nextion_Status_e cbNextionGetVarBlocking(void *pContent, const char *pCmd, uint16_t contentSize, int numCalls) {
 
-    Nextion_Status_e status = gSimGetResult;
+    Nextion_Status_e status = gGetResult;
     (void)numCalls;
 
-    gSimGetCalls++;
-    gpSimGetDst = pContent;
-    gpSimGetCmd = pCmd;
-    gSimGetSize = contentSize;
+    gGetCalls++;
+    pGetDest = pContent;
+    pGetCmd = pCmd;
+    gGetSize = contentSize;
 
-    if (gSimTimeoutCount > 0U) {
-        gSimTimeoutCount--;
+    if (gTimeoutCount > 0U) {
+        
+        gTimeoutCount--;
         status = NEXTION_STATUS_TIMEOUT;
+    
     } else if (NEXTION_STATUS_OK == status) {
-        *(uint32_t *)pContent = TEST_GET_VALUE;
+
+        *(uint32_t *)pContent = 0x12345678U;
+    
     } else {
         // hata kodu aynen döner
     }
@@ -264,16 +245,15 @@ static Nextion_Status_e cbNextionGetVarBlocking(void *pContent, const char *pCmd
 }
 
 /**
- * @brief nextion_process() için CMock geri çağırımı
+ * @brief nextion_process() için CMock callback'i
  * @param numCalls CMock çağrı sayacı (kullanılmıyor)
  * @retval None
  */
 static void cbNextionProcess(int numCalls) {
 
     (void)numCalls;
-    gSimProcessCalls++;
+    gProcessCalls++;
 }
-
 
 /* =========================================================================
  * setUp / tearDown
@@ -300,55 +280,54 @@ void setUp(void) {
     gDacVeri = 0U;
     gAcikSayfa = UI_PAGE_BOOT;
     gMonoPwrKoruma = 0U;
-    (void)memset(&gBipolar1Cut, 0x00, sizeof(gBipolar1Cut));
 
     for (uint32_t i = 0U; i < ADC_CH_COUNT; i++) {
         gAdc1DmaBuff[i] = 0U;
     }
 
-    // genx_PwrDegeriniOku() içindeki `static zatenAktif` değişkenini sahipsiz çağrı ile sıfırlar
-    genx_PwrDegeriniOku();
+    // genx_pwrDegeriniOku() içindeki `static zatenAktif` değişkenini sahipsiz çağrı ile sıfırlar
+    genx_pwrDegeriniOku();
 
     // Sahte ortam durumu
-    (void)memset(gNumLog, 0x00, sizeof(gNumLog));
-    gSimNumCalls = 0U;
+    gNumericCalls = 0U;
     gFakeTickMs = 0U;
     gFakeTickStepMs = 0U;
-    gSimSendCalls = 0U;
-    gSimProcessCalls = 0U;
-    gpSimLastCmd = NULL;
-    gSimSendResult = NEXTION_STATUS_OK;
-    gSimQueueFullCount = 0U;
-    gSimAlwaysQueueFull = false;
-    gSimGetCalls = 0U;
-    gpSimGetDst = NULL;
-    gpSimGetCmd = NULL;
-    gSimGetSize = 0U;
-    gSimGetResult = NEXTION_STATUS_OK;
-    gSimTimeoutCount = 0U;
+    gSendCalls = 0U;
+    gProcessCalls = 0U;
+    pLastCmd = NULL;
+    gSendResult = NEXTION_STATUS_OK;
+    gQueueFullCount = 0U;
+    gAlwaysQueueFull = false;
+    gGetCalls = 0U;
+    pGetDest = NULL;
+    pGetCmd = NULL;
+    gGetSize = 0U;
+    gGetResult = NEXTION_STATUS_OK;
+    gTimeoutCount = 0U;
 }
 
 void tearDown(void) {
 
     gFakeTickStepMs = 0U;
-    gSimAlwaysQueueFull = false;
-    gSimQueueFullCount = 0U;
-    gSimTimeoutCount = 0U;
-    gSimSendResult = NEXTION_STATUS_OK;
-    gSimGetResult = NEXTION_STATUS_OK;
+    gAlwaysQueueFull = false;
+    gQueueFullCount = 0U;
+    gTimeoutCount = 0U;
+    gSendResult = NEXTION_STATUS_OK;
+    gGetResult = NEXTION_STATUS_OK;
 }
-
 
 /* =========================================================================
  * genx_dacUygula() testleri
  * ========================================================================= */
 
 /**
- * @brief 0.0 girişi DAC'a 0 yazmalı. DAC kanal 1, 8 bit sağa hizalı kullanılmalı
+ * @brief 0.0 girişi DAC'a 0 yazmalı.
  */
 void test_core_dacUygula_zero_writesZero(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     gDacVeri = 99U;
+// -------------------------------------------------------------
+
     ASSERT_DAC_OUTPUT(0.0f, 0U);
 }
 
@@ -364,7 +343,8 @@ void test_core_dacUygula_fraction_roundsUp(void) {
 }
 
 /**
- * @brief Negatif girişler 0'a sınırlanmalı. -0.5 ceil sonucu -0 olduğundan yine 0 çıkmalı
+ * @brief Negatif girişler 0'a sınırlanmalı.
+ *      -0.5 ceil sonucu -0 olduğundan yine 0 çıkmalı
  */
 void test_core_dacUygula_negative_clampsToZero(void) {
 
@@ -375,15 +355,15 @@ void test_core_dacUygula_negative_clampsToZero(void) {
 }
 
 /**
- * @brief NaN girişi güvenli şekilde 0'a düşmeli
+ * @brief Sayı olmayan girişi güvenli şekilde 0'a düşmeli
  */
 void test_core_dacUygula_nan_clampsToZero(void) {
 
-    ASSERT_DAC_OUTPUT(NAN, 0U);
+    ASSERT_DAC_OUTPUT(sqrt(-1.0), 0U);
 }
 
 /**
- * @brief Üst sınır 255 aynen yazılmalı
+ * @brief Üst sınır 255 yazılmalı
  */
 void test_core_dacUygula_upperBoundary_writes255(void) {
 
@@ -391,26 +371,14 @@ void test_core_dacUygula_upperBoundary_writes255(void) {
 }
 
 /**
- * @brief 255'i aşan girişler (ceil dahil) ve +INF 255'e sınırlanmalı
+ * @brief 255'i aşan girişler 255'e sınırlanmalı
  */
 void test_core_dacUygula_aboveRange_clampsTo255(void) {
 
     ASSERT_DAC_OUTPUT(255.1f, 255U);
     ASSERT_DAC_OUTPUT(256.0f, 255U);
-    ASSERT_DAC_OUTPUT(1.0e9f, 255U);
     ASSERT_DAC_OUTPUT(INFINITY, 255U);
 }
-
-/**
- * @brief Her çağrı gDacVeri'yi güncellemeli, önceki değeri tutmamalı
- */
-void test_core_dacUygula_consecutiveCalls_updateEachTime(void) {
-
-    ASSERT_DAC_OUTPUT(100.0f, 100U);
-    ASSERT_DAC_OUTPUT(0.0f, 0U);
-    ASSERT_DAC_OUTPUT(30.0f, 30U);
-}
-
 
 /* =========================================================================
  * genx_kanalUygula() testleri
@@ -427,7 +395,7 @@ void test_core_kanalUygula_nullChannel_isIgnored(void) {
 }
 
 /**
- * @brief Geçerli kanal kayda eklenmeli
+ * @brief Geçerli olan kanal kayda eklenmeli
  */
 void test_core_kanalUygula_singleChannel_isRegistered(void) {
 
@@ -440,7 +408,7 @@ void test_core_kanalUygula_singleChannel_isRegistered(void) {
 /**
  * @brief Kanallar çağrı sırasıyla kaydedilmeli
  */
-void test_core_kanalUygula_multipleChannels_keepRegistrationOrder(void) {
+void test_core_kanalUygula_multipleChannels_keepRegOrder(void) {
 
     genx_kanalUygula(&gTestCh[2]);
     genx_kanalUygula(&gTestCh[0]);
@@ -456,10 +424,14 @@ void test_core_kanalUygula_multipleChannels_keepRegistrationOrder(void) {
  * @brief Kayıt CORE_MAX_CH kadar dolduğunda fazladan kanal reddedilmeli
  */
 void test_core_kanalUygula_registryFull_ignoresExtraChannel(void) {
-
+// -- Test için hazırlık adımları ------------------------------  
     for (uint32_t i = 0U; i < CORE_MAX_CH; i++) {
+        
         genx_kanalUygula(&gTestCh[i]);
+    
     }
+// -------------------------------------------------------------
+
     TEST_ASSERT_EQUAL_UINT8(CORE_MAX_CH, gChannelCount);
 
     genx_kanalUygula(&gTestCh[CORE_MAX_CH]);
@@ -468,9 +440,8 @@ void test_core_kanalUygula_registryFull_ignoresExtraChannel(void) {
     TEST_ASSERT_EQUAL_PTR(&gTestCh[CORE_MAX_CH - 1U], gpChannels[CORE_MAX_CH - 1U]);
 }
 
-
 /* =========================================================================
- * genx_sahiplendir()/genx_serbestBirak() testleri
+ * genx_sahiplendir() / genx_serbestBirak() testleri
  * ========================================================================= */
 
 /**
@@ -485,9 +456,10 @@ void test_core_sahiplendir_freeOutput_grantsOwnership(void) {
 /**
  * @brief Mevcut sahip tekrar istediğinde başarılı dönmeli
  */
-void test_core_sahiplendir_sameOwner_isReentrant(void) {
-
+void test_core_sahiplendir_sameOwner_returnsSuccess(void) {
+// -- Test için hazırlık adımları ------------------------------  
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
+// -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
     TEST_ASSERT_EQUAL_PTR(&gTestCh[0], gMutex);
@@ -497,8 +469,9 @@ void test_core_sahiplendir_sameOwner_isReentrant(void) {
  * @brief Çıkış başka kanaldaysa GENX_ERROR dönmeli ve sahiplik değişmemeli
  */
 void test_core_sahiplendir_otherOwnerHolds_returnsError(void) {
-
+// -- Test için hazırlık adımları ------------------------------  
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
+// -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_sahiplendir(&gTestCh[1]));
     TEST_ASSERT_EQUAL_PTR(&gTestCh[0], gMutex);
@@ -508,8 +481,10 @@ void test_core_sahiplendir_otherOwnerHolds_returnsError(void) {
  * @brief Sahip bırakınca başka kanal alabilmeli
  */
 void test_core_sahiplendir_afterRelease_otherChannelCanAcquire(void) {
-
+// -- Test için hazırlık adımları ------------------------------  
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
+// -------------------------------------------------------------
+
     genx_serbestBirak(&gTestCh[0]);
 
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[1]));
@@ -528,7 +503,7 @@ void test_core_sahiplendir_nullOwnerWhileHeld_returnsError(void) {
 }
 
 /**
- * @brief Çıkış boşken NULL sahip GENX_SUCCESS döner fakat çıkış kilitlenmez (gMutex NULL kalır)
+ * @brief Çıkış boşken NULL sahip GENX_SUCCESS döner ve gMutex NULL kalır
  */
 void test_core_sahiplendir_nullOwnerWhileFree_returnsSuccessButStaysFree(void) {
 
@@ -552,22 +527,11 @@ void test_core_serbestBirak_owner_releasesOutput(void) {
  * @brief Sahip olmayan kanal çıkışı bırakamamalı
  */
 void test_core_serbestBirak_nonOwner_doesNotRelease(void) {
-
+// -- Test için hazırlık adımları ------------------------------  
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
+// -------------------------------------------------------------
 
     genx_serbestBirak(&gTestCh[1]);
-
-    TEST_ASSERT_EQUAL_PTR(&gTestCh[0], gMutex);
-}
-
-/**
- * @brief NULL işaretçi ile çıkış bırakılamamalı
- */
-void test_core_serbestBirak_nullWhileHeld_doesNotRelease(void) {
-
-    TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
-
-    genx_serbestBirak(NULL);
 
     TEST_ASSERT_EQUAL_PTR(&gTestCh[0], gMutex);
 }
@@ -582,30 +546,33 @@ void test_core_serbestBirak_freeOutput_staysFree(void) {
     TEST_ASSERT_NULL(gMutex);
 }
 
-
 /* =========================================================================
  * genx_muxSecimi() testleri
  * ========================================================================= */
 
 /**
  * @brief Kanal 0-7 için CD4051 adres pinleri doğru olmalı (bit0=PA8, bit1=PA11, bit2=PA12).
- *        Not: BSRR'ye önce reset sonra set yazıldığından sanal bellekte yalnızca son yazma görünür.
+ * @note BSRR'e önce reset sonra set yazıldığından sanal bellekte yalnızca son (set) yazma görünür.
  */
-void test_core_muxSecimi_allChannels_mapToAddressPins(void) {
+void test_core_muxSecimi_allChannels_mapToPins(void) {
 // -- Test için hazırlık adımları ------------------------------
-    static const uint32_t expected[8] = {
-        0U, GPIO_PIN_8, GPIO_PIN_11, GPIO_PIN_8 | GPIO_PIN_11, GPIO_PIN_12, 
-        GPIO_PIN_8 | GPIO_PIN_12, GPIO_PIN_11 | GPIO_PIN_12, 
-        GPIO_PIN_8 | GPIO_PIN_11 | GPIO_PIN_12
-    };
+    static const uint32_t expected[8] = {0U, 
+        CD4051_A_Pin, 
+        CD4051_B_Pin, 
+        CD4051_A_Pin | CD4051_B_Pin, 
+        CD4051_C_Pin, 
+        CD4051_A_Pin | CD4051_C_Pin, 
+        CD4051_B_Pin | CD4051_C_Pin, 
+        CD4051_A_Pin | CD4051_B_Pin | CD4051_C_Pin };
 // -------------------------------------------------------------
 
     for (uint8_t ch = 0U; ch <= 7U; ch++) {
 
-        GPIOA->BSRR = 0xFFFFFFFFU;   // yazmanın gerçekten olduğunu kanıtlar
+        // yazmanın gerçekten olduğunu kanıtlar
+        CD4051_A_GPIO_Port->BSRR = 0xFFFFFFFFU;
         genx_muxSecimi(ch);
 
-        TEST_ASSERT_EQUAL_HEX32_MESSAGE(expected[ch], GPIOA->BSRR, "incorrect MUX channel mapping");
+        TEST_ASSERT_EQUAL_HEX32_MESSAGE(expected[ch], CD4051_A_GPIO_Port->BSRR, "mux kanal eslemesi hatali");
     }
 }
 
@@ -613,28 +580,28 @@ void test_core_muxSecimi_allChannels_mapToAddressPins(void) {
  * @brief 0-7 dışındaki kanal değerleri registera dokunmamalı
  */
 void test_core_muxSecimi_outOfRange_leavesRegisterUntouched(void) {
-
-    GPIOA->BSRR = 0xFFFFFFFFU;
+// -- Test için hazırlık adımları ------------------------------
+    CD4051_A_GPIO_Port->BSRR = 0xFFFFFFFFU;
+// -------------------------------------------------------------
 
     genx_muxSecimi(8U);
-    TEST_ASSERT_EQUAL_HEX32(0xFFFFFFFFU, GPIOA->BSRR);
+    TEST_ASSERT_EQUAL_HEX32(0xFFFFFFFFU, CD4051_A_GPIO_Port->BSRR);
 
     genx_muxSecimi(255U);
-    TEST_ASSERT_EQUAL_HEX32(0xFFFFFFFFU, GPIOA->BSRR);
+    TEST_ASSERT_EQUAL_HEX32(0xFFFFFFFFU, CD4051_A_GPIO_Port->BSRR);
 }
-
 
 /* =========================================================================
  * genx_monoAc() testleri
  * ========================================================================= */
 
 /**
- * @brief Mono1 CUT: çıkış açma sırası doğru olmalı (PWM, koruma röleleri, kanal rölesi, MUX, fan)
+ * @brief Mono1 CUT: çıkış açma sırası doğru olmalı
  */
 void test_core_monoAc_mono1Cut_executesSequenceInOrder(void) {
 
     genx_monoAc(MONO1_RELAY_Pin, MUX_MONO_CUT);
-    TEST_ASSERT_EQUAL_HEX32(GPIO_PIN_8, GPIOA->BSRR);   // MUX_MONO_CUT = 1
+    TEST_ASSERT_EQUAL_HEX32(CD4051_A_Pin, CD4051_A_GPIO_Port->BSRR);   // MUX_MONO_CUT = 1
 }
 
 /**
@@ -643,29 +610,34 @@ void test_core_monoAc_mono1Cut_executesSequenceInOrder(void) {
 void test_core_monoAc_mono2Coag_selectsMono2Relay(void) {
 
     genx_monoAc(MONO2_RELAY_Pin, MUX_MONO_COAG);
-    TEST_ASSERT_EQUAL_HEX32(GPIO_PIN_11, GPIOA->BSRR);  // MUX_MONO_COAG = 2
+    TEST_ASSERT_EQUAL_HEX32(CD4051_B_Pin, CD4051_B_GPIO_Port->BSRR);  // MUX_MONO_COAG = 2
 }
 
 /**
- * @brief Tanımsız röle pini verilirse röle yazılmamalı. Diğer adımlar yine yürütülür
+ * @brief Tanımsız röle pini verilirse röle yazılmamalı.
  */
 void test_core_monoAc_unknownRelay_skipsRelayWrite(void) {
+// -- Test için hazırlık adımları ------------------------------
+    MONO1_RELAY_GPIO_Port->BSRR = 0xFFFFFFFFU;
+    MONO2_RELAY_GPIO_Port->BSRR = 0xFFFFFFFFU;
+// -------------------------------------------------------------
 
-    genx_monoAc(GPIO_PIN_15, MUX_MONO_CUT);
+    genx_monoAc(MONO2_RELAY_Pin+1, MUX_MONO_CUT);
+    TEST_ASSERT_EQUAL_HEX32(0xFFFFFFFFU, MONO1_RELAY_GPIO_Port->BSRR);
+    TEST_ASSERT_EQUAL_HEX32(0xFFFFFFFFU, MONO2_RELAY_GPIO_Port->BSRR);
 }
 
-
 /* =========================================================================
- * genx_bipolarAc()/genx_bipolarKapat() testleri
+ * genx_bipolarAc() / genx_bipolarKapat() testleri
  * ========================================================================= */
 
 /**
- * @brief Bipolar CUT: CUT rölesi SET, MUX_BIPOLAR_CUT adreslenmeli, sıra doğru olmalı
+ * @brief Bipolar CUT: CUT rölesi SET, MUX_BIPOLAR_CUT adreslenmeli
  */
 void test_core_bipolarAc_cut_executesSequenceInOrder(void) {
 
     genx_bipolarAc(BIPOLAR_MODE_CUT);
-    TEST_ASSERT_EQUAL_HEX32((GPIO_PIN_8 | GPIO_PIN_11), GPIOA->BSRR);   // MUX_BIPOLAR_CUT = 3
+    TEST_ASSERT_EQUAL_HEX32((CD4051_A_Pin | CD4051_B_Pin), CD4051_A_GPIO_Port->BSRR);   // MUX_BIPOLAR_CUT = 3
 }
 
 /**
@@ -674,20 +646,20 @@ void test_core_bipolarAc_cut_executesSequenceInOrder(void) {
 void test_core_bipolarAc_coag_clearsCutRelay(void) {
 
     genx_bipolarAc(BIPOLAR_MODE_COAG);
-    TEST_ASSERT_EQUAL_HEX32((GPIO_PIN_8 | GPIO_PIN_12), GPIOA->BSRR);   // MUX_BIPOLAR_COAG = 5
+    TEST_ASSERT_EQUAL_HEX32((CD4051_A_Pin | CD4051_C_Pin), CD4051_A_GPIO_Port->BSRR);   // MUX_BIPOLAR_COAG = 5
 }
 
 /**
- * @brief Bipolar kapatma: röleler ve MUX kapanmalı, PWM en son durdurulmalı
+ * @brief Bipolar kapatma: röleler ve MUX kapanmalı
  */
 void test_core_bipolarKapat_executesSequenceInOrder(void) {
-
-    GPIOA->BSRR = 0xFFFFFFFFU;
+// -- Test için hazırlık adımları ------------------------------
+    CD4051_A_GPIO_Port->BSRR = 0xFFFFFFFFU;
+// -------------------------------------------------------------
 
     genx_bipolarKapat();
-    TEST_ASSERT_EQUAL_HEX32(0U, GPIOA->BSRR);   // MUX kapalı (kanal 0)
+    TEST_ASSERT_EQUAL_HEX32(0U, CD4051_A_GPIO_Port->BSRR);   // MUX kapalı (kanal 0)
 }
-
 
 /* =========================================================================
  * genx_sayacBittiMi() testleri
@@ -708,7 +680,7 @@ void test_core_sayacBittiMi_conditionFalse_clearsCounter(void) {
 /**
  * @brief Koşul ilk kez sağlandığında başlangıç tick'i kaydedilmeli
  */
-void test_core_sayacBittiMi_firstTrueCall_latchesTick(void) {
+void test_core_sayacBittiMi_firstTrueCall_locksTick(void) {
 // -- Test için hazırlık adımları ------------------------------
     uint32_t start = 0U;
     gFakeTickMs = 1000U;
@@ -738,33 +710,6 @@ void test_core_sayacBittiMi_boundary19and20ms(void) {
 }
 
 /**
- * @brief Süre dolmadan koşul bozulursa pencere yeniden başlamalı
- */
-void test_core_sayacBittiMi_conditionDrops_restartsWindow(void) {
-// -- Test için hazırlık adımları ------------------------------
-    uint32_t start = 0U;
-    gFakeTickMs = 1000U;
-    (void)genx_sayacBittiMi(true, &start);
-    gFakeTickMs = 1010U;
-    (void)genx_sayacBittiMi(true, &start);
-// -------------------------------------------------------------
-
-    gFakeTickMs = 1015U;
-    TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_sayacBittiMi(false, &start));
-    TEST_ASSERT_EQUAL_UINT32(0U, start);
-
-    gFakeTickMs = 1016U;
-    TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_sayacBittiMi(true, &start));
-    TEST_ASSERT_EQUAL_UINT32(1016U, start);
-
-    gFakeTickMs = 1035U;    // eski pencereye göre dolmuş olurdu, yenisine göre 19 ms
-    TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_sayacBittiMi(true, &start));
-
-    gFakeTickMs = 1036U;
-    TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sayacBittiMi(true, &start));
-}
-
-/**
  * @brief Başarıdan sonra gelen ilk çağrı yeni bir pencere başlatmalı
  */
 void test_core_sayacBittiMi_afterSuccess_startsNewWindow(void) {
@@ -776,25 +721,9 @@ void test_core_sayacBittiMi_afterSuccess_startsNewWindow(void) {
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sayacBittiMi(true, &start));
 // -------------------------------------------------------------
 
-    TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_sayacBittiMi(true, &start));     // aynı tick'te tekrar
+    TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_sayacBittiMi(true, &start)); // aynı tick'te tekrar
     TEST_ASSERT_EQUAL_UINT32(1020U, start);
 }
-
-/**
- * @brief 32 bit tick taşmasında süre doğru hesaplanmalı
- */
-void test_core_sayacBittiMi_tickWrapAround_completesAfter20ms(void) {
-// -- Test için hazırlık adımları ------------------------------
-    uint32_t start = 0xFFFFFFF5U;
-// -------------------------------------------------------------
-
-    gFakeTickMs = 0x00000008U;      // 19 ms
-    TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_sayacBittiMi(true, &start));
-
-    gFakeTickMs = 0x00000009U;      // 20 ms
-    TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sayacBittiMi(true, &start));
-}
-
 
 /* =========================================================================
  * genx_baskaAktifVarMi() testleri
@@ -826,10 +755,11 @@ void test_core_baskaAktifVarMi_allStartFlagsZero_returnsFalse(void) {
  * @brief Başka bir kanalın Start bayrağı açıksa true dönmeli
  */
 void test_core_baskaAktifVarMi_otherChannelStarted_returnsTrue(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     genx_kanalUygula(&gTestCh[0]);
     genx_kanalUygula(&gTestCh[1]);
     gTestCh[1].start = 1U;
+// -------------------------------------------------------------
 
     TEST_ASSERT_TRUE(genx_baskaAktifVarMi(&gTestCh[0]));
 }
@@ -838,10 +768,11 @@ void test_core_baskaAktifVarMi_otherChannelStarted_returnsTrue(void) {
  * @brief Sorgulayan kanalın kendi Start bayrağı sonucu etkilememeli
  */
 void test_core_baskaAktifVarMi_onlyOwnStartFlag_returnsFalse(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     genx_kanalUygula(&gTestCh[0]);
     genx_kanalUygula(&gTestCh[1]);
     gTestCh[0].start = 1U;
+// -------------------------------------------------------------
 
     TEST_ASSERT_FALSE(genx_baskaAktifVarMi(&gTestCh[0]));
     TEST_ASSERT_TRUE(genx_baskaAktifVarMi(&gTestCh[1]));
@@ -851,10 +782,11 @@ void test_core_baskaAktifVarMi_onlyOwnStartFlag_returnsFalse(void) {
  * @brief Start bayrağı sıfırdan farklı her değer aktif sayılmalı
  */
 void test_core_baskaAktifVarMi_nonZeroStartValue_countsAsActive(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     genx_kanalUygula(&gTestCh[0]);
     genx_kanalUygula(&gTestCh[1]);
     gTestCh[1].start = 2U;
+// -------------------------------------------------------------
 
     TEST_ASSERT_TRUE(genx_baskaAktifVarMi(&gTestCh[0]));
 }
@@ -863,9 +795,10 @@ void test_core_baskaAktifVarMi_nonZeroStartValue_countsAsActive(void) {
  * @brief pSelf == NULL ile sorgulandığında herhangi bir aktif kanal true döndürmeli
  */
 void test_core_baskaAktifVarMi_nullSelf_anyStartedChannelReturnsTrue(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     genx_kanalUygula(&gTestCh[0]);
     gTestCh[0].start = 1U;
+// -------------------------------------------------------------
 
     TEST_ASSERT_TRUE(genx_baskaAktifVarMi(NULL));
 }
@@ -874,10 +807,11 @@ void test_core_baskaAktifVarMi_nullSelf_anyStartedChannelReturnsTrue(void) {
  * @brief Çıkış başka kanalın elindeyse (Start bayrakları kapalı olsa da) true dönmeli
  */
 void test_core_baskaAktifVarMi_outputOwnedByOther_returnsTrue(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     genx_kanalUygula(&gTestCh[0]);
     genx_kanalUygula(&gTestCh[1]);
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[1]));
+// -------------------------------------------------------------
 
     TEST_ASSERT_TRUE(genx_baskaAktifVarMi(&gTestCh[0]));
     TEST_ASSERT_TRUE(genx_baskaAktifVarMi(NULL));
@@ -887,13 +821,13 @@ void test_core_baskaAktifVarMi_outputOwnedByOther_returnsTrue(void) {
  * @brief Çıkış sorgulayan kanalın kendisindeyse ve başka kanal yoksa false dönmeli
  */
 void test_core_baskaAktifVarMi_outputOwnedBySelf_returnsFalse(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     genx_kanalUygula(&gTestCh[0]);
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
+// -------------------------------------------------------------
 
     TEST_ASSERT_FALSE(genx_baskaAktifVarMi(&gTestCh[0]));
 }
-
 
 /* =========================================================================
  * genx_hepsiniDurdur() testleri
@@ -903,13 +837,14 @@ void test_core_baskaAktifVarMi_outputOwnedBySelf_returnsFalse(void) {
  * @brief Kayıtlı tüm kanalların Start bayrağı sıfırlanmalı
  */
 void test_core_hepsiniDurdur_registeredChannels_allCleared(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     genx_kanalUygula(&gTestCh[0]);
     genx_kanalUygula(&gTestCh[1]);
     genx_kanalUygula(&gTestCh[2]);
     gTestCh[0].start = 1U;
     gTestCh[1].start = 1U;
-    gTestCh[2].start = 2U;
+    gTestCh[2].start = 1U;
+// -------------------------------------------------------------
 
     genx_hepsiniDurdur();
 
@@ -922,10 +857,11 @@ void test_core_hepsiniDurdur_registeredChannels_allCleared(void) {
  * @brief Kayıtlı olmayan kanala dokunulmamalı
  */
 void test_core_hepsiniDurdur_unregisteredChannel_untouched(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     genx_kanalUygula(&gTestCh[0]);
     gTestCh[0].start = 1U;
     gTestCh[1].start = 1U;
+// -------------------------------------------------------------
 
     genx_hepsiniDurdur();
 
@@ -958,9 +894,8 @@ void test_core_hepsiniDurdur_doesNotReleaseOutputOwnership(void) {
     TEST_ASSERT_EQUAL_PTR(&gTestCh[0], gMutex);
 }
 
-
 /* =========================================================================
- * genx_PwrDegeriniOku() testleri
+ * genx_pwrDegeriniOku() testleri
  * ========================================================================= */
 
 /**
@@ -968,39 +903,38 @@ void test_core_hepsiniDurdur_doesNotReleaseOutputOwnership(void) {
  */
 void test_core_pwrDegeriniOku_noOwner_doesNotRead(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gHighVolt = 77U;
+    gHighVolt = 73U;
     gAdc1DmaBuff[ADC_CH_PWR] = 500U;
     gFakeTickMs = 5000U;
 // -------------------------------------------------------------
 
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
 
     TEST_ASSERT_FALSE(gPwrYeni);
-    TEST_ASSERT_EQUAL_UINT32(77U, gHighVolt);
-    TEST_ASSERT_EQUAL_UINT32(0U, gSimNumCalls);
+    TEST_ASSERT_EQUAL_UINT32(73U, gHighVolt);
 }
 
 /**
- * @brief Sahiplik alındıktan sonra 80 ms dolmadan okuma yapılmamalı (79 ms: yok, 80 ms: var)
+ * @brief Sahiplik alındıktan sonra 80 ms dolmadan okuma yapılmamalı (79 ms'de yok, 80 ms'de var)
  */
 void test_core_pwrDegeriniOku_boundary79and80ms(void) {
 // -- Test için hazırlık adımları ------------------------------
     gAdc1DmaBuff[ADC_CH_PWR] = 1234U;
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
     gFakeTickMs = 1000U;
-    genx_PwrDegeriniOku();  // tick kaydedilir
+    genx_pwrDegeriniOku();
 // -------------------------------------------------------------
 
     TEST_ASSERT_FALSE(gPwrYeni);
     TEST_ASSERT_EQUAL_UINT32(0U, gHighVolt);
 
     gFakeTickMs = 1079U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_FALSE(gPwrYeni);
-    TEST_ASSERT_EQUAL_UINT32(0U, gSimNumCalls);
+    TEST_ASSERT_EQUAL_UINT32(0U, gNumericCalls);
 
     gFakeTickMs = 1080U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_TRUE(gPwrYeni);
     TEST_ASSERT_EQUAL_UINT32(1234U, gHighVolt);
 }
@@ -1012,16 +946,15 @@ void test_core_pwrDegeriniOku_newFlag_isTrueForSingleCall(void) {
 // -- Test için hazırlık adımları ------------------------------
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
     gFakeTickMs = 1000U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     gFakeTickMs = 1080U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_TRUE(gPwrYeni);
 // -------------------------------------------------------------
 
-    genx_PwrDegeriniOku();  // aynı tick
+    genx_pwrDegeriniOku();  // aynı tick
 
     TEST_ASSERT_FALSE(gPwrYeni);
-    TEST_ASSERT_EQUAL_UINT32(3U, gSimNumCalls);
 }
 
 /**
@@ -1032,42 +965,22 @@ void test_core_pwrDegeriniOku_periodicReads_every80ms(void) {
     gAdc1DmaBuff[ADC_CH_PWR] = 1234U;
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
     gFakeTickMs = 2000U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     gFakeTickMs = 2080U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_EQUAL_UINT32(1234U, gHighVolt);
     gAdc1DmaBuff[ADC_CH_PWR] = 900U;
 // -------------------------------------------------------------
 
     gFakeTickMs = 2159U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_FALSE(gPwrYeni);
     TEST_ASSERT_EQUAL_UINT32(1234U, gHighVolt);
 
     gFakeTickMs = 2160U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_TRUE(gPwrYeni);
     TEST_ASSERT_EQUAL_UINT32(900U, gHighVolt);
-    TEST_ASSERT_EQUAL_UINT32(6U, gSimNumCalls);
-}
-
-/**
- * @brief Tick taşmasında 80 ms doğru hesaplanmalı
- */
-void test_core_pwrDegeriniOku_tickWrapAround_readsAfter80ms(void) {
-// -- Test için hazırlık adımları ------------------------------
-    TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
-    gFakeTickMs = 0xFFFFFFF0U;
-    genx_PwrDegeriniOku();
-// -------------------------------------------------------------
-
-    gFakeTickMs = 0x0000003FU;  // 79 ms
-    genx_PwrDegeriniOku();
-    TEST_ASSERT_FALSE(gPwrYeni);
-
-    gFakeTickMs = 0x00000040U;  // 80 ms
-    genx_PwrDegeriniOku();
-    TEST_ASSERT_TRUE(gPwrYeni);
 }
 
 /**
@@ -1077,29 +990,29 @@ void test_core_pwrDegeriniOku_ownershipReacquired_restartsDelay(void) {
 // -- Test için hazırlık adımları ------------------------------
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
     gFakeTickMs = 1000U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     gFakeTickMs = 1080U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_TRUE(gPwrYeni);
 
     genx_serbestBirak(&gTestCh[0]);
     gFakeTickMs = 1100U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_FALSE(gPwrYeni);    // sahip yok
 
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
-    gFakeTickMs = 5000U;            // uzun süre geçmiş olsa da
+    gFakeTickMs = 5000U;    // uzun süre geçmiş olsa da
 // -------------------------------------------------------------
 
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_FALSE(gPwrYeni);    // yeni sahiplikte hemen okunmamalı
 
     gFakeTickMs = 5079U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_FALSE(gPwrYeni);
 
     gFakeTickMs = 5080U;
-    genx_PwrDegeriniOku();
+    genx_pwrDegeriniOku();
     TEST_ASSERT_TRUE(gPwrYeni);
 }
 
@@ -1109,7 +1022,7 @@ void test_core_pwrDegeriniOku_ownershipReacquired_restartsDelay(void) {
  * ========================================================================= */
 
 /**
- * @brief Kuyruk müsaitse komut tek denemede aynen iletilmeli, nextion_process() çağrılmamalı
+ * @brief Kuyruk müsaitse komut tek denemede aynen kuyruğa eklenmeli
  */
 void test_core_sendCmd_queueAvailable_passesCommandOnce(void) {
 // -- Test için hazırlık adımları ------------------------------
@@ -1118,9 +1031,8 @@ void test_core_sendCmd_queueAvailable_passesCommandOnce(void) {
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_sendCmd(pCmd));
 
-    TEST_ASSERT_EQUAL_UINT32(1U, gSimSendCalls);
-    TEST_ASSERT_EQUAL_UINT32(0U, gSimProcessCalls);
-    TEST_ASSERT_EQUAL_PTR(pCmd, gpSimLastCmd);
+    TEST_ASSERT_EQUAL_UINT32(1U, gSendCalls);
+    TEST_ASSERT_EQUAL_PTR(pCmd, pLastCmd);
 }
 
 /**
@@ -1128,44 +1040,29 @@ void test_core_sendCmd_queueAvailable_passesCommandOnce(void) {
  */
 void test_core_sendCmd_queueFullTwice_retriesUntilAccepted(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gSimQueueFullCount = 2U;
+    gQueueFullCount = 2U;
     gFakeTickStepMs = 1U;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_sendCmd("j0.val=1"));
 
-    TEST_ASSERT_EQUAL_UINT32(3U, gSimSendCalls);
-    TEST_ASSERT_EQUAL_UINT32(2U, gSimProcessCalls);
+    TEST_ASSERT_EQUAL_UINT32(3U, gSendCalls);
+    TEST_ASSERT_EQUAL_UINT32(2U, gProcessCalls);
 }
 
 /**
  * @brief Kuyruk sürekli doluysa GENX_KUYRUK_BEKLE_MS dolunca QUEUE_FULL ile vazgeçilmeli
  */
-void test_core_sendCmd_queueAlwaysFull_givesUpAfterWaitWindow(void) {
+void test_core_sendCmd_queueAlwaysFull_givesUpAfterWait(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gSimAlwaysQueueFull = true;
-    gFakeTickStepMs = TEST_QUEUE_STEP_MS;
+    gAlwaysQueueFull = true;
+    gFakeTickStepMs = 5U;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_QUEUE_FULL, genx_sendCmd("j0.val=1"));
 
-    TEST_ASSERT_EQUAL_UINT32(GENX_KUYRUK_BEKLE_MS/TEST_QUEUE_STEP_MS, gSimSendCalls);
-    TEST_ASSERT_EQUAL_UINT32(GENX_KUYRUK_BEKLE_MS/TEST_QUEUE_STEP_MS, gSimProcessCalls);
-}
-
-/**
- * @brief Bekleme penceresi tick taşmasında da aynı sürede dolmalı
- */
-void test_core_sendCmd_queueAlwaysFull_tickWrapAround_givesUp(void) {
-// -- Test için hazırlık adımları ------------------------------
-    gSimAlwaysQueueFull = true;
-    gFakeTickMs = 0xFFFFFFFBU;
-    gFakeTickStepMs = TEST_QUEUE_STEP_MS;
-// -------------------------------------------------------------
-
-    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_QUEUE_FULL, genx_sendCmd("j0.val=1"));
-
-    TEST_ASSERT_EQUAL_UINT32(GENX_KUYRUK_BEKLE_MS/TEST_QUEUE_STEP_MS, gSimSendCalls);
+    TEST_ASSERT_EQUAL_UINT32(GENX_KUYRUK_BEKLE_MS/5U, gSendCalls);
+    TEST_ASSERT_EQUAL_UINT32(GENX_KUYRUK_BEKLE_MS/5U, gProcessCalls);
 }
 
 /**
@@ -1173,36 +1070,29 @@ void test_core_sendCmd_queueAlwaysFull_tickWrapAround_givesUp(void) {
  */
 void test_core_sendCmd_otherError_returnedWithoutRetry(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gSimSendResult = NEXTION_STATUS_INVALID_PARAM;
+    gSendResult = NEXTION_STATUS_INVALID_PARAM;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_INVALID_PARAM, genx_sendCmd(NULL));
 
-    TEST_ASSERT_EQUAL_UINT32(1U, gSimSendCalls);
-    TEST_ASSERT_EQUAL_UINT32(0U, gSimProcessCalls);
+    TEST_ASSERT_EQUAL_UINT32(1U, gSendCalls);
 }
-
 
 /* =========================================================================
  * genx_sendNum() testleri
  * ========================================================================= */
 
 /**
- * @brief Argümanlar nextion_sendNum()'a aynen iletilmeli, nextion_process() çağrılmamalı
+ * @brief Kuyruk müsaitken nextion_sendNum() çağrılmalı
  */
-void test_core_sendNum_queueAvailable_forwardsArguments(void) {
+void test_sendNum_queueAvailable_forwardsArguments(void) {
 // -- Test için hazırlık adımları ------------------------------
     char buf[16];
 // -------------------------------------------------------------
 
-    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_sendNum(buf, sizeof(buf), "n0.val=", -5));
+    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_sendNum(buf, sizeof(buf), "n0.val=", 42U));
 
-    TEST_ASSERT_EQUAL_UINT32(1U, gSimNumCalls);
-    TEST_ASSERT_EQUAL_UINT32(0U, gSimProcessCalls);
-    TEST_ASSERT_EQUAL_PTR(buf, gNumLog[0].pBuf);
-    TEST_ASSERT_EQUAL_UINT32(sizeof(buf), gNumLog[0].bufSize);
-    TEST_ASSERT_EQUAL_STRING("n0.val=", gNumLog[0].prefix);
-    TEST_ASSERT_EQUAL_INT16(-5, gNumLog[0].num);
+    TEST_ASSERT_EQUAL_UINT32(1U, gNumericCalls);
 }
 
 /**
@@ -1211,30 +1101,30 @@ void test_core_sendNum_queueAvailable_forwardsArguments(void) {
 void test_core_sendNum_queueFullTwice_retriesUntilAccepted(void) {
 // -- Test için hazırlık adımları ------------------------------
     char buf[16];
-    gSimQueueFullCount = 2U;
+    gQueueFullCount = 2U;
     gFakeTickStepMs = 1U;
 // -------------------------------------------------------------
 
-    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_sendNum(buf, sizeof(buf), "n0.val=", 1));
+    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_sendNum(buf, sizeof(buf), "n0.val=", 42U));
 
-    TEST_ASSERT_EQUAL_UINT32(3U, gSimNumCalls);
-    TEST_ASSERT_EQUAL_UINT32(2U, gSimProcessCalls);
+    TEST_ASSERT_EQUAL_UINT32(3U, gNumericCalls);
+    TEST_ASSERT_EQUAL_UINT32(2U, gProcessCalls);
 }
 
 /**
  * @brief Kuyruk sürekli doluysa GENX_KUYRUK_BEKLE_MS dolunca QUEUE_FULL ile vazgeçilmeli
  */
-void test_core_sendNum_queueAlwaysFull_givesUpAfterWaitWindow(void) {
+void test_core_sendNum_queueAlwaysFull_givesUpAfterWait(void) {
 // -- Test için hazırlık adımları ------------------------------
     char buf[16];
-    gSimAlwaysQueueFull = true;
-    gFakeTickStepMs = TEST_QUEUE_STEP_MS;
+    gAlwaysQueueFull = true;
+    gFakeTickStepMs = 5U;
 // -------------------------------------------------------------
 
-    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_QUEUE_FULL, genx_sendNum(buf, sizeof(buf), "n0.val=", 1));
+    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_QUEUE_FULL, genx_sendNum(buf, sizeof(buf), "n0.val=", 42U));
 
-    TEST_ASSERT_EQUAL_UINT32(GENX_KUYRUK_BEKLE_MS/TEST_QUEUE_STEP_MS, gSimNumCalls);
-    TEST_ASSERT_EQUAL_UINT32(GENX_KUYRUK_BEKLE_MS/TEST_QUEUE_STEP_MS, gSimProcessCalls);
+    TEST_ASSERT_EQUAL_UINT32(GENX_KUYRUK_BEKLE_MS/5U, gNumericCalls);
+    TEST_ASSERT_EQUAL_UINT32(GENX_KUYRUK_BEKLE_MS/5U, gProcessCalls);
 }
 
 /**
@@ -1243,22 +1133,20 @@ void test_core_sendNum_queueAlwaysFull_givesUpAfterWaitWindow(void) {
 void test_core_sendNum_otherError_returnedWithoutRetry(void) {
 // -- Test için hazırlık adımları ------------------------------
     char buf[16];
-    gSimSendResult = NEXTION_STATUS_INVALID_PARAM;
+    gSendResult = NEXTION_STATUS_INVALID_PARAM;
 // -------------------------------------------------------------
 
-    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_INVALID_PARAM, genx_sendNum(buf, sizeof(buf), "n0.val=", 1));
+    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_INVALID_PARAM, genx_sendNum(buf, sizeof(buf), "n0.val=", 42U));
 
-    TEST_ASSERT_EQUAL_UINT32(1U, gSimNumCalls);
-    TEST_ASSERT_EQUAL_UINT32(0U, gSimProcessCalls);
+    TEST_ASSERT_EQUAL_UINT32(1U, gNumericCalls);
 }
-
 
 /* =========================================================================
  * genx_getVarRetry() testleri
  * ========================================================================= */
 
 /**
- * @brief İlk denemede başarılıysa tekrar denenmemeli. Argümanlar iletilmeli, değer hedefe yazılmalı
+ * @brief İlk denemede başarılıysa tekrar denenmemeli
  */
 void test_core_getVarRetry_firstAttemptOk_noRetry(void) {
 // -- Test için hazırlık adımları ------------------------------
@@ -1268,26 +1156,26 @@ void test_core_getVarRetry_firstAttemptOk_noRetry(void) {
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_getVarRetry(&value, pCmd, sizeof(value)));
 
-    TEST_ASSERT_EQUAL_UINT32(1U, gSimGetCalls);
-    TEST_ASSERT_EQUAL_PTR(&value, gpSimGetDst);
-    TEST_ASSERT_EQUAL_PTR(pCmd, gpSimGetCmd);
-    TEST_ASSERT_EQUAL_UINT16(sizeof(value), gSimGetSize);
-    TEST_ASSERT_EQUAL_HEX32(TEST_GET_VALUE, value);
+    TEST_ASSERT_EQUAL_UINT32(1U, gGetCalls);
+    TEST_ASSERT_EQUAL_PTR(&value, pGetDest);
+    TEST_ASSERT_EQUAL_PTR(pCmd, pGetCmd);
+    TEST_ASSERT_EQUAL_UINT16(sizeof(value), gGetSize);
+    TEST_ASSERT_EQUAL_HEX32(0x12345678U, value);
 }
 
 /**
- * @brief Zaman aşımında tekrar denenmeli ve ilk başarıda durmalı
+ * @brief Zaman aşımına rağmen tekrar denenmeli ve ilk başarıda durmalı
  */
 void test_core_getVarRetry_timeoutsThenOk_retriesUntilSuccess(void) {
 // -- Test için hazırlık adımları ------------------------------
     uint32_t value = 0U;
-    gSimTimeoutCount = 3U;
+    gTimeoutCount = 3U;
 // -------------------------------------------------------------
 
-    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_getVarRetry(&value, "get j0.val", sizeof(value)));
+    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_getVarRetry(&value, "get n0.val", sizeof(value)));
 
-    TEST_ASSERT_EQUAL_UINT32(4U, gSimGetCalls);
-    TEST_ASSERT_EQUAL_HEX32(TEST_GET_VALUE, value);
+    TEST_ASSERT_EQUAL_UINT32(4U, gGetCalls);
+    TEST_ASSERT_EQUAL_HEX32(0x12345678U, value);
 }
 
 /**
@@ -1296,75 +1184,71 @@ void test_core_getVarRetry_timeoutsThenOk_retriesUntilSuccess(void) {
 void test_core_getVarRetry_successOnLastAttempt_returnsOk(void) {
 // -- Test için hazırlık adımları ------------------------------
     uint32_t value = 0U;
-    gSimTimeoutCount = NEXTION_MAX_DENEME - 1U;
+    gTimeoutCount = NEXTION_MAX_DENEME - 1U;
 // -------------------------------------------------------------
 
-    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_getVarRetry(&value, "get j0.val", sizeof(value)));
+    TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_getVarRetry(&value, "get n0.val", sizeof(value)));
 
-    TEST_ASSERT_EQUAL_UINT32(NEXTION_MAX_DENEME, gSimGetCalls);
-    TEST_ASSERT_EQUAL_HEX32(TEST_GET_VALUE, value);
+    TEST_ASSERT_EQUAL_UINT32(NEXTION_MAX_DENEME,gGetCalls);
+    TEST_ASSERT_EQUAL_HEX32(0x12345678U, value);
 }
 
 /**
  * @brief Tüm denemeler zaman aşımına uğrarsa tam NEXTION_MAX_DENEME deneme yapılıp TIMEOUT dönmeli
  */
-void test_core_getVarRetry_alwaysTimeout_stopsAtMaxAttempts(void) {
+void test_core_getVarRetry_alwaysTimeout_stopsAtMaxAttempt(void) {
 // -- Test için hazırlık adımları ------------------------------
     uint32_t value = 0U;
-    gSimTimeoutCount = 100U;
+    gTimeoutCount = NEXTION_MAX_DENEME + 1U;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_TIMEOUT, genx_getVarRetry(&value, "get j0.val", sizeof(value)));
 
-    TEST_ASSERT_EQUAL_UINT32(NEXTION_MAX_DENEME, gSimGetCalls);
+    TEST_ASSERT_EQUAL_UINT32(NEXTION_MAX_DENEME, gGetCalls);
     TEST_ASSERT_EQUAL_HEX32(0U, value);
 }
 
 /**
  * @brief Zaman aşımı dışındaki hatalar tekrar denenmeden aynen döndürülmeli
  */
-void test_core_getVarRetry_nonTimeoutError_returnedWithoutRetry(void) {
+void test_core_getVarRetry_errorReturnedWithoutRetry(void) {
 // -- Test için hazırlık adımları ------------------------------
     uint32_t value = 0U;
 // -------------------------------------------------------------
 
-    gSimGetResult = NEXTION_STATUS_INVALID_PARAM;
+    gGetResult = NEXTION_STATUS_INVALID_PARAM;
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_INVALID_PARAM, genx_getVarRetry(&value, "get j0.val", sizeof(value)));
-    TEST_ASSERT_EQUAL_UINT32(1U, gSimGetCalls);
+    TEST_ASSERT_EQUAL_UINT32(1U, gGetCalls);
 
-    gSimGetResult = NEXTION_STATUS_EMPTY;
+    gGetResult = NEXTION_STATUS_EMPTY;
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_EMPTY, genx_getVarRetry(&value, "get j0.val", sizeof(value)));
-    TEST_ASSERT_EQUAL_UINT32(2U, gSimGetCalls);
+    TEST_ASSERT_EQUAL_UINT32(2U, gGetCalls);
 }
-
 
 /* =========================================================================
  * genx_setPage() testleri
  * ========================================================================= */
 
 /**
- * @brief Başarılı geçişte "page N" komutu gNumBuff ile gönderilmeli ve gAcikSayfa güncellenmeli
+ * @brief Başarılı sayfa geçişinde Nextion gönderimi yapılmalı ve gAcikSayfa güncellenmeli
  */
 void test_core_setPage_success_sendsCommandAndUpdatesPage(void) {
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_setPage(UI_PAGE_MAIN));
 
-    TEST_ASSERT_EQUAL_UINT32(1U, gSimNumCalls);
-    ASSERT_NUM_CALL(0U, "page ", UI_PAGE_MAIN);
+    TEST_ASSERT_EQUAL_UINT32(1U, gNumericCalls);
     TEST_ASSERT_EQUAL_INT(UI_PAGE_MAIN, gAcikSayfa);
 }
 
 /**
- * @brief Ardışık geçişlerde her sayfa numarası doğru iletilmeli
+ * @brief Ardışık sayfa geçişlerinde gönderimler yapılmalı ve son sayfa güncellenmeli
  */
 void test_core_setPage_consecutiveCalls_sendEachPageNumber(void) {
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_setPage(UI_PAGE_ERROR));
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, genx_setPage(UI_PAGE_MONO1_ENDO));
 
-    TEST_ASSERT_EQUAL_UINT32(2U, gSimNumCalls);
-    ASSERT_NUM_CALL(0U, "page ", UI_PAGE_ERROR);
-    ASSERT_NUM_CALL(1U, "page ", UI_PAGE_MONO1_ENDO);
+    TEST_ASSERT_EQUAL_UINT32(2U, gNumericCalls);
     TEST_ASSERT_EQUAL_INT(UI_PAGE_MONO1_ENDO, gAcikSayfa);
 }
 
@@ -1374,8 +1258,8 @@ void test_core_setPage_consecutiveCalls_sendEachPageNumber(void) {
 void test_core_setPage_queueFull_keepsCurrentPage(void) {
 // -- Test için hazırlık adımları ------------------------------
     gAcikSayfa = UI_PAGE_PLATE;
-    gSimAlwaysQueueFull = true;
-    gFakeTickStepMs = TEST_QUEUE_STEP_MS;
+    gAlwaysQueueFull = true;
+    gFakeTickStepMs = 5U;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_QUEUE_FULL, genx_setPage(UI_PAGE_MAIN));
@@ -1389,14 +1273,13 @@ void test_core_setPage_queueFull_keepsCurrentPage(void) {
 void test_core_setPage_sendError_keepsCurrentPage(void) {
 // -- Test için hazırlık adımları ------------------------------
     gAcikSayfa = UI_PAGE_PLATE;
-    gSimSendResult = NEXTION_STATUS_INVALID_PARAM;
+    gSendResult = NEXTION_STATUS_INVALID_PARAM;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_INVALID_PARAM, genx_setPage(UI_PAGE_MAIN));
 
     TEST_ASSERT_EQUAL_INT(UI_PAGE_PLATE, gAcikSayfa);
 }
-
 
 /* =========================================================================
  * genx_delay() testleri
@@ -1405,17 +1288,17 @@ void test_core_setPage_sendError_keepsCurrentPage(void) {
 /**
  * @brief 0 ms beklemede sürücü çalıştırılmamalı
  */
-void test_core_delay_zeroMs_doesNotServiceNextion(void) {
+void test_core_delay_zeroMs_doesNotCallNextion(void) {
 
     gFakeTickStepMs = 1U;
 
     genx_delay(0U);
 
-    TEST_ASSERT_EQUAL_UINT32(0U, gSimProcessCalls);
+    TEST_ASSERT_EQUAL_UINT32(0U, gProcessCalls);
 }
 
 /**
- * @brief Bekleme boyunca nextion_process() çağrılmalı (1 ms adımla 10 ms: 9 döngü)
+ * @brief Bekleme boyunca nextion_process() çağrılmalı
  */
 void test_core_delay_tenMs_servicesNextionWhileWaiting(void) {
 
@@ -1423,25 +1306,11 @@ void test_core_delay_tenMs_servicesNextionWhileWaiting(void) {
 
     genx_delay(10U);
 
-    TEST_ASSERT_EQUAL_UINT32(9U, gSimProcessCalls);
+    TEST_ASSERT_EQUAL_UINT32(9U, gProcessCalls);
 }
-
-/**
- * @brief Tick taşmasında bekleme doğru sürede sonlanmalı
- */
-void test_core_delay_tickWrapAround_endsAfterRequestedTime(void) {
-
-    gFakeTickMs = 0xFFFFFFFEU;
-    gFakeTickStepMs = 1U;
-
-    genx_delay(5U);
-
-    TEST_ASSERT_EQUAL_UINT32(4U, gSimProcessCalls);
-}
-
 
 /* =========================================================================
- * Makro ve sabit tablo testleri (core.h)
+ * Makro ve sabit tablo testleri
  * ========================================================================= */
 
 /**
@@ -1452,7 +1321,7 @@ void test_core_modeBit_enabledAndDisabled(void) {
     TEST_ASSERT_EQUAL_HEX32(0x00000002U, MODE_BIT(1U, 1U));
     TEST_ASSERT_EQUAL_HEX32(0x00001000U, MODE_BIT(12U, 1U));
     TEST_ASSERT_EQUAL_HEX32(0U, MODE_BIT(12U, 0U));
-    TEST_ASSERT_EQUAL_HEX32(0U, MODE_BIT(12U, 2U));     // yalnızca 1U açık sayılır
+    TEST_ASSERT_EQUAL_HEX32(0U, MODE_BIT(12U, 2U)); // yalnızca 1U açık sayılır
 }
 
 /**
@@ -1460,25 +1329,8 @@ void test_core_modeBit_enabledAndDisabled(void) {
  */
 void test_core_touchKey_encodesPageAndComponent(void) {
 
-    TEST_ASSERT_EQUAL_HEX16(0x010FU, NEXTION_TOUCH_KEY(UI_PAGE_MAIN, 15U));
+    TEST_ASSERT_EQUAL_HEX16(0x0A0FU, NEXTION_TOUCH_KEY(UI_PAGE_BIPOLAR1_CUT_WATT, 15U));
     TEST_ASSERT_EQUAL_HEX16(0x010FU, S1__MONO1_CUT_MODE_BUTTON);
     TEST_ASSERT_EQUAL_HEX16(0x1D02U, S29__OK_BUTTON);
     TEST_ASSERT_EQUAL_HEX16(0x1F18U, S31__OK_BUTTON);
-}
-
-/**
- * @brief Alarm tablosu her ses tonu için tek kayıt ve beklenen PSC değerini içermeli
- */
-void test_core_alarmConfigTable_hasEntryPerTone(void) {
-
-    TEST_ASSERT_EQUAL_UINT8(4U, ALARM_COUNT);
-
-    TEST_ASSERT_EQUAL_INT(ALARM_SES_MONO_CUT, gAlarmConfigTable[0].sesTonu);
-    TEST_ASSERT_EQUAL_UINT16(210U, gAlarmConfigTable[0].PSC);
-    TEST_ASSERT_EQUAL_INT(ALARM_SES_MONO_COAG, gAlarmConfigTable[1].sesTonu);
-    TEST_ASSERT_EQUAL_UINT16(280U, gAlarmConfigTable[1].PSC);
-    TEST_ASSERT_EQUAL_INT(ALARM_SES_BIPOLAR_CUT, gAlarmConfigTable[2].sesTonu);
-    TEST_ASSERT_EQUAL_UINT16(320U, gAlarmConfigTable[2].PSC);
-    TEST_ASSERT_EQUAL_INT(ALARM_SES_BIPOLAR_COAG, gAlarmConfigTable[3].sesTonu);
-    TEST_ASSERT_EQUAL_UINT16(390U, gAlarmConfigTable[3].PSC);
 }

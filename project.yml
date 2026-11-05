@@ -133,7 +133,8 @@
     - TEST # Simple list option to add symbol 'TEST' to compilation of all files in all test executables
     - STM32F407xx
     - USE_HAL_DRIVER
-    - GENX_400HF_L
+    - GENX_400HF
+    - POWER_400W
   :release: []
 
   # Enable to inject name of a test as a unique compilation symbol into its respective executable build. 

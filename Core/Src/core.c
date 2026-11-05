@@ -59,7 +59,7 @@ uint8_t gPlate100Overresistance = 0U;
 uint8_t gMonopolarCutSes = 0U;
 uint8_t gMonopolarCoagSes = 0U;
 UI_Page_e gAcikSayfa = UI_PAGE_BOOT;
-uint8_t gAlarmPlate = 0U;
+uint8_t gAlarmPlate = ALARM_PLATE_OFF;
 uint32_t gPlate = 0U;
 uint8_t gPlateError = 0U;
 uint8_t gDusukOncelikAlarm = 0U;
@@ -145,29 +145,29 @@ void genx_muxSecimi(uint8_t ch) {
 
     if (ch <= 7U) {
 
-        uint32_t allBits = (uint32_t)GPIO_PIN_8 | (uint32_t)GPIO_PIN_11 | (uint32_t)GPIO_PIN_12;
+        uint32_t allBits = (uint32_t)CD4051_A_Pin | (uint32_t)CD4051_B_Pin | (uint32_t)CD4051_C_Pin;
         uint32_t setBits = 0U;
 
         if (0U != (ch & 0x01U)) {
 
-            setBits |= GPIO_PIN_8;
+            setBits |= CD4051_A_Pin;
         }
 
         if (0U != (ch & 0x02U)) {
 
-            setBits |= GPIO_PIN_11;
+            setBits |= CD4051_B_Pin;
         }
 
         if (0U != (ch & 0x04U)) {
 
-            setBits |= GPIO_PIN_12;
+            setBits |= CD4051_C_Pin;
         }
 
         // Sıfırlanmaması gereken tüm pinler 0 olsun
-        GPIOA->BSRR = (allBits & ~setBits) << 16U;
+        CD4051_A_GPIO_Port->BSRR = (allBits & ~setBits) << 16U;
 
         // Setlenmesi gereken pinleri 1'e ayarlansın
-        GPIOA->BSRR = setBits;
+        CD4051_A_GPIO_Port->BSRR = setBits;
     }
 }
 
@@ -321,7 +321,7 @@ void genx_hepsiniDurdur(void) {
   * @retval None
   * @note Yeni değer varsa bu çağrı için gPwrYeni = true olur
   */
-void genx_PwrDegeriniOku(void) {
+void genx_pwrDegeriniOku(void) {
 
     static uint32_t sonTik = 0U;
     static bool zatenAktif = false;
@@ -339,7 +339,7 @@ void genx_PwrDegeriniOku(void) {
         sonTik = HAL_GetTick();
         gHighVolt = gAdc1DmaBuff[ADC_CH_PWR];
         gPwrYeni = true;
-        // DBG:
+        // DBG
         // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n9.val=", (int16_t)gHighVolt);
         // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n10.val=", (int16_t)gMonoPwrKoruma);
         // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n8.val=", (int16_t)gBipolar1Cut.runtime.koruma_veri);

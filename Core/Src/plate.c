@@ -131,7 +131,7 @@ void plate_yonet(void) {
         }
 
         // Plate hata sayfası
-        if ((1U == gAlarmPlate) && (0U == gPlateError)) {
+        if ((ALARM_PLATE_ENABLE == gAlarmPlate) && (0U == gPlateError)) {
             
             gPlateError = 1U;
             (void)genx_setPage(UI_PAGE_ERROR);

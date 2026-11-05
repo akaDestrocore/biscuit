@@ -21,7 +21,8 @@ extern "C" {
 #include <stdint.h>
 #include <stddef.h>
 #include <math.h>
-#include "genx.h"
+#include "main.h"
+#include "nextion.h"
 
 /* =========================================================================
  * Tanımlar ve Makrolar
@@ -32,6 +33,12 @@ typedef enum {
     PLATE_SINGLE    = 1U,
     PLATE_DUAL      = 2U
 } Plate_e;
+
+typedef enum {
+	ALARM_PLATE_OFF 	= 0U,
+	ALARM_PLATE_ENABLE 	= 1U,
+	ALARM_PLATE_DISABLE = 2U
+} Alarm_Plate_e;
 
 // -- Alarm ses tanımları --------------------------------------
 typedef enum {
@@ -271,15 +278,15 @@ typedef enum {
 
 
 // -- Kanal bazlı pedal/hand/ligasure bayrakları ---------------
-extern uint8_t gMono1Pedal;
-extern uint8_t gMono2Pedal;
+extern uint8_t gMono1Pedal;	// Ekrandaki MONO1 pedal seçim durumu
+extern uint8_t gMono2Pedal; // Ekrandaki MONO2 pedal seçim durumu
 extern uint32_t gLigasureWattYaz;
 extern uint8_t gBipolarAutoStop;
 extern uint8_t gLigasureStart;
 extern uint8_t gLigasurePedal;
 extern uint8_t gAutoStop2;
-extern uint8_t gBipolar1PedalCift;
-extern uint8_t gBipolar2PedalCift;
+extern uint8_t gBipolar1PedalCift;	// Ekrandaki BIPOLAR1 pedal seçim durumu
+extern uint8_t gBipolar2PedalCift;	// Ekrandaki BIPOLAR2 pedal seçim durumu
 extern uint8_t gBipolarHand;
 extern uint8_t gAutoStopTekPedal;
 extern uint8_t gAutoStopCiftPedal;
@@ -309,10 +316,10 @@ extern volatile uint16_t gBeepTick;
 extern volatile bool gBeepAktif;
 
 // -- Nextion'dan okunan ham değerler --------------------------
-extern uint32_t gEndoCutKademe;
-extern uint32_t gEndoCoagKademe;
-extern uint32_t gEndoCutSure;
-extern uint32_t gEndoCoagSure;
+extern uint32_t gEndoCutKademe;		// Ekrandaki Endo CUT kademe seçim durumu
+extern uint32_t gEndoCoagKademe;	// Ekrandaki Endo CUT kademe seçim durumu
+extern uint32_t gEndoCutSure;		// Ekrandaki Endo CUT süre seçim durumu
+extern uint32_t gEndoCoagSure;		// Ekrandaki Endo COAG süre seçim durumu
 extern uint32_t gSesVeri;
 
 /* =========================================================================
@@ -330,7 +337,7 @@ void genx_serbestBirak(const Core_Channel_t *pSahip);
 Genx_Status_t genx_sayacBittiMi(bool kosul, uint32_t *pBasla);
 bool genx_baskaAktifVarMi(const Core_Channel_t *pSelf);
 void genx_hepsiniDurdur(void);
-void genx_PwrDegeriniOku(void);
+void genx_pwrDegeriniOku(void);
 
 // -- Nextion yardımcıları
 Genx_Status_t genx_sendCmd(const char *pCmd);

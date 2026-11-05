@@ -24,14 +24,14 @@
 static Nextion_Config_t gTestCfg;
 static uint32_t gFakeTickMs = 0U;
 static uint32_t gFakeTickStepMs = 0U;
-static volatile bool gSimDisplayDoStuff = false;
-static const uint8_t *gSimRespFrame = NULL;
-static uint32_t gSimRespFrameLen = 0U;
-static uint8_t gSimTxLog[128];
-static uint32_t gSimTxLen = 0U;
-static uint32_t gSimAckFailCount = 0U;
-static bool gSimSuppressAck = false;
-static bool gSimStealRespFrame = false;
+static volatile bool gDisplayDoStuff = false;
+static const uint8_t *testRespFrame = NULL;
+static uint32_t testRespFrameLen = 0U;
+static uint8_t gTxLog[128];
+static uint32_t gTxLen = 0U;
+static uint32_t gAckFailCount = 0U;
+static bool gSuppressAck = false;
+static bool gStealRespFrame = false;
 
 #define TEST_ACK_TIMEOUT_MS 250U
 
@@ -85,27 +85,27 @@ static void simPumpDisplay(void) {
         gTestCfg.pUsart->SR |= USART_SR_TXE;
         nextion_irqHandler();
 
-        if ((0U != (gTestCfg.pUsart->CR1 & USART_CR1_TXEIE)) && (gSimTxLen < sizeof(gSimTxLog))) {
-            gSimTxLog[gSimTxLen] = (uint8_t)(gTestCfg.pUsart->DR & 0xFFU);
-            gSimTxLen++;
+        if ((0U != (gTestCfg.pUsart->CR1 & USART_CR1_TXEIE)) && (gTxLen < sizeof(gTxLog))) {
+            gTxLog[gTxLen] = (uint8_t)(gTestCfg.pUsart->DR & 0xFFU);
+            gTxLen++;
         }
     } else if (0U != (gTestCfg.pUsart->CR1 & USART_CR1_TCIE)) {
         
         gTestCfg.pUsart->SR |= USART_SR_TC;
         nextion_irqHandler();
 
-        if (false == gSimSuppressAck) {
+        if (false == gSuppressAck) {
             
-            if (NULL != gSimRespFrame) {
+            if (NULL != testRespFrame) {
                 
-                simRxFrame(gSimRespFrame, gSimRespFrameLen);
+                simRxFrame(testRespFrame, testRespFrameLen);
             } else {
                 
                 uint8_t ack[1] = {(uint8_t)NEXTION_RESP_SUCCESS};
 
-                if (gSimAckFailCount > 0U) {
+                if (gAckFailCount > 0U) {
                     ack[0] = (uint8_t)NEXTION_RESP_INVALID_INSTR;
-                    gSimAckFailCount--;
+                    gAckFailCount--;
                 }
 
                 simRxFrame(ack, 1U);
@@ -117,7 +117,7 @@ static void simPumpDisplay(void) {
 }
 
 /**
-  * @brief HAL_GetTick() için CMock geri çağırımı
+  * @brief HAL_GetTick() için CMock callback'i
   * @param numCalls CMock'un sağladığı çağrı sayacı (kullanılmıyor)
   * @retval Ayarlanmış sahte zaman değeri
   */
@@ -126,12 +126,12 @@ static uint32_t cbHalGetTick(int numCalls) {
     uint32_t now;
     (void)numCalls;
 
-    if (true == gSimDisplayDoStuff) {
+    if (true == gDisplayDoStuff) {
         simPumpDisplay();
     }
 
     // Cevap çerçevesini waitBusy dönmeden önce çal
-    if ((true == gSimStealRespFrame) && (true == gRespFramePending)) {
+    if ((true == gStealRespFrame) && (true == gRespFramePending)) {
         Nextion_Frame_t tmp;
         (void)nextion_takeRespFrame(&tmp);
     }
@@ -276,13 +276,13 @@ void setUp(void) {
     gTestCfg.nvic_priority = 8U;
     gTestCfg.ack_timeout_ms = TEST_ACK_TIMEOUT_MS;
 
-    gSimDisplayDoStuff = true;
+    gDisplayDoStuff = true;
     Nextion_Status_e initStatus = nextion_init(&gTestCfg);
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
 
-    gSimTxLen = 0U;
+    gTxLen = 0U;
     gFakeTickMs = 0U;
-    gSimRespFrameLen = 0U;
+    testRespFrameLen = 0U;
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, initStatus);
     TEST_ASSERT_EQUAL_INT(NEXTION_STATE_IDLE, nextion_getState());
@@ -291,12 +291,12 @@ void setUp(void) {
 
 void tearDown(void) {
 
-    gSimDisplayDoStuff = false;
-    gSimSuppressAck = false;
-    gSimAckFailCount = 0U;
+    gDisplayDoStuff = false;
+    gSuppressAck = false;
+    gAckFailCount = 0U;
     gFakeTickStepMs = 0U;
-    gSimRespFrame = NULL;
-    gSimStealRespFrame = false;
+    testRespFrame = NULL;
+    gStealRespFrame = false;
 }
 
 
@@ -317,15 +317,15 @@ void test_nextion_init_nullConfig_returnsInvalidParam(void) {
  */
 void test_nextion_init_ackFailsTwice_retriesUntilSuccess(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gSimTxLen = 0U;
-    gSimAckFailCount = 2U;
-    gSimDisplayDoStuff = true;
+    gTxLen = 0U;
+    gAckFailCount = 2U;
+    gDisplayDoStuff = true;
     Nextion_Status_e status = nextion_init(&gTestCfg);
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, status);
-    TEST_ASSERT_EQUAL_UINT32(3U * (7U + NEXTION_TERM_LEN), gSimTxLen);  // "bkcmd=3" 3 tane
+    TEST_ASSERT_EQUAL_UINT32(3U * (7U + NEXTION_TERM_LEN), gTxLen);  // "bkcmd=3" 3 tane
 }
 
 /**
@@ -348,9 +348,9 @@ void test_nextion_init_apb2AndLowPins_configuresRegisters(void) {
     cfg.irqn = USART6_IRQn;
     gTestCfg = cfg;
 
-    gSimDisplayDoStuff = true;
+    gDisplayDoStuff = true;
     Nextion_Status_e status = nextion_init(&gTestCfg);
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, status);
@@ -533,14 +533,14 @@ void test_nextion_sendNum_queueFull_returnsQueueFull(void) {
  */
 void test_nextion_sendCmdBlocking_success_returnsOk(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gSimDisplayDoStuff = true;
+    gDisplayDoStuff = true;
     Nextion_Status_e status = nextion_sendCmdBlocking("j0.val=1", 1000U);
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, status);
     TEST_ASSERT_EQUAL_INT(NEXTION_STATE_IDLE, nextion_getState());
-    TEST_ASSERT_EQUAL_UINT32(8U + NEXTION_TERM_LEN, gSimTxLen);
+    TEST_ASSERT_EQUAL_UINT32(8U + NEXTION_TERM_LEN, gTxLen);
 }
 
 /**
@@ -570,10 +570,10 @@ void test_nextion_sendCmdBlocking_overLength_returnsQueueFull(void) {
  *      NEXTION_STATUS_QUEUE_FULL döndürmelidir ('\0' karakteri ile bitmediğinden dolayı)
  */
 void test_nextion_sendCmdBlocking_errorAck_returnsError(void) {
-    gSimAckFailCount = 1U;
-    gSimDisplayDoStuff = true;
+    gAckFailCount = 1U;
+    gDisplayDoStuff = true;
     Nextion_Status_e status = nextion_sendCmdBlocking("j0.val=1", 1000U);
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_ERROR, status);
 }
@@ -597,14 +597,14 @@ void test_nextion_sendCmdBlocking_waitBusyTimeout_returnsTimeout(void) {
  */
 void test_nextion_sendCmdBlocking_noAck_driverTimesOutAndRecovers(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gSimSuppressAck = true;
-    gSimDisplayDoStuff = true;
+    gSuppressAck = true;
+    gDisplayDoStuff = true;
     gFakeTickStepMs = 1U;
 // -------------------------------------------------------------
 
     Nextion_Status_e status = nextion_sendCmdBlocking("j0.val=1", 1000U);
 
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_TIMEOUT, status);
     TEST_ASSERT_EQUAL_INT(NEXTION_STATE_IDLE, nextion_getState());
 }
@@ -636,17 +636,17 @@ void test_nextion_getVarBlocking_withoutGetPrefix_prependsGet(void) {
     uint8_t numeric[5] = {0x71U, 0x01U, 0x00U, 0x00U, 0x00U};
     uint32_t v = 0U;
 
-    gSimRespFrame = numeric;
-    gSimRespFrameLen = sizeof(numeric);
-    gSimDisplayDoStuff = true;
+    testRespFrame = numeric;
+    testRespFrameLen = sizeof(numeric);
+    gDisplayDoStuff = true;
     Nextion_Status_e status = nextion_getVarBlocking(&v, "n0.val", sizeof(v));
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, status);
     TEST_ASSERT_EQUAL_UINT32(1U, v);
-    TEST_ASSERT_EQUAL_UINT32(10U + NEXTION_TERM_LEN, gSimTxLen);
-    TEST_ASSERT_EQUAL_UINT8_ARRAY((const uint8_t *)"get n0.val", gSimTxLog, 10U);
+    TEST_ASSERT_EQUAL_UINT32(10U + NEXTION_TERM_LEN, gTxLen);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY((const uint8_t *)"get n0.val", gTxLog, 10U);
 }
 
 /**
@@ -702,11 +702,11 @@ void test_nextion_getVarBlocking_numericBufferTooSmall_returnsInvalidParam(void)
     uint8_t numeric[5] = {0x71U, 0x01U, 0x02U, 0x03U, 0x04U};
     uint16_t small = 0U;
 
-    gSimRespFrame = numeric;
-    gSimRespFrameLen = sizeof(numeric);
-    gSimDisplayDoStuff = true;
+    testRespFrame = numeric;
+    testRespFrameLen = sizeof(numeric);
+    gDisplayDoStuff = true;
     Nextion_Status_e status = nextion_getVarBlocking(&small, "get j0.val", sizeof(small));
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_INVALID_PARAM, status);
@@ -721,11 +721,11 @@ void test_nextion_getVarBlocking_stringBufferTooSmall_returnsInvalidParam(void) 
     uint8_t str[5] = {0x70U, 't', 'e', 's', 't'};
     char text[4];       // "test" + '\0' = 5 > 4
 
-    gSimRespFrame = str;
-    gSimRespFrameLen = sizeof(str);
-    gSimDisplayDoStuff = true;
+    testRespFrame = str;
+    testRespFrameLen = sizeof(str);
+    gDisplayDoStuff = true;
     Nextion_Status_e status = nextion_getVarBlocking(text, "get t0.txt", sizeof(text));
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_INVALID_PARAM, status);
@@ -738,10 +738,10 @@ void test_nextion_getVarBlocking_ackInsteadOfValue_returnsInvalidParam(void) {
 // -- Test için hazırlık adımları ------------------------------
     uint32_t v = 0U;
 
-    // gSimRespFrame == NULL ise düz ACK döner
-    gSimDisplayDoStuff = true;
+    // testRespFrame == NULL ise düz ACK döner
+    gDisplayDoStuff = true;
     Nextion_Status_e status = nextion_getVarBlocking(&v, "get j0.val", sizeof(v));
-    gSimDisplayDoStuff = false;
+    gDisplayDoStuff = false;
 // -------------------------------------------------------------
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_INVALID_PARAM, status);
@@ -1025,14 +1025,14 @@ void test_nextion_getVarBlocking_numericFrame_returnsValue(void) {
     uint32_t value = 0U;
 // -------------------------------------------------------------
 
-    gSimRespFrame = numericPayload;
-    gSimRespFrameLen = sizeof(numericPayload);
-    gSimDisplayDoStuff = true;
+    testRespFrame = numericPayload;
+    testRespFrameLen = sizeof(numericPayload);
+    gDisplayDoStuff = true;
 
     Nextion_Status_e status = nextion_getVarBlocking(&value, "get j0.val", sizeof(value));
 
-    gSimDisplayDoStuff = false;
-    gSimRespFrame = NULL;
+    gDisplayDoStuff = false;
+    testRespFrame = NULL;
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, status);
     TEST_ASSERT_EQUAL_HEX32(0x04030201UL, value);
@@ -1049,14 +1049,14 @@ void test_nextion_getVarBlocking_stringFrame_returnsText(void) {
     char text[8] = {0};
 // -------------------------------------------------------------
 
-    gSimRespFrame = stringPayload;
-    gSimRespFrameLen = sizeof(stringPayload);
-    gSimDisplayDoStuff = true;
+    testRespFrame = stringPayload;
+    testRespFrameLen = sizeof(stringPayload);
+    gDisplayDoStuff = true;
 
     Nextion_Status_e status = nextion_getVarBlocking(text, "get t0.txt", sizeof(text));
 
-    gSimDisplayDoStuff = false;
-    gSimRespFrame = NULL;
+    gDisplayDoStuff = false;
+    testRespFrame = NULL;
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_OK, status);
     TEST_ASSERT_EQUAL_STRING("test", text);
@@ -1537,14 +1537,14 @@ void test_nextion_getVarBlocking_respFrameMissing_returnsEmpty(void) {
 // -- Test için hazırlık adımları ------------------------------
     uint32_t v = 0U;
 
-    gSimDisplayDoStuff = true;
-    gSimStealRespFrame = true;
+    gDisplayDoStuff = true;
+    gStealRespFrame = true;
 // -------------------------------------------------------------
 
     Nextion_Status_e status = nextion_getVarBlocking(&v, "get j0.val", sizeof(v));
 
-    gSimDisplayDoStuff = false;
-    gSimStealRespFrame = false;
+    gDisplayDoStuff = false;
+    gStealRespFrame = false;
 
     TEST_ASSERT_EQUAL_INT(NEXTION_STATUS_EMPTY, status);
 }

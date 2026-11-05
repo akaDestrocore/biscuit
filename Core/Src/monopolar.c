@@ -303,17 +303,13 @@ void monopolar_girisTara(Monopolar_Handle_t *pH) {
     bool kalem = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->kalem_pin.pPort, pCfg->kalem_pin.pin));
     bool pedal = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->pedal_pin.pPort, pCfg->pedal_pin.pin)) && (1U == *pCfg->pSeciliPedal);
     bool basildi = kalem || pedal;
-    bool kilitli = (1U == pRt->hata) && ((1U == pRt->genel.start) || (1U == gAlarmPlate));
+    bool kilitli = (1U == pRt->hata) && ((1U == pRt->genel.start) || (ALARM_PLATE_ENABLE == gAlarmPlate));
 
     if (GENX_SUCCESS == genx_sayacBittiMi((true != basildi) && (true == kilitli), &pRt->birakma)) {
         
         pRt->basma = 0U;
         pRt->hata = 0U;
         pRt->genel.start = 0U;
-
-        if (1U == gAlarmPlate) {
-            gAlarmPlate = 2U;
-        }
     }
 
     if (GENX_SUCCESS == genx_sayacBittiMi((true == basildi) && (false == genx_baskaAktifVarMi(&pRt->genel)), &pRt->basma)) {
@@ -326,7 +322,7 @@ void monopolar_girisTara(Monopolar_Handle_t *pH) {
         } else {
             
             pRt->genel.start = 0U;
-            gAlarmPlate = 1U;
+            gAlarmPlate = ALARM_PLATE_ENABLE;
         }
     }
 }
@@ -345,7 +341,7 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
 
     if (MONOPOLAR_ISLEV_CUT == pH->pCfg->function) {
         
-        limit = 385.0f;
+        limit = POWER_MAX_LIMIT;
 
         switch (pRt->user_mode) {
             
@@ -358,39 +354,45 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
             case MONOPOLAR_CUTMODE_BLEND1: {
                 
                 offset = 5.0f;
-                limit = 240.0f;
+                limit = POWER_MONO_CUT_BLEND1_MAX;
                 break;
             }
 
             case MONOPOLAR_CUTMODE_BLEND2: {
-                
-                limit = 200.0f;
+
+                limit = POWER_MONO_CUT_BLEND2_MAX;
                 break;
             }
 
             case MONOPOLAR_CUTMODE_BLEND3: {
-                
-                limit = 150.0f;
+
+                limit = POWER_MONO_CUT_BLEND3_MAX;
                 break;
             }
 
             case MONOPOLAR_CUTMODE_POLYPECTOMY: {
-                
-                limit = 350.0f;
+
+                limit = POWER_MONO_CUT_POLYPECTOMY_MAX;
                 break;
             }
 
             case MONOPOLAR_CUTMODE_PAPILLOTOMES: {
-                
-                limit = 150.0f;
+
+                limit = POWER_MONO_CUT_PAPILLOTOMES_MAX;
                 break;
             }
 
-            case MONOPOLAR_CUTMODE_RESECTION1:
+            case MONOPOLAR_CUTMODE_RESECTION1:{
+                
+                offset = 4.0f;
+                limit = POWER_MONO_CUT_RESECTION1_MAX;
+                break;
+            }
+
             case MONOPOLAR_CUTMODE_RESECTION2: {
                 
                 offset = 4.0f;
-                limit = 350.0f;
+                limit = POWER_MONO_CUT_RESECTION2_MAX;
                 break;
             }
 
@@ -406,16 +408,22 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
 
     } else {
 
-        limit = 120.0f;
+        limit = POWER_MONO_COAG_CONTACT_MAX;
 
         switch (pRt->user_mode) {
+
+            case MONOPOLAR_COAGMODE_CONTACT: {
+
+                limit = POWER_MONO_COAG_CONTACT_MAX;
+                break;
+            }
 
             case MONOPOLAR_COAGMODE_SPRAY1:
             case MONOPOLAR_COAGMODE_SPRAY2:
             case MONOPOLAR_COAGMODE_SPRAY3:
             case MONOPOLAR_COAGMODE_FULGURATION: {
-                
-                limit = 100.0f;
+
+                limit = POWER_MONO_COAG_SPRAY_MAX;
                 break;
             }
 
@@ -445,45 +453,45 @@ void monopolar_endoHesap(const Monopolar_Handle_t *pH) {
 
     uint32_t mode = pH->runtime.user_mode;
 
-    if ((gEndoCutKademe >= 1U) && (gEndoCutKademe <= 7U)) {
+    if ((gEndoCutKademe >= ENDO_CUT_KADEME_MIN) && (gEndoCutKademe <= ENDO_CUT_KADEME_MAX)) {
         
         if (MONOPOLAR_CUTMODE_POLYPECTOMY == mode) {
             
-            gEndoCutWattPol = (float)(gEndoCutKademe * 50U);
+            gEndoCutWattPol = (float)(gEndoCutKademe * POWER_POLYPECTOMY_CUT_MULTIPLIER);
         }
 
         if (MONOPOLAR_CUTMODE_PAPILLOTOMES == mode) {
             
-            gEndoCutWattPol = (float)(gEndoCutKademe * 22U);
+            gEndoCutWattPol = (float)(gEndoCutKademe * POWER_PAPILLOTOMES_CUT_MULTIPLIER);
         }
     }
 
-    if ((gEndoCoagKademe >= 1U) && (gEndoCoagKademe <= 5U)) {
+    if ((gEndoCoagKademe >= ENDO_COAG_KADEME_MIN) && (gEndoCoagKademe <= ENDO_COAG_KADEME_MAX)) {
         
         if (MONOPOLAR_CUTMODE_POLYPECTOMY == mode) {
             
-            gEndoCoagWattPol = (float)(gEndoCoagKademe * 20U);
+            gEndoCoagWattPol = (float)(gEndoCoagKademe * POWER_POLYPECTOMY_COAG_MULTIPLIER);
         }
 
         if (MONOPOLAR_CUTMODE_PAPILLOTOMES == mode) {
             
-            gEndoCoagWattPol = (float)(gEndoCoagKademe * 10U);
+            gEndoCoagWattPol = (float)(gEndoCoagKademe * POWER_PAPILLOTOMES_COAG_MULTIPLIER);
         }
     }
 
-    if (gEndoCutSure < 3U) {
+    if (gEndoCutSure < ENDO_CUT_TICKS_MIN) {
         
-        gEndoCutSure = 3U;
-    }
+        gEndoCutSure = ENDO_CUT_TICKS_MIN;
+    } 
 
-    if (gEndoCutSure > 5U) {
+    else if (gEndoCutSure > ENDO_CUT_TICKS_MAX) {
         
-        gEndoCutSure = 5U;
+        gEndoCutSure = ENDO_CUT_TICKS_MAX;
     }
 
     gEndoCutTicks = gEndoCutSure;
 
-    if ((gEndoCoagSure >= 10U) && (gEndoCoagSure <= 150U)) {
+    if ((gEndoCoagSure >= ENDO_COAG_TICKS_MIN) && (gEndoCoagSure <= ENDO_COAG_TICKS_MAX)) {
         
         gEndoCoagTimer = (uint16_t)(gEndoCoagSure);
     }
@@ -588,18 +596,13 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
                     
                     break;
                 }
-
-                default: {
-                    
-                    break;
-                }
             }
         }
 
         // Güç kaynağı kontrolü
         if ((true == pwrOkundu) && (true == gPwrYeni)) {
 
-            if ((pRuntime->user_watt >= 10U) && (pRuntime->user_watt <= 400U) && (gHighVolt <= 2U)) {
+            if (gHighVolt <= 2U) {
                 
                 gPwrKoruma = 1U;
             }
@@ -647,7 +650,7 @@ static void monopolar_cutCut(Monopolar_Handle_t *pH) {
 
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == gMonopolarCutSes)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->genel.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -828,7 +831,7 @@ static void monopolar_cutBlend1(Monopolar_Handle_t *pH) {
         }
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == gMonopolarCutSes)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->genel.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -887,7 +890,7 @@ static void monopolar_cutBlend2(Monopolar_Handle_t *pH) {
 
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == gMonopolarCutSes)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->genel.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -945,7 +948,7 @@ static void monopolar_cutBlend3(Monopolar_Handle_t *pH) {
         }
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == gMonopolarCutSes)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->genel.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -1044,10 +1047,6 @@ static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
                     
                     #endif
                     
-                    break;
-                }
-
-                default: {
                     break;
                 }
             }

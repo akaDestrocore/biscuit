@@ -55,7 +55,7 @@ void input_yonet(void) {
                     && (0U == gMono2Cut.runtime.genel.start) && (0U == gMono2Coag.runtime.genel.start) \
                     && (0U == gBipolar1Cut.runtime.genel.start) && (0U == gBipolar1Coag.runtime.genel.start) \
                     && (0U == gMono1Pedal) && (0U == gMono2Pedal) \
-                    && (0U == gBipolar1PedalCift) && (0U == gBipolar2PedalCift) && (0U == gAlarmPlate) && (0U == gPedalError3);
+                    && (0U == gBipolar1PedalCift) && (0U == gBipolar2PedalCift) && (ALARM_PLATE_OFF == gAlarmPlate) && (0U == gPedalError3);
 
         if (GENX_SUCCESS == genx_sayacBittiMi(basildi && izinVerildi, &gPedalError2Burst)) {
             gPedalError3 = 1U;

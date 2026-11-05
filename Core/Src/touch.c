@@ -635,7 +635,7 @@ static void touch_basmaOlayi(uint16_t objName) {
 
         // -- Hata sayfasından dönüş -------------------------------
         case S29__OK_BUTTON: {
-            gAlarmPlate = 2U;
+            gAlarmPlate = ALARM_PLATE_DISABLE;
             alarm_yonet();
             genx_delay(50U);
             gPedalError3 = 0U;

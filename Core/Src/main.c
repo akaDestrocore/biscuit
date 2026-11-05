@@ -265,7 +265,7 @@ int main(void)
         error_yonet();
         touch_yonet();
         input_yonet();
-        genx_PwrDegeriniOku();
+        genx_pwrDegeriniOku();
         monopolar_yonet();
         bipolar_yonet();
     /* USER CODE END WHILE */

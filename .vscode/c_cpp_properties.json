@@ -1,16 +1,43 @@
+
 {
     "configurations": [
         {
             "name": "STM32",
             "compileCommands": "${workspaceFolder}/build/Debug/compile_commands.json",
+            "compilerPath": "/home/destro/.local/share/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin/arm-none-eabi-gcc",
+            "intelliSenseMode": "linux-gcc-arm",
+            "cStandard": "gnu17",
+            "cppStandard": "gnu++17",
             "includePath": [
-                "${workspaceFolder}/**",
-                "${workspaceFolder}/tests/build/vendor/unity/src",
-                "${workspaceFolder}/tests/build/vendor/cmock/src"
-            ],
+                "${default}",
+                "${workspaceFolder}/Core/Inc",
+                "${workspaceFolder}/Core/Src",
+                "${workspaceFolder}/Drivers/CMSIS/Include",
+                "${workspaceFolder}/Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+                "${workspaceFolder}/Drivers/STM32F4xx_HAL_Driver/Inc"
+            ]
+        },
+        {
+            "name": "Test",
+            "compileCommands": "${workspaceFolder}/tests/build/artifacts/compile_commands.json",
+            "compilerPath": "/usr/bin/gcc",
             "intelliSenseMode": "linux-gcc-x64",
             "cStandard": "gnu17",
-            "cppStandard": "gnu++17"
+            "cppStandard": "gnu++17",
+            "includePath": [
+                "${default}",
+                "${workspaceFolder}/Core/Inc",
+                "${workspaceFolder}/Core/Src",
+                "${workspaceFolder}/Drivers/CMSIS/Include",
+                "${workspaceFolder}/Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+                "${workspaceFolder}/Drivers/STM32F4xx_HAL_Driver/Inc",
+                "${workspaceFolder}/tests/build/vendor/unity/src",
+                "${workspaceFolder}/tests/build/vendor/cmock/src",
+                "${workspaceFolder}/tests/test/support",
+                "${workspaceFolder}/tests/build/test/mocks/test_core",
+                "${workspaceFolder}/tests/build/test/mocks/test_monopolar",
+                "${workspaceFolder}/tests/build/test/mocks/test_nextion"
+            ]
         }
     ],
     "version": 4

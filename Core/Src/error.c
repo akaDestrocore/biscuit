@@ -35,7 +35,7 @@ void error_yonet(void) {
     if (false == hata) {
         
         yazildiMi = false;
-    } else if ((false == yazildiMi) && (0U == gAlarmPlate) && (UI_PAGE_ERROR != gAcikSayfa)) {
+    } else if ((false == yazildiMi) && (ALARM_PLATE_OFF == gAlarmPlate) && (UI_PAGE_ERROR != gAcikSayfa)) {
         
         yazildiMi = true;
 

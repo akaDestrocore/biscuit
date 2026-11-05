@@ -32,19 +32,19 @@ void alarm_yonet(void) {
     alarm_tonDegistir(ALARM_SES_BIPOLAR_CUT, &gBipolarCutSes);
     alarm_tonDegistir(ALARM_SES_BIPOLAR_COAG, &gBipolarCoagSes);
 
-    if (1U == gAlarmPlate) {
+    if (ALARM_PLATE_ENABLE == gAlarmPlate) {
 
         HAL_GPIO_WritePin(SOUND_RELAY_GPIO_Port, SOUND_RELAY_Pin, GPIO_PIN_RESET);
         HAL_GPIO_WritePin(ALARM_SOUND_R_GPIO_Port, ALARM_SOUND_R_Pin, GPIO_PIN_SET);
         htim9.Instance->PSC = 160U;
         HAL_TIM_PWM_Start(&htim9, TIM_CHANNEL_2);
         alarm_beepBaslat();
-    } else if (2U == gAlarmPlate) {
+    } else if (ALARM_PLATE_DISABLE == gAlarmPlate) {
 
         HAL_GPIO_WritePin(ALARM_SOUND_R_GPIO_Port, ALARM_SOUND_R_Pin, GPIO_PIN_RESET);
         HAL_TIM_PWM_Stop(&htim9, TIM_CHANNEL_2);
         alarm_beepDurdur();
-        gAlarmPlate = 0U;
+        gAlarmPlate = ALARM_PLATE_OFF;
     }
 
     if (1U == gDusukOncelikAlarm) {
@@ -109,7 +109,7 @@ static void alarm_tonDegistir(Alarm_Ses_e sesTonu, uint8_t *pDurum) {
     
     if (1U == *pDurum) {
         
-        if (0U == gAlarmPlate) {
+        if (ALARM_PLATE_OFF == gAlarmPlate) {
             
             for (uint8_t i = 0U; i < ALARM_COUNT; i++) {
                 
