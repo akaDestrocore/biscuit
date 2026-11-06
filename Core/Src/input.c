@@ -50,12 +50,12 @@ void input_yonet(void) {
         input_bipolarTara();
 
         // -- Pedal seçilmedi (Error-3) --------------------------
-        basildi = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(GPIOE, GPIO_PIN_9)) || (GPIO_PIN_RESET == HAL_GPIO_ReadPin(GPIOE, GPIO_PIN_10));
-        izinVerildi = (0U == gMono1Cut.runtime.genel.start) && (0U == gMono1Coag.runtime.genel.start) \
-                    && (0U == gMono2Cut.runtime.genel.start) && (0U == gMono2Coag.runtime.genel.start) \
-                    && (0U == gBipolar1Cut.runtime.genel.start) && (0U == gBipolar1Coag.runtime.genel.start) \
-                    && (0U == gMono1Pedal) && (0U == gMono2Pedal) \
-                    && (0U == gBipolar1PedalCift) && (0U == gBipolar2PedalCift) && (ALARM_PLATE_OFF == gAlarmPlate) && (0U == gPedalError3);
+        basildi = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin)) \
+                    || (GPIO_PIN_RESET == HAL_GPIO_ReadPin(CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin));
+        izinVerildi = (0U == gMono1Cut.runtime.op.start) && (0U == gMono1Coag.runtime.op.start) \
+                    && (0U == gMono2Cut.runtime.op.start) && (0U == gMono2Coag.runtime.op.start) \
+                    && (0U == gBipolar1Cut.runtime.op.start) && (0U == gBipolar1Coag.runtime.op.start) \
+                    && (PEDAL_NONE == gSeciliPedal) && (ALARM_PLATE_OFF == gAlarmPlate) && (0U == gPedalError3);
 
         if (GENX_SUCCESS == genx_sayacBittiMi(basildi && izinVerildi, &gPedalError2Burst)) {
             gPedalError3 = 1U;
@@ -108,24 +108,24 @@ static void input_bipolarTara(void) {
 
     if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR1_CUT_AYAK_BASILI() && izinVerildi, &pB1Cut->basma)) {
         pB1Cut->birakma = 0U;
-        pB1Cut->genel.start = 1U;
+        pB1Cut->op.start = 1U;
     }
 
-    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR1_CUT_AYAK_SERBEST() && (1U == pB1Cut->genel.start), &pB1Cut->birakma)) {
+    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR1_CUT_AYAK_SERBEST() && (1U == pB1Cut->op.start), &pB1Cut->birakma)) {
         pB1Cut->basma = 0U;
-        pB1Cut->genel.start = 0U;
+        pB1Cut->op.start = 0U;
     }
 
     // -- Bipolar1 COAG --------------------------------------
     izinVerildi = (false == genx_baskaAktifVarMi(NULL)) && (0U == gAutoStopCiftPedal) && (0U == gAutoStopTekPedal) && (0U == gBipolarHand);
-    modAktif = (0U == gAutoStopTekPedal) && (0U == gBipolarHand) && ((1U == pB1Coag->genel.start) || (1U == gAutoStopCiftPedal)) \
-            && ((1U == gBipolar1PedalCift) || (0U == gBipolar2PedalCift));
+    modAktif = (0U == gAutoStopTekPedal) && (0U == gBipolarHand) && ((1U == pB1Coag->op.start)
+                || (1U == gAutoStopCiftPedal)) && (PEDAL_BIPOLAR2 != gSeciliPedal);
 
     const Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(gBipolar1Coag.pCfg->function, gBipolar1Coag.runtime.user_mode);
 
     if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR1_COAG_AYAK_BASILI() && izinVerildi, &pB1Coag->basma)) {
         pB1Coag->birakma = 0U;
-        pB1Coag->genel.start = 1U;
+        pB1Coag->op.start = 1U;
         gAutoStopCiftPedal = 1U;
         
         if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
@@ -135,7 +135,7 @@ static void input_bipolarTara(void) {
 
     if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR1_COAG_AYAK_SERBEST() && modAktif, &pB1Coag->birakma)) {
         pB1Coag->basma = 0U;
-        pB1Coag->genel.start = 0U;
+        pB1Coag->op.start = 0U;
         gAutoStopCiftPedal = 0U;
         input_autoStopTemizle();
         if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
@@ -147,29 +147,29 @@ static void input_bipolarTara(void) {
 #if (0 != BIPOLAR2_CUT_MASK)
     izinVerildi = (false == genx_baskaAktifVarMi(NULL));
 
-    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_CUT_LIGASURE_AYAK_BASILI() && izinVerildi, &pB2Cut->basma)) {
+    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_CUT_SEAL_AYAK_BASILI() && izinVerildi, &pB2Cut->basma)) {
         pB2Cut->birakma = 0U;
-        pB2Cut->genel.start = 1U;
+        pB2Cut->op.start = 1U;
     }
 
-    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_CUT_LIGASURE_AYAK_SERBEST() && (1U == pB2Cut->genel.start), &pB2Cut->birakma)) {
+    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_CUT_SEAL_AYAK_SERBEST() && (1U == pB2Cut->op.start), &pB2Cut->birakma)) {
         pB2Cut->basma = 0U;
-        pB2Cut->genel.start = 0U;
+        pB2Cut->op.start = 0U;
     }
 #endif /* (0 != BIPOLAR2_CUT_MASK) */
 
     // -- Bipolar2 COAG --------------------------------------
 #if (0 != BIPOLAR2_COAG_MASK)
     izinVerildi = (false == genx_baskaAktifVarMi(NULL)) && (0U == gAutoStopCiftPedal) && (0U == gAutoStopTekPedal) && (0U == gBipolarHand);
-    modAktif = (0U == gAutoStopTekPedal) && (0U == gBipolarHand) && ((1U == pB2Coag->genel.start) || (1U == gAutoStopCiftPedal)) \
-                && (1U == gBipolar2PedalCift);
+    modAktif = (0U == gAutoStopTekPedal) && (0U == gBipolarHand) && ((1U == pB2Coag->op.start) || (1U == gAutoStopCiftPedal)) \
+                && (PEDAL_BIPOLAR2 == gSeciliPedal);
 
     pModBilgi = bipolar_modBul(gBipolar2Coag.pCfg->function, gBipolar2Coag.runtime.user_mode);
                 
-    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_COAG_LIGASURE_AYAK_BASILI() && izinVerildi, &pB2Coag->basma)) {
+    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_COAG_SEAL_AYAK_BASILI() && izinVerildi, &pB2Coag->basma)) {
 
         pB2Coag->birakma = 0U;
-        pB2Coag->genel.start = 1U;
+        pB2Coag->op.start = 1U;
         gAutoStopCiftPedal = 1U;
         if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
 
@@ -177,9 +177,9 @@ static void input_bipolarTara(void) {
         }
     }
 
-    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_COAG_LIGASURE_AYAK_SERBEST() && modAktif, &pB2Coag->birakma)) {
+    if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_COAG_SEAL_AYAK_SERBEST() && modAktif, &pB2Coag->birakma)) {
         pB2Coag->basma = 0U;
-        pB2Coag->genel.start = 0U;
+        pB2Coag->op.start = 0U;
         gAutoStopCiftPedal = 0U;
         input_autoStopTemizle();
         if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
@@ -189,35 +189,35 @@ static void input_bipolarTara(void) {
 #endif /* (0 != BIPOLAR2_COAG_MASK) */
     // -- Bipolar tek pedal ----------------------------------
     izinVerildi = (false == genx_baskaAktifVarMi(NULL)) && (0U == gAutoStopTekPedal) && (0U == gBipolarHand);
-    modAktif = (1U == pB1Coag->genel.start) && (1U == gAutoStopTekPedal) && (0U == gBipolarHand);
+    modAktif = (1U == pB1Coag->op.start) && (1U == gAutoStopTekPedal) && (0U == gBipolarHand);
 
     if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR_TEK_PEDAL_BASILI() && izinVerildi, &gTekPedalBasma)) {
         gTekPedalBirakma = 0U;
-        pB1Coag->genel.start = 1U;
+        pB1Coag->op.start = 1U;
         gAutoStopTekPedal = 1U;
     }
 
     if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR_TEK_PEDAL_SERBEST() && modAktif, &gTekPedalBirakma)) {
         gTekPedalBasma = 0U;
-        pB1Coag->genel.start = 0U;
+        pB1Coag->op.start = 0U;
         gAutoStopTekPedal = 0U;
         input_autoStopTemizle();
     }
 
     // -- Bipolar hand ---------------------------------------
-    izinVerildi = (0U == pB1Coag->genel.start) && (0U == gAutoStop2) && (1U == gBipolarHand) && (0U == gBipolar1PedalCift) &&
-    (0U == gBipolar2PedalCift)
+    izinVerildi = (0U == pB1Coag->op.start) && (0U == gAutoStop2) && (1U == gBipolarHand) 
+                && (PEDAL_BIPOLAR1 != gSeciliPedal) && (PEDAL_BIPOLAR2 != gSeciliPedal)
 #if (0 != BIPOLAR2_CUT_MASK)
-    && (0U == pB2Cut->genel.start)
+    && (0U == pB2Cut->op.start)
 #endif
 #if (0 != BIPOLAR2_COAG_MASK)
-    && (0U == pB2Coag->genel.start)
+    && (0U == pB2Coag->op.start)
 #endif
     && (false == genx_baskaAktifVarMi(NULL));
     
-    modAktif = ((1U == pB1Coag->genel.start) || (1U == gAutoStop2) 
+    modAktif = ((1U == pB1Coag->op.start) || (1U == gAutoStop2) 
 #if (0 != BIPOLAR2_COAG_MASK)
-    || (1U == pB2Coag->genel.start)
+    || (1U == pB2Coag->op.start)
 #endif
 ) && (1U == gBipolarHand);
 
@@ -234,7 +234,7 @@ static void input_bipolarTara(void) {
 
         if (NULL != gBipolarHandSahibi) {
             
-            gBipolarHandSahibi->runtime.genel.start = 1U;
+            gBipolarHandSahibi->runtime.op.start = 1U;
             
             if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
                 gLigasurePedal = 1U;
@@ -249,7 +249,7 @@ static void input_bipolarTara(void) {
         input_autoStopTemizle();
 
         if (NULL != gBipolarHandSahibi) {
-            gBipolarHandSahibi->runtime.genel.start = 0U;
+            gBipolarHandSahibi->runtime.op.start = 0U;
 
             if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
                 gAutoStop2 = 0U;

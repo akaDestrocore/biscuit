@@ -128,7 +128,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *pHtim) {
 
         Monopolar_Handle_t *pH = gEndoMutex;
 
-        if ((NULL != pH) && (1U == pH->runtime.genel.start)) {
+        if ((NULL != pH) && (1U == pH->runtime.op.start)) {
 
             float cutWatt = gEndoCutWattPol;
             float coagWatt = gEndoCoagWattPol;

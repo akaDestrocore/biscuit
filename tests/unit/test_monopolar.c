@@ -25,8 +25,7 @@
 TIM_HandleTypeDef htim2;
 TIM_HandleTypeDef htim5;
 TIM_HandleTypeDef htim13;
-uint8_t gMono1Pedal;
-uint8_t gMono2Pedal;
+Pedal_e gSeciliPedal;
 uint8_t gMono1Koruma;
 uint8_t gMono2Koruma;
 uint8_t gPwrKoruma;
@@ -136,7 +135,7 @@ static void releasePin(GPIO_TypeDef *pPort, uint16_t pin) {
   */
 static void pressPencil(const Monopolar_Handle_t *pH) {
 
-    pH->pCfg->kalem_pin.pPort->IDR &= ~((uint32_t)pH->pCfg->kalem_pin.pin);
+    pH->pCfg->kalem.pPort->IDR &= ~((uint32_t)pH->pCfg->kalem.pin);
 }
 
 /**
@@ -146,7 +145,7 @@ static void pressPencil(const Monopolar_Handle_t *pH) {
   */
 static void pressPedal(const Monopolar_Handle_t *pH) {
 
-    pH->pCfg->pedal_pin.pPort->IDR &= ~((uint32_t)pH->pCfg->pedal_pin.pin);
+    pH->pCfg->pedal.pPort->IDR &= ~((uint32_t)pH->pCfg->pedal.pin);
 }
 
 /**
@@ -159,7 +158,7 @@ static void pressPedal(const Monopolar_Handle_t *pH) {
 static void prepareCutActive(Monopolar_Handle_t *pH, float pol, uint16_t adc) {
 
     pH->runtime.durum = MONOPOLAR_DURUM_AKTIF;
-    pH->runtime.genel.start = 1U;
+    pH->runtime.op.start = 1U;
     pH->runtime.pol = pol;
     pH->runtime.yuz_start = 0U;
     pH->runtime.guc_tick = 0U;
@@ -259,6 +258,7 @@ HAL_StatusTypeDef HAL_TIM_PWM_Start(TIM_HandleTypeDef *pHtim, uint32_t channel) 
  */
 HAL_StatusTypeDef HAL_TIM_PWM_Stop(TIM_HandleTypeDef *pHtim, uint32_t channel) {
 
+    (void)pHtim;
     (void)channel;
 
     return HAL_OK;
@@ -271,6 +271,7 @@ HAL_StatusTypeDef HAL_TIM_PWM_Stop(TIM_HandleTypeDef *pHtim, uint32_t channel) {
  */
 HAL_StatusTypeDef HAL_TIM_Base_Start_IT(TIM_HandleTypeDef *pHtim) {
 
+    (void)pHtim;
     return HAL_OK;
 }
 
@@ -281,6 +282,7 @@ HAL_StatusTypeDef HAL_TIM_Base_Start_IT(TIM_HandleTypeDef *pHtim) {
  */
 HAL_StatusTypeDef HAL_TIM_Base_Stop_IT(TIM_HandleTypeDef *pHtim) {
 
+    (void)pHtim;
     return HAL_OK;
 }
 
@@ -488,8 +490,7 @@ void setUp(void) {
     gEndoCoagTimer = 0xFFFFU;
 
     // ana durumlar
-    gMono1Pedal = 0U;
-    gMono2Pedal = 0U;
+    gSeciliPedal = PEDAL_NONE;
     gMono1Koruma = 0U;
     gMono2Koruma = 0U;
     gPwrKoruma = 0U;
@@ -549,11 +550,11 @@ void test_monopolar_init_registersFourChannelsInOrder(void) {
     monopolar_init();
 
     TEST_ASSERT_EQUAL_UINT32(4U, gChannelCalls);
-    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.genel, pChannels[0]);
-    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.genel, pChannels[0]);
-    TEST_ASSERT_EQUAL_PTR(&gMono1Coag.runtime.genel, pChannels[1]);
-    TEST_ASSERT_EQUAL_PTR(&gMono2Cut.runtime.genel, pChannels[2]);
-    TEST_ASSERT_EQUAL_PTR(&gMono2Coag.runtime.genel, pChannels[3]);
+    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.op, pChannels[0]);
+    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.op, pChannels[0]);
+    TEST_ASSERT_EQUAL_PTR(&gMono1Coag.runtime.op, pChannels[1]);
+    TEST_ASSERT_EQUAL_PTR(&gMono2Cut.runtime.op, pChannels[2]);
+    TEST_ASSERT_EQUAL_PTR(&gMono2Coag.runtime.op, pChannels[3]);
 }
 /* =========================================================================
  * Kanal yapılandırması testleri
@@ -575,11 +576,11 @@ void test_monopolar_config_mono1Cut_matchesHardware(void) {
     TEST_ASSERT_EQUAL_UINT16(MONO1_LED_BEYAZ_Pin, pCfg->led_beyaz.pin);
     TEST_ASSERT_EQUAL_PTR(MONO1_LED_SARI_GPIO_Port, pCfg->led_aktif.pPort);
     TEST_ASSERT_EQUAL_UINT16(MONO1_LED_SARI_Pin, pCfg->led_aktif.pin);
-    TEST_ASSERT_EQUAL_PTR(MONO1_KALEM_CUT_GPIO_Port, pCfg->kalem_pin.pPort);
-    TEST_ASSERT_EQUAL_UINT16(MONO1_KALEM_CUT_Pin, pCfg->kalem_pin.pin);
-    TEST_ASSERT_EQUAL_PTR(CIFT_PEDAL_CUT_GPIO_Port, pCfg->pedal_pin.pPort);
-    TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_CUT_Pin, pCfg->pedal_pin.pin);
-    TEST_ASSERT_EQUAL_PTR(&gMono1Pedal, pCfg->pSeciliPedal);
+    TEST_ASSERT_EQUAL_PTR(MONO1_KALEM_CUT_GPIO_Port, pCfg->kalem.pPort);
+    TEST_ASSERT_EQUAL_UINT16(MONO1_KALEM_CUT_Pin, pCfg->kalem.pin);
+    TEST_ASSERT_EQUAL_PTR(CIFT_PEDAL_CUT_GPIO_Port, pCfg->pedal.pPort);
+    TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_CUT_Pin, pCfg->pedal.pin);
+    TEST_ASSERT_EQUAL_INT(PEDAL_MONO1, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono1Koruma, pCfg->pHataBayrak);
     TEST_ASSERT_EQUAL_HEX32(MONO1_CUT_MASK, pCfg->etkin_maske);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_CUTMODE_CUT, pCfg->varsayilan_mod);
@@ -605,11 +606,11 @@ void test_monopolar_config_mono1Coag_matchesHardwareMap(void) {
     TEST_ASSERT_EQUAL_UINT16(MONO1_LED_BEYAZ_Pin, pCfg->led_beyaz.pin);
     TEST_ASSERT_EQUAL_PTR(MONO1_LED_MAVI_GPIO_Port, pCfg->led_aktif.pPort);
     TEST_ASSERT_EQUAL_UINT16(MONO1_LED_MAVI_Pin, pCfg->led_aktif.pin);
-    TEST_ASSERT_EQUAL_PTR(MONO1_KALEM_COAG_GPIO_Port, pCfg->kalem_pin.pPort);
-    TEST_ASSERT_EQUAL_UINT16(MONO1_KALEM_COAG_Pin, pCfg->kalem_pin.pin);
-    TEST_ASSERT_EQUAL_PTR(CIFT_PEDAL_COAG_GPIO_Port, pCfg->pedal_pin.pPort);
-    TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_COAG_Pin, pCfg->pedal_pin.pin);
-    TEST_ASSERT_EQUAL_PTR(&gMono1Pedal, pCfg->pSeciliPedal);
+    TEST_ASSERT_EQUAL_PTR(MONO1_KALEM_COAG_GPIO_Port, pCfg->kalem.pPort);
+    TEST_ASSERT_EQUAL_UINT16(MONO1_KALEM_COAG_Pin, pCfg->kalem.pin);
+    TEST_ASSERT_EQUAL_PTR(CIFT_PEDAL_COAG_GPIO_Port, pCfg->pedal.pPort);
+    TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_COAG_Pin, pCfg->pedal.pin);
+    TEST_ASSERT_EQUAL(PEDAL_MONO1, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono1Koruma, pCfg->pHataBayrak);
     TEST_ASSERT_EQUAL_HEX32(MONO1_COAG_MASK, pCfg->etkin_maske);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_COAGMODE_CONTACT, pCfg->varsayilan_mod);
@@ -635,11 +636,11 @@ void test_monopolar_config_mono2Cut_matchesHardwareMap(void) {
     TEST_ASSERT_EQUAL_UINT16(MONO2_LED_BEYAZ_Pin, pCfg->led_beyaz.pin);
     TEST_ASSERT_EQUAL_PTR(MONO2_LED_SARI_GPIO_Port, pCfg->led_aktif.pPort);
     TEST_ASSERT_EQUAL_UINT16(MONO2_LED_SARI_Pin, pCfg->led_aktif.pin);
-    TEST_ASSERT_EQUAL_PTR(MONO2_KALEM_CUT_GPIO_Port, pCfg->kalem_pin.pPort);
-    TEST_ASSERT_EQUAL_UINT16(MONO2_KALEM_CUT_Pin, pCfg->kalem_pin.pin);
-    TEST_ASSERT_EQUAL_PTR(CIFT_PEDAL_CUT_GPIO_Port, pCfg->pedal_pin.pPort);
-    TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_CUT_Pin, pCfg->pedal_pin.pin);
-    TEST_ASSERT_EQUAL_PTR(&gMono2Pedal, pCfg->pSeciliPedal);
+    TEST_ASSERT_EQUAL_PTR(MONO2_KALEM_CUT_GPIO_Port, pCfg->kalem.pPort);
+    TEST_ASSERT_EQUAL_UINT16(MONO2_KALEM_CUT_Pin, pCfg->kalem.pin);
+    TEST_ASSERT_EQUAL_PTR(CIFT_PEDAL_CUT_GPIO_Port, pCfg->pedal.pPort);
+    TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_CUT_Pin, pCfg->pedal.pin);
+    TEST_ASSERT_EQUAL(PEDAL_MONO2, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono2Koruma, pCfg->pHataBayrak);
     TEST_ASSERT_EQUAL_HEX32(MONO2_CUT_MASK, pCfg->etkin_maske);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_CUTMODE_CUT, pCfg->varsayilan_mod);
@@ -665,11 +666,11 @@ void test_monopolar_config_mono2Coag_matchesHardwareMap(void) {
     TEST_ASSERT_EQUAL_UINT16(MONO2_LED_BEYAZ_Pin, pCfg->led_beyaz.pin);
     TEST_ASSERT_EQUAL_PTR(MONO2_LED_MAVI_GPIO_Port, pCfg->led_aktif.pPort);
     TEST_ASSERT_EQUAL_UINT16(MONO2_LED_MAVI_Pin, pCfg->led_aktif.pin);
-    TEST_ASSERT_EQUAL_PTR(MONO2_KALEM_COAG_GPIO_Port, pCfg->kalem_pin.pPort);
-    TEST_ASSERT_EQUAL_UINT16(MONO2_KALEM_COAG_Pin, pCfg->kalem_pin.pin);
-    TEST_ASSERT_EQUAL_PTR(CIFT_PEDAL_COAG_GPIO_Port, pCfg->pedal_pin.pPort);
-    TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_COAG_Pin, pCfg->pedal_pin.pin);
-    TEST_ASSERT_EQUAL_PTR(&gMono2Pedal, pCfg->pSeciliPedal);
+    TEST_ASSERT_EQUAL_PTR(MONO2_KALEM_COAG_GPIO_Port, pCfg->kalem.pPort);
+    TEST_ASSERT_EQUAL_UINT16(MONO2_KALEM_COAG_Pin, pCfg->kalem.pin);
+    TEST_ASSERT_EQUAL_PTR(CIFT_PEDAL_COAG_GPIO_Port, pCfg->pedal.pPort);
+    TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_COAG_Pin, pCfg->pedal.pin);
+    TEST_ASSERT_EQUAL(PEDAL_MONO2, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono2Koruma, pCfg->pHataBayrak);
     TEST_ASSERT_EQUAL_HEX32(MONO2_COAG_MASK, pCfg->etkin_maske);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_COAGMODE_CONTACT, pCfg->varsayilan_mod);
@@ -688,11 +689,11 @@ void test_monopolar_config_mono2Coag_matchesHardwareMap(void) {
  */
 void test_monopolar_yonet_mono1CutStart_runsOnlyMono1Cut(void) {
 
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
 
     monopolar_yonet();
 
-    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.genel, pOwnArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.op, pOwnArg);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Cut.runtime.durum);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Coag.runtime.durum);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono2Cut.runtime.durum);
@@ -704,11 +705,11 @@ void test_monopolar_yonet_mono1CutStart_runsOnlyMono1Cut(void) {
  */
 void test_monopolar_yonet_mono1CoagStart_runsOnlyMono1Coag(void) {
 
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
 
     monopolar_yonet();
 
-    TEST_ASSERT_EQUAL_PTR(&gMono1Coag.runtime.genel, pOwnArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono1Coag.runtime.op, pOwnArg);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Coag.runtime.durum);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Cut.runtime.durum);
 }
@@ -718,11 +719,11 @@ void test_monopolar_yonet_mono1CoagStart_runsOnlyMono1Coag(void) {
  */
 void test_monopolar_yonet_mono2CutStart_runsOnlyMono2Cut(void) {
 
-    gMono2Cut.runtime.genel.start = 1U;
+    gMono2Cut.runtime.op.start = 1U;
 
     monopolar_yonet();
 
-    TEST_ASSERT_EQUAL_PTR(&gMono2Cut.runtime.genel, pOwnArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono2Cut.runtime.op, pOwnArg);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono2Cut.runtime.durum);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Cut.runtime.durum);
 }
@@ -732,11 +733,11 @@ void test_monopolar_yonet_mono2CutStart_runsOnlyMono2Cut(void) {
  */
 void test_monopolar_yonet_mono2CoagStart_runsOnlyMono2Coag(void) {
 
-    gMono2Coag.runtime.genel.start = 1U;
+    gMono2Coag.runtime.op.start = 1U;
 
     monopolar_yonet();
 
-    TEST_ASSERT_EQUAL_PTR(&gMono2Coag.runtime.genel, pOwnArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono2Coag.runtime.op, pOwnArg);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono2Coag.runtime.durum);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono2Cut.runtime.durum);
 }
@@ -746,14 +747,14 @@ void test_monopolar_yonet_mono2CoagStart_runsOnlyMono2Coag(void) {
  */
 void test_monopolar_yonet_cutStartThenRelease_returnsToIdle(void) {
 
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     monopolar_yonet();
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Cut.runtime.durum);
 
-    gMono1Cut.runtime.genel.start = 0U;
+    gMono1Cut.runtime.op.start = 0U;
     monopolar_yonet();
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Cut.runtime.durum);
-    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.genel, pReleaseArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.op, pReleaseArg);
 }
 
 /**
@@ -761,14 +762,14 @@ void test_monopolar_yonet_cutStartThenRelease_returnsToIdle(void) {
  */
 void test_monopolar_yonet_coagStartThenRelease_returnsToIdle(void) {
 
-    gMono2Coag.runtime.genel.start = 1U;
+    gMono2Coag.runtime.op.start = 1U;
     monopolar_yonet();
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono2Coag.runtime.durum);
 
-    gMono2Coag.runtime.genel.start = 0U;
+    gMono2Coag.runtime.op.start = 0U;
     monopolar_yonet();
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono2Coag.runtime.durum);
-    TEST_ASSERT_EQUAL_PTR(&gMono2Coag.runtime.genel, pReleaseArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono2Coag.runtime.op, pReleaseArg);
 }
 
 /* =========================================================================
@@ -785,7 +786,7 @@ void test_monopolar_girisTara_nothingPressed_countersInactive(void) {
     TEST_ASSERT_EQUAL_UINT32(2U, gCounterCalls);
     TEST_ASSERT_FALSE(gCounterCond[0]);
     TEST_ASSERT_FALSE(gCounterCond[1]);
-    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.op.start);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.hata);
 }
 
@@ -801,9 +802,9 @@ void test_monopolar_girisTara_pencilPressed_startsAfterDebounce(void) {
     monopolar_girisTara(&gMono1Cut);
 
     TEST_ASSERT_FALSE(gCounterCond[0]); // pressed == true, locked == false
-    TEST_ASSERT_TRUE(gCounterCond[1]); // pressed == true, genx_baskaAktifVarMi(&pRt->genel) == false
-    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.genel, pOtherActiveArg);
-    TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_TRUE(gCounterCond[1]); // pressed == true, genx_baskaAktifVarMi(&pRt->op) == false
+    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.op, pOtherActiveArg);
+    TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.op.start);
     TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.hata);
     TEST_ASSERT_EQUAL_UINT32(0U, gMono1Cut.runtime.birakma);
     TEST_ASSERT_EQUAL(ALARM_PLATE_OFF, gAlarmPlate);
@@ -818,8 +819,8 @@ void test_monopolar_girisTara_pencilPressedDebounceNotElapsed_doesNotStart(void)
 
     monopolar_girisTara(&gMono1Cut);
 
-    TEST_ASSERT_TRUE(gCounterCond[1]);  // pressed == true, genx_baskaAktifVarMi(&pRt->genel) == false
-    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_TRUE(gCounterCond[1]);  // pressed == true, genx_baskaAktifVarMi(&pRt->op) == false
+    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.op.start);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.hata);
 }
 
@@ -828,15 +829,15 @@ void test_monopolar_girisTara_pencilPressedDebounceNotElapsed_doesNotStart(void)
  */
 void test_monopolar_girisTara_pedalPressedAndSelected_startsAfterDebounce(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gMono1Pedal = 1U;
+    gSeciliPedal = PEDAL_MONO1;
     pressPedal(&gMono1Cut);
     gCounterDone = true;
 // -------------------------------------------------------------
 
     monopolar_girisTara(&gMono1Cut);
 
-    TEST_ASSERT_TRUE(gCounterCond[1]); // pressed == true, genx_baskaAktifVarMi(&pRt->genel) == false
-    TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_TRUE(gCounterCond[1]); // pressed == true, genx_baskaAktifVarMi(&pRt->op) == false
+    TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.op.start);
 }
 
 /**
@@ -844,15 +845,15 @@ void test_monopolar_girisTara_pedalPressedAndSelected_startsAfterDebounce(void) 
  */
 void test_monopolar_girisTara_pedalPressedButNotSelected_isIgnored(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gMono1Pedal = 0U;
+    gSeciliPedal = PEDAL_NONE;
     pressPedal(&gMono1Cut);
     gCounterDone = true;
 // -------------------------------------------------------------
 
     monopolar_girisTara(&gMono1Cut);
 
-    TEST_ASSERT_FALSE(gCounterCond[1]); // pCfg->pSeciliPedal == 0
-    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_FALSE(gCounterCond[1]); // pCfg->pedal_id == 0
+    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.op.start);
 }
 
 /**
@@ -860,7 +861,7 @@ void test_monopolar_girisTara_pedalPressedButNotSelected_isIgnored(void) {
  */
 void test_monopolar_girisTara_pedalSelectedButReleased_isIgnored(void) {
 
-    gMono1Pedal = 1U;
+    gSeciliPedal = PEDAL_MONO1;
 
     monopolar_girisTara(&gMono1Cut);
 
@@ -879,8 +880,8 @@ void test_monopolar_girisTara_otherChannelActive_blocksStart(void) {
 
     monopolar_girisTara(&gMono1Cut);
 
-    TEST_ASSERT_FALSE(gCounterCond[1]); // genx_baskaAktifVarMi(&pRt->genel) == true
-    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_FALSE(gCounterCond[1]); // genx_baskaAktifVarMi(&pRt->op) == true
+    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.op.start);
 }
 
 /**
@@ -895,7 +896,7 @@ void test_monopolar_girisTara_plateOverresistance_blocksStartAndRaisesAlarm(void
 
     monopolar_girisTara(&gMono1Cut);
 
-    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.op.start);
     TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.hata);
     TEST_ASSERT_EQUAL(ALARM_PLATE_ENABLE, gAlarmPlate);
 }
@@ -906,7 +907,7 @@ void test_monopolar_girisTara_plateOverresistance_blocksStartAndRaisesAlarm(void
 void test_monopolar_girisTara_releaseAfterStart_clearsStateAfterDebounce(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.hata = 1U;
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     gMono1Cut.runtime.basma = 42U;
     gCounterDone = true;
 // -------------------------------------------------------------
@@ -916,7 +917,7 @@ void test_monopolar_girisTara_releaseAfterStart_clearsStateAfterDebounce(void) {
     TEST_ASSERT_TRUE(gCounterCond[0]);  // pressed == false, locked == true
     TEST_ASSERT_EQUAL_UINT32(0U, gMono1Cut.runtime.basma);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.hata);
-    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.op.start);
     TEST_ASSERT_EQUAL(ALARM_PLATE_OFF, gAlarmPlate);
 }
 
@@ -926,13 +927,13 @@ void test_monopolar_girisTara_releaseAfterStart_clearsStateAfterDebounce(void) {
 void test_monopolar_girisTara_releaseDebounceNotElapsed_keepsState(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.hata = 1U;
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
 // -------------------------------------------------------------
 
     monopolar_girisTara(&gMono1Cut);
 
     TEST_ASSERT_TRUE(gCounterCond[0]);
-    TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.op.start);
     TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.hata);
 }
 
@@ -942,7 +943,7 @@ void test_monopolar_girisTara_releaseDebounceNotElapsed_keepsState(void) {
 void test_monopolar_girisTara_releaseWithoutAlarm_keepsAlarmZero(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.hata = 1U;
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     gCounterDone = true;
 // -------------------------------------------------------------
 
@@ -957,7 +958,7 @@ void test_monopolar_girisTara_releaseWithoutAlarm_keepsAlarmZero(void) {
 void test_monopolar_girisTara_errorFlagClear_isNotLocked(void) {
 
     gMono1Cut.runtime.hata = 0U;
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
 
     monopolar_girisTara(&gMono1Cut);
 
@@ -970,7 +971,7 @@ void test_monopolar_girisTara_errorFlagClear_isNotLocked(void) {
 void test_monopolar_girisTara_errorFlagWithoutStartOrAlarm_isNotLocked(void) {
 
     gMono1Cut.runtime.hata = 1U;
-    gMono1Cut.runtime.genel.start = 0U;
+    gMono1Cut.runtime.op.start = 0U;
     gAlarmPlate = ALARM_PLATE_OFF;
 
     monopolar_girisTara(&gMono1Cut);
@@ -984,7 +985,7 @@ void test_monopolar_girisTara_errorFlagWithoutStartOrAlarm_isNotLocked(void) {
 void test_monopolar_girisTara_errorFlagWithPlateAlarm_isLocked(void) {
 
     gMono1Cut.runtime.hata = 1U;
-    gMono1Cut.runtime.genel.start = 0U;
+    gMono1Cut.runtime.op.start = 0U;
     gAlarmPlate = ALARM_PLATE_ENABLE;
 
     monopolar_girisTara(&gMono1Cut);
@@ -998,7 +999,7 @@ void test_monopolar_girisTara_errorFlagWithPlateAlarm_isLocked(void) {
  */
 void test_monopolar_girisTara_mono1Coag_readsOwnPins(void) {
 
-    gMono1Pedal = 1U;
+    gSeciliPedal = PEDAL_MONO1;
 
     pressPin(MONO1_KALEM_COAG_GPIO_Port, MONO1_KALEM_COAG_Pin);
     monopolar_girisTara(&gMono1Coag);
@@ -1027,7 +1028,7 @@ void test_monopolar_girisTara_mono1Coag_readsOwnPins(void) {
  */
 void test_monopolar_girisTara_mono2Cut_readsOwnPins(void) {
 
-    gMono2Pedal = 1U;
+    gSeciliPedal = PEDAL_MONO2;
 
     pressPin(MONO2_KALEM_CUT_GPIO_Port, MONO2_KALEM_CUT_Pin);
     monopolar_girisTara(&gMono2Cut);
@@ -1045,8 +1046,7 @@ void test_monopolar_girisTara_mono2Cut_readsOwnPins(void) {
     (void)memset(gCounterCond, 0x00, sizeof(gCounterCond));
     gCounterDone = false;
     gCounterCalls = 0U;
-    gMono2Pedal = 0U;
-    gMono1Pedal = 1U;
+    gSeciliPedal = PEDAL_MONO1;
     monopolar_girisTara(&gMono2Cut);
     TEST_ASSERT_FALSE(gCounterCond[1]);
 }
@@ -1056,7 +1056,7 @@ void test_monopolar_girisTara_mono2Cut_readsOwnPins(void) {
  */
 void test_monopolar_girisTara_mono2Coag_readsOwnPins(void) {
 
-    gMono2Pedal = 1U;
+    gSeciliPedal = PEDAL_MONO2;
 
     pressPin(MONO2_KALEM_COAG_GPIO_Port, MONO2_KALEM_COAG_Pin);
     monopolar_girisTara(&gMono2Coag);
@@ -1548,7 +1548,7 @@ void test_monopolar_yonetCut_startClearAndIdle_doesNothing(void) {
  */
 void test_monopolar_yonetCut_cutAndResectionModes_useCutCut(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     gMono1Cut.runtime.pol = 50.0f;
 // -------------------------------------------------------------
 
@@ -1556,13 +1556,13 @@ void test_monopolar_yonetCut_cutAndResectionModes_useCutCut(void) {
     TEST_ASSERT_EQUAL(75.1f, gDacVal);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, 50.0f);
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCut(&gMono1Cut);
     TEST_ASSERT_EQUAL(75.1f, gDacVal);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, 50.0f);
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCut(&gMono1Cut);
     TEST_ASSERT_EQUAL(75.1f, gDacVal);
@@ -1574,19 +1574,19 @@ void test_monopolar_yonetCut_cutAndResectionModes_useCutCut(void) {
 void test_monopolar_yonetCut_blendModes_dispatchToOwnFunctions(void) {
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1, 50.0f);
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCut(&gMono1Cut);
     TEST_ASSERT_EQUAL_UINT32(212U, gCcrAtStart);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND2, 50.0f);
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCut(&gMono1Cut);
     TEST_ASSERT_EQUAL_UINT32(160U, gCcrAtStart);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND3, 50.0f);
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCut(&gMono1Cut);
     TEST_ASSERT_EQUAL_UINT32(127U, gCcrAtStart);
@@ -1598,13 +1598,13 @@ void test_monopolar_yonetCut_blendModes_dispatchToOwnFunctions(void) {
 void test_monopolar_yonetCut_endoModes_dispatchToCutEndo(void) {
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, 50.0f);
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     monopolar_yonetCut(&gMono1Cut);
     TEST_ASSERT_EQUAL_PTR(&gMono1Cut, gEndoMutex);
 
     gEndoMutex = NULL;
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, 50.0f);
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     monopolar_yonetCut(&gMono1Cut);
     TEST_ASSERT_EQUAL_PTR(&gMono1Cut, gEndoMutex);
 }
@@ -1615,7 +1615,7 @@ void test_monopolar_yonetCut_endoModes_dispatchToCutEndo(void) {
 void test_monopolar_yonetCut_disabledMode_isNotExecuted(void) {
 
     resetHandle(&gMono2Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, 50.0f);
-    gMono2Cut.runtime.genel.start = 1U;
+    gMono2Cut.runtime.op.start = 1U;
 
     monopolar_yonetCut(&gMono2Cut);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono2Cut.runtime.durum);
@@ -1628,7 +1628,7 @@ void test_monopolar_yonetCut_disabledMode_isNotExecuted(void) {
 void test_monopolar_yonetCut_undefinedMode_isNotExecuted(void) {
 
     resetHandle(&gMono1Cut, 42U, 50.0f);
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
 
     monopolar_yonetCut(&gMono1Cut);
 
@@ -1641,7 +1641,7 @@ void test_monopolar_yonetCut_undefinedMode_isNotExecuted(void) {
 void test_monopolar_yonetCut_startCleared_stopsActiveChannel(void) {
 
     gMono1Cut.runtime.durum = MONOPOLAR_DURUM_AKTIF;
-    gMono1Cut.runtime.genel.start = 0U;
+    gMono1Cut.runtime.op.start = 0U;
 
     monopolar_yonetCut(&gMono1Cut);
 
@@ -1751,7 +1751,7 @@ void test_monopolar_yonetCut_powerCheck_wattRangeForMonoPwrKoruma(void) {
 void test_monopolar_yonetCut_powerCheck_modeNotExecuted_isSkipped(void) {
 // -- Test için hazırlık adımları ------------------------------
     resetHandle(&gMono2Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, 100.0f);
-    gMono2Cut.runtime.genel.start = 1U;
+    gMono2Cut.runtime.op.start = 1U;
     gMono2Cut.runtime.user_watt = 100U;
     gPwrYeni = true;
     gHighVolt = 0U;
@@ -1776,7 +1776,7 @@ void test_monopolar_yonetCut_enabledButUnhandledMode_isNotExecuted(void) {
 
     cfg.etkin_maske |= (1UL << 17U);
     monoTest.runtime.user_mode = 17U;
-    monoTest.runtime.genel.start = 1U;
+    monoTest.runtime.op.start = 1U;
 // -------------------------------------------------------------
 
     monopolar_yonetCut(&monoTest);
@@ -1849,13 +1849,13 @@ void test_monopolar_cutCut_plateOverresistance_doesNotStart(void) {
 void test_monopolar_cutCut_ownershipDenied_doesNotApplyDac(void) {
 // -- Test için hazırlık adımları ------------------------------
     gOwnResult = GENX_ERROR;
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
 // -------------------------------------------------------------
 
     monopolar_cutCut(&gMono1Cut);
 
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Cut.runtime.durum);
-    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.op.start);
 }
 
 /**
@@ -1885,11 +1885,11 @@ void test_monopolar_cutCut_active_soundFlagNotOne_doesNotSample(void) {
     prepareCutActive(&gMono1Cut, 100.0f, TEST_ADC_MAX);
 // -------------------------------------------------------------
 
-    gMono1Cut.runtime.genel.start = 0U;
+    gMono1Cut.runtime.op.start = 0U;
     monopolar_cutCut(&gMono1Cut);
     TEST_ASSERT_EQUAL(0U, gMono1Koruma);
 
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     monopolar_cutCut(&gMono1Cut);
     TEST_ASSERT_EQUAL(1U, gMono1Koruma);
 }
@@ -2075,11 +2075,11 @@ void test_monopolar_cutBlend1_active_samplingGate(void) {
     TEST_ASSERT_EQUAL_UINT32(0U, gMono1Cut.runtime.guc_tick);
 
     gFakeTickMs = TEST_SAMPLE_PERIOD_MS;
-    gMono1Cut.runtime.genel.start = 0U;
+    gMono1Cut.runtime.op.start = 0U;
     monopolar_cutBlend1(&gMono1Cut);
     TEST_ASSERT_EQUAL(0U, gMono1Koruma);
 
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     monopolar_cutBlend1(&gMono1Cut);
     TEST_ASSERT_EQUAL(1U, gMono1Koruma);
     TEST_ASSERT_EQUAL_UINT32(TEST_SAMPLE_PERIOD_MS, gMono1Cut.runtime.guc_tick);
@@ -2185,11 +2185,11 @@ void test_monopolar_cutBlend2_active_samplingGate(void) {
     TEST_ASSERT_EQUAL_UINT32(0U, gMono1Cut.runtime.guc_tick);
 
     gFakeTickMs = TEST_SAMPLE_PERIOD_MS;
-    gMono1Cut.runtime.genel.start = 0U;
+    gMono1Cut.runtime.op.start = 0U;
     monopolar_cutBlend2(&gMono1Cut);
     TEST_ASSERT_EQUAL(0U, gMono1Koruma);
 
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     monopolar_cutBlend2(&gMono1Cut);
     TEST_ASSERT_EQUAL(1U, gMono1Koruma);
     TEST_ASSERT_EQUAL_UINT32(TEST_SAMPLE_PERIOD_MS, gMono1Cut.runtime.guc_tick);
@@ -2295,11 +2295,11 @@ void test_monopolar_cutBlend3_active_samplingGate(void) {
     TEST_ASSERT_EQUAL_UINT32(0U, gMono1Cut.runtime.guc_tick);
 
     gFakeTickMs = TEST_SAMPLE_PERIOD_MS;
-    gMono1Cut.runtime.genel.start = 0U;
+    gMono1Cut.runtime.op.start = 0U;
     monopolar_cutBlend3(&gMono1Cut);
     TEST_ASSERT_EQUAL(0U, gMono1Koruma);
 
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
     monopolar_cutBlend3(&gMono1Cut);
     TEST_ASSERT_EQUAL(1U, gMono1Koruma);
     TEST_ASSERT_EQUAL_UINT32(TEST_SAMPLE_PERIOD_MS, gMono1Cut.runtime.guc_tick);
@@ -2325,7 +2325,7 @@ void test_monopolar_stopCut_executesSequenceInOrder(void) {
 
     TEST_ASSERT_EQUAL(0.0f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gMuxCh);
-    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.genel, pReleaseArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.op, pReleaseArg);
     TEST_ASSERT_EQUAL_STRING("tsw 255,1", pCmdLog[0]);
 
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Cut.runtime.durum);
@@ -2373,7 +2373,7 @@ void test_monopolar_stopCut_mono2_switchesOnlyOwnRelay(void) {
     TEST_ASSERT_BITS_HIGH(MONO1_RELAY_Pin, MONO1_RELAY_GPIO_Port->ODR);
     TEST_ASSERT_BITS_LOW(MONO2_LED_SARI_Pin, MONO2_LED_SARI_GPIO_Port->ODR);
     TEST_ASSERT_BITS_HIGH(MONO2_LED_BEYAZ_Pin, MONO2_LED_BEYAZ_GPIO_Port->ODR);
-    TEST_ASSERT_EQUAL_PTR(&gMono2Cut.runtime.genel, pReleaseArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono2Cut.runtime.op, pReleaseArg);
 }
 
 /**
@@ -2397,7 +2397,7 @@ void test_monopolar_stopCut_unknownRelay_skipsRelayWriteButCompletesStop(void) {
     TEST_ASSERT_BITS_HIGH(MONO1_RELAY_Pin, MONO1_RELAY_GPIO_Port->ODR);
     TEST_ASSERT_BITS_HIGH(MONO2_RELAY_Pin, MONO2_RELAY_GPIO_Port->ODR);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, monoTest.runtime.durum);
-    TEST_ASSERT_EQUAL_PTR(&monoTest.runtime.genel, pReleaseArg);
+    TEST_ASSERT_EQUAL_PTR(&monoTest.runtime.op, pReleaseArg);
 }
 
 /**
@@ -2413,7 +2413,7 @@ void test_monopolar_stopCoag_executesSequenceInOrder(void) {
 
     TEST_ASSERT_EQUAL(0.0f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gMuxCh);
-    TEST_ASSERT_EQUAL_PTR(&gMono1Coag.runtime.genel, pReleaseArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono1Coag.runtime.op, pReleaseArg);
     TEST_ASSERT_EQUAL_STRING("tsw 255,1", pCmdLog[0]);
 
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Coag.runtime.durum);
@@ -2457,7 +2457,7 @@ void test_monopolar_stopCoag_mono2_switchesOnlyOwnRelay(void) {
     TEST_ASSERT_BITS_LOW(MONO2_RELAY_Pin, MONO2_RELAY_GPIO_Port->ODR);
     TEST_ASSERT_BITS_LOW(PWR_ON_R_Pin, PWR_ON_R_GPIO_Port->ODR);
     TEST_ASSERT_BITS_HIGH(MONO1_RELAY_Pin, MONO1_RELAY_GPIO_Port->ODR);
-    TEST_ASSERT_EQUAL_PTR(&gMono2Coag.runtime.genel, pReleaseArg);
+    TEST_ASSERT_EQUAL_PTR(&gMono2Coag.runtime.op, pReleaseArg);
 }
 
 /**
@@ -2481,7 +2481,7 @@ void test_monopolar_stopCoag_unknownRelay_skipsRelayWriteButCompletesStop(void) 
     TEST_ASSERT_BITS_HIGH(MONO1_RELAY_Pin, MONO1_RELAY_GPIO_Port->ODR);
     TEST_ASSERT_BITS_HIGH(MONO2_RELAY_Pin, MONO2_RELAY_GPIO_Port->ODR);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, monoTest.runtime.durum);
-    TEST_ASSERT_EQUAL_PTR(&monoTest.runtime.genel, pReleaseArg);
+    TEST_ASSERT_EQUAL_PTR(&monoTest.runtime.op, pReleaseArg);
 }
 
 /* =========================================================================
@@ -2533,12 +2533,12 @@ void test_monopolar_cutEndo_alreadyActive_doesNothing(void) {
 void test_monopolar_cutEndo_ownershipDenied_doesNotStart(void) {
 // -- Test için hazırlık adımları ------------------------------
     gOwnResult = GENX_ERROR;
-    gMono1Cut.runtime.genel.start = 1U;
+    gMono1Cut.runtime.op.start = 1U;
 // -------------------------------------------------------------
 
     monopolar_cutEndo(&gMono1Cut);
     TEST_ASSERT_NULL(gEndoMutex);
-    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.genel.start);
+    TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.op.start);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Cut.runtime.durum);
 }
 
@@ -2551,7 +2551,7 @@ void test_monopolar_cutEndo_ownershipDenied_doesNotStart(void) {
  */
 void test_monopolar_yonetCoag_startClearAndIdle_doesNothing(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gMono1Coag.runtime.genel.start = 0U;
+    gMono1Coag.runtime.op.start = 0U;
     gMono1Coag.runtime.durum = MONOPOLAR_DURUM_BOSTA;
     // -------------------------------------------------------------
 
@@ -2565,30 +2565,30 @@ void test_monopolar_yonetCoag_startClearAndIdle_doesNothing(void) {
 void test_monopolar_yonetCoag_modes_dispatchToOwnFunctions(void) {
 
     resetHandle(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT, 50.0f);
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
     monopolar_yonetCoag(&gMono1Coag);
     TEST_ASSERT_EQUAL_UINT32(108U, gCcrAtStart);
 
     resetHandle(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY1, 50.0f);
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCoag(&gMono1Coag);
     TEST_ASSERT_EQUAL_UINT32(20U, gCcrAtStart);
 
     resetHandle(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY2, 50.0f);
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCoag(&gMono1Coag);
     TEST_ASSERT_EQUAL_UINT32(22U, gCcrAtStart);
 
     resetHandle(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY3, 50.0f);
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCoag(&gMono1Coag);
     TEST_ASSERT_EQUAL_UINT32(24U, gCcrAtStart);
 
     resetHandle(&gMono1Coag, MONOPOLAR_COAGMODE_FULGURATION, 50.0f);
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCoag(&gMono1Coag);
     TEST_ASSERT_EQUAL_UINT32(24U, gCcrAtStart);
@@ -2601,7 +2601,7 @@ void test_monopolar_yonetCoag_modes_dispatchToOwnFunctions(void) {
 void test_monopolar_yonetCoag_undefinedMode_isNotExecuted(void) {
 
     resetHandle(&gMono1Coag, 6U, 50.0f);
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
 
     monopolar_yonetCoag(&gMono1Coag);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Coag.runtime.durum);
@@ -2613,7 +2613,7 @@ void test_monopolar_yonetCoag_undefinedMode_isNotExecuted(void) {
 void test_monopolar_yonetCoag_startCleared_stopsActiveChannel(void) {
 
     gMono1Coag.runtime.durum = MONOPOLAR_DURUM_AKTIF;
-    gMono1Coag.runtime.genel.start = 0U;
+    gMono1Coag.runtime.op.start = 0U;
 
     monopolar_yonetCoag(&gMono1Coag);
 
@@ -2626,7 +2626,7 @@ void test_monopolar_yonetCoag_startCleared_stopsActiveChannel(void) {
 void test_monopolar_yonetCoag_powerCheck_notNew_keepsFlagsClear(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Coag.runtime.durum = MONOPOLAR_DURUM_AKTIF;
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
     gMono1Coag.runtime.user_watt = 50U;
     gPwrYeni = false;
 // -------------------------------------------------------------
@@ -2643,7 +2643,7 @@ void test_monopolar_yonetCoag_powerCheck_notNew_keepsFlagsClear(void) {
 void test_monopolar_yonetCoag_powerCheck_supplyThresholds(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Coag.runtime.durum = MONOPOLAR_DURUM_AKTIF;
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
     gMono1Coag.runtime.user_watt = 50U;
     gPwrYeni = true;
 // -------------------------------------------------------------
@@ -2677,7 +2677,7 @@ void test_monopolar_yonetCoag_powerCheck_supplyThresholds(void) {
 void test_monopolar_yonetCoag_powerCheck_wattRange(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Coag.runtime.durum = MONOPOLAR_DURUM_AKTIF;
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
     gPwrYeni = true;
     gHighVolt = 0U;
 // -------------------------------------------------------------
@@ -2719,7 +2719,7 @@ void test_monopolar_yonetCoag_enabledButUnhandledMode_isNotExecuted(void) {
 
     cfg.etkin_maske |= (1UL << 7U);
     monoTest.runtime.user_mode = 7U;
-    monoTest.runtime.genel.start = 1U;
+    monoTest.runtime.op.start = 1U;
 // -------------------------------------------------------------
 
     monopolar_yonetCoag(&monoTest);
@@ -2847,7 +2847,7 @@ void test_monopolar_coagSprayModes_guards_blockStart(void) {
 void test_monopolar_coagSprayModes_ownershipDenied_doNotApplyDac(void) {
 // -- Test için hazırlık adımları ------------------------------
     gOwnResult = GENX_ERROR;
-    gMono1Coag.runtime.genel.start = 1U;
+    gMono1Coag.runtime.op.start = 1U;
 // -------------------------------------------------------------
 
     monopolar_coagSpray1(&gMono1Coag);
@@ -2855,5 +2855,5 @@ void test_monopolar_coagSprayModes_ownershipDenied_doNotApplyDac(void) {
     monopolar_coagSpray3(&gMono1Coag);
 
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_BOSTA, gMono1Coag.runtime.durum);
-    TEST_ASSERT_EQUAL_UINT8(0U, gMono1Coag.runtime.genel.start);
+    TEST_ASSERT_EQUAL_UINT8(0U, gMono1Coag.runtime.op.start);
 }

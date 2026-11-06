@@ -108,10 +108,10 @@ typedef struct {
     uint8_t mux_ch;                 // MUX_MONO_CUT / MUX_MONO_COAG
     Monopolar_Pin_t led_beyaz;
     Monopolar_Pin_t led_aktif;      // sarı / mavi
-    Monopolar_Pin_t kalem_pin;
-    Monopolar_Pin_t pedal_pin;
-    const uint8_t *pSeciliPedal;  // kanal bazlı pedal seçimi
-    uint8_t *pHataBayrak;            // kanal bazlı koruma hatası bayrağı
+    Monopolar_Pin_t kalem;
+    Monopolar_Pin_t pedal;
+    Pedal_e pedal_id;               // bu kanalın bağlı olduğu pedal
+    uint8_t *pHataBayrak;           // kanal bazlı koruma hatası bayrağı
     uint32_t etkin_maske;
     uint32_t varsayilan_mod;        // kayıtlı mod kapalıysa dönülecek mod
     uint32_t max_watt;
@@ -124,7 +124,7 @@ typedef struct {
  * @brief Kanalın çalışma anı durumu
  */
 typedef struct {
-    Core_Channel_t genel;
+    Core_Channel_t op;
     volatile Monopolar_State_e durum;   // TIM5 kesmesi okur
     uint32_t basma;
     uint32_t birakma;

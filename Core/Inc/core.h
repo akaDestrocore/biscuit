@@ -72,6 +72,15 @@ static const Alarm_Config_t gAlarmConfigTable[] = {
 
 extern char gNumBuff[NEXTION_CMD_MAX_LEN + 1U];
 
+// -- Pedal seçimi (ekranda aynı anda yalnızca bir pedal seçilebilir)
+typedef enum {
+	PEDAL_NONE  	= 0U,
+	PEDAL_MONO1 	= 1U,
+	PEDAL_MONO2 	= 2U,
+	PEDAL_BIPOLAR1	= 3U,
+	PEDAL_BIPOLAR2	= 4U
+} Pedal_e;
+
 extern DAC_HandleTypeDef hdac;
 extern TIM_HandleTypeDef htim2;
 extern TIM_HandleTypeDef htim4;
@@ -278,19 +287,16 @@ typedef enum {
 
 
 // -- Kanal bazlı pedal/hand/ligasure bayrakları ---------------
-extern uint8_t gMono1Pedal;	// Ekrandaki MONO1 pedal seçim durumu
-extern uint8_t gMono2Pedal; // Ekrandaki MONO2 pedal seçim durumu
 extern uint32_t gLigasureWattYaz;
 extern uint8_t gBipolarAutoStop;
 extern uint8_t gLigasureStart;
 extern uint8_t gLigasurePedal;
 extern uint8_t gAutoStop2;
-extern uint8_t gBipolar1PedalCift;	// Ekrandaki BIPOLAR1 pedal seçim durumu
-extern uint8_t gBipolar2PedalCift;	// Ekrandaki BIPOLAR2 pedal seçim durumu
 extern uint8_t gBipolarHand;
 extern uint8_t gAutoStopTekPedal;
 extern uint8_t gAutoStopCiftPedal;
-
+extern Pedal_e gSeciliPedal; // Ekrandaki pedal seçim durumu
+ 
 // -- Hata bayrakları ------------------------------------------
 extern uint8_t gMono1Koruma;
 extern uint8_t gMono2Koruma;

@@ -24,9 +24,8 @@ volatile uint8_t gDacVeri = 0U;
 bool gPwrYeni = false;
 uint32_t gHighVolt = 0U;
 
-// -- Monopolar yardımcı bayrakları ----------------------------
-uint8_t gMono1Pedal = 0U;
-uint8_t gMono2Pedal = 0U;
+// -- Pedal yardımcı bayrakları ----------------------------
+Pedal_e gSeciliPedal = PEDAL_NONE;
 
 // -- Bipolar yardımcı bayrakları ------------------------------
 uint32_t gLigasureWattYaz = 0U;
@@ -34,8 +33,6 @@ uint8_t gBipolarAutoStop = 0U;
 uint8_t gLigasureStart = 0U;
 uint8_t gLigasurePedal = 0U;
 uint8_t gAutoStop2 = 0U;
-uint8_t gBipolar1PedalCift = 0U;
-uint8_t gBipolar2PedalCift = 0U;
 uint8_t gBipolarHand = 0U;
 uint8_t gAutoStopTekPedal = 0U;
 uint8_t gAutoStopCiftPedal = 0U;

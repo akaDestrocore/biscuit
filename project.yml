@@ -122,6 +122,8 @@
   :source:
     - Core/Src/nextion.c
     - Core/Src/core.c
+    - Core/Src/monopolar.c
+    - Core/Src/input.c
 
 # Compilation symbols to be injected into builds
 # See documentation for advanced options:
@@ -133,7 +135,7 @@
     - TEST # Simple list option to add symbol 'TEST' to compilation of all files in all test executables
     - STM32F407xx
     - USE_HAL_DRIVER
-    - GENX_400HF
+    - GENX_400HF_L
     - POWER_400W
   :release: []
 

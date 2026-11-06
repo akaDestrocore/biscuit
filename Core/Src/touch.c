@@ -23,13 +23,6 @@
 static uint8_t gVeriKayit   = 1U;
 static uint8_t gVolumeData  = 4U;
 
-typedef enum {
-    PEDAL_MONO1 = 1U,
-    PEDAL_MONO2 = 2U,
-    PEDAL_BIP1  = 3U,
-    PEDAL_BIP2  = 4U
-} Pedal_e;
-
 // -- Açılışta ekranın hafızasından okunması gereken değişkenler
 typedef struct {
     const char *pGetCmd;
@@ -73,7 +66,7 @@ static const Get_Eeprom_t gSaveSteps[] = {
  * Özel fonksiyon prototipleri
  * ============================================================*/
 static void touch_basmaOlayi(uint16_t objName);
-static void touch_tumPedalKapat(uint8_t haric);
+static void touch_tumPedalKapat(Pedal_e haric);
 static void touch_monoWattOk(Monopolar_Handle_t *pH);
 static void touch_polGuncelle(void);
 static void touch_monoModOk(Monopolar_Handle_t *pH);
@@ -300,11 +293,13 @@ static void touch_basmaOlayi(uint16_t objName) {
 
         // -- Pedal seçimi -----------------------------------------
         case S1__MONO1_PEDAL_BUTTON: {
-            if (1U == gMono1Pedal) {
-                gMono1Pedal = 0U;
+            if (PEDAL_MONO1 == gSeciliPedal) {
+                
+                gSeciliPedal = PEDAL_NONE;
                 (void)genx_sendCmd("S1_anasayfa.p4.pic=6");
+            
             } else {
-                gMono1Pedal = 1U;
+                
                 (void)genx_sendCmd("S1_anasayfa.p4.pic=0");
                 touch_tumPedalKapat(PEDAL_MONO1);
             }
@@ -312,11 +307,13 @@ static void touch_basmaOlayi(uint16_t objName) {
         }
 
         case S1__MONO2_PEDAL_BUTTON: {
-            if (1U == gMono2Pedal) {
-                gMono2Pedal = 0U;
+            if (PEDAL_MONO2 == gSeciliPedal) {
+                
+                gSeciliPedal = PEDAL_NONE;
                 (void)genx_sendCmd("S1_anasayfa.p5.pic=6");
+            
             } else {
-                gMono2Pedal = 1U;
+
                 (void)genx_sendCmd("S1_anasayfa.p5.pic=0");
                 touch_tumPedalKapat(PEDAL_MONO2);
             }
@@ -325,18 +322,18 @@ static void touch_basmaOlayi(uint16_t objName) {
 
         case S1__BIPOLAR_PEDAL_BUTTON: {
 
-            if (1U == gBipolar1PedalCift) {
+            if (PEDAL_BIPOLAR1 == gSeciliPedal) {
                 
-                gBipolar1PedalCift = 0U;
+                gSeciliPedal = PEDAL_NONE;
                 (void)genx_sendCmd("S1_anasayfa.p6.pic=5");
                 touch_bipolarRoleUygula();
+            
             } else {
                 
                 const Bipolar_ModeInfo_t *pModBilgi;
 
-                gBipolar1PedalCift = 1U;
                 (void)genx_sendCmd("S1_anasayfa.p6.pic=4");
-                touch_tumPedalKapat(PEDAL_BIP1);
+                touch_tumPedalKapat(PEDAL_BIPOLAR1);
 
                 // START gibi hand modu pedalla çalışmaz, STANDARD'a döner
                 pModBilgi = bipolar_modBul(gBipolar1Coag.pCfg->function, gBipolar1Coag.runtime.user_mode);
@@ -354,17 +351,16 @@ static void touch_basmaOlayi(uint16_t objName) {
 
         case S1__SEAL_PEDAL_BUTTON: {
 
-            if (1U == gBipolar2PedalCift) {
+            if (PEDAL_BIPOLAR2 == gSeciliPedal) {
 
-                gBipolar2PedalCift = 0U;
+                gSeciliPedal = PEDAL_NONE;
                 (void)genx_sendCmd("S1_anasayfa.p7.pic=5");
                 touch_bipolarRoleUygula();
 
             } else {
                 
-                gBipolar2PedalCift = 1U;
                 (void)genx_sendCmd("S1_anasayfa.p7.pic=4");
-                touch_tumPedalKapat(PEDAL_BIP2);
+                touch_tumPedalKapat(PEDAL_BIPOLAR2);
             }
 
             break;
@@ -659,35 +655,52 @@ static void touch_basmaOlayi(uint16_t objName) {
 }
 
 /**
-  * @brief Seçilen pedal dışındaki tüm pedalları kapatır
-  * @param haric Kapatılmayacak olan pedal, hepsi için 0
+  * @brief Önceki pedalın görselini kapatır ve yeni pedalı seçili yapar
+  * @param haric Seçili kalacak pedal, hepsini kapatmak için PEDAL_NONE
   * @retval None
   */
-static void touch_tumPedalKapat(uint8_t haric) {
+static void touch_tumPedalKapat(Pedal_e haric) {
 
-    if (0U != haric) {
+    if (PEDAL_NONE != haric) {
         gBipolarHandSahibi = NULL;
     }
 
-    if ((PEDAL_MONO1 != haric) && (1U == gMono1Pedal)) {
-        gMono1Pedal = 0U;
-        (void)genx_sendCmd("S1_anasayfa.p4.pic=6");
+    if (haric != gSeciliPedal) {
+
+        switch (gSeciliPedal) {
+
+            case PEDAL_MONO1: {
+                
+                (void)genx_sendCmd("S1_anasayfa.p4.pic=6");
+                break;
+            }
+
+            case PEDAL_MONO2: {
+                
+                (void)genx_sendCmd("S1_anasayfa.p5.pic=6");
+                break;
+            }
+
+            case PEDAL_BIPOLAR1: {
+                
+                (void)genx_sendCmd("S1_anasayfa.p6.pic=5");
+                break;
+            }
+
+            case PEDAL_BIPOLAR2: {
+                
+                (void)genx_sendCmd("S1_anasayfa.p7.pic=5");
+                break;
+            }
+
+            default: {
+
+                break;
+            }
+        }
     }
 
-    if ((PEDAL_MONO2 != haric) && (1U == gMono2Pedal)) {
-        gMono2Pedal = 0U;
-        (void)genx_sendCmd("S1_anasayfa.p5.pic=6");
-    }
-
-    if ((PEDAL_BIP1 != haric) && (1U == gBipolar1PedalCift)) {
-        gBipolar1PedalCift = 0U;
-        (void)genx_sendCmd("S1_anasayfa.p6.pic=5");
-    }
-
-    if ((PEDAL_BIP2 != haric) && (1U == gBipolar2PedalCift)) {
-        gBipolar2PedalCift = 0U;
-        (void)genx_sendCmd("S1_anasayfa.p7.pic=5");
-    }
+    gSeciliPedal = haric;
 
     touch_bipolarRoleUygula();
 }
@@ -940,12 +953,12 @@ static void touch_bipolarRoleUygula(void) {
     if (NULL != gBipolarHandSahibi) {
         pAktif = gBipolarHandSahibi;
     
-    } else if (1U == gBipolar2PedalCift) {
+    } else if (PEDAL_BIPOLAR2 == gSeciliPedal) {
 #if (0 != BIPOLAR2_COAG_MASK)
         pAktif = &gBipolar2Coag;
 #endif
     
-    } else if (1U == gBipolar1PedalCift) {
+    } else if (PEDAL_BIPOLAR1 == gSeciliPedal) {
         pAktif = &gBipolar1Coag;
     
     } else {
@@ -992,7 +1005,7 @@ static void touch_bipolarCoagModUygula(Bipolar_Handle_t *pH) {
         if (BIPOLAR_TRIGGER_HAND == pModBilgi->trigger) {
             // Son uygulanan hand modu sahip olur, tüm pedallar kapanır
             gBipolarHandSahibi = pH;
-            touch_tumPedalKapat(0U);
+            touch_tumPedalKapat(PEDAL_NONE);
 
         } else {
 

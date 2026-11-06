@@ -191,19 +191,19 @@ static void bipolar_pwrKontrol(const Bipolar_Handle_t *pH);
 void bipolar_init(void) {
     
 #if (0 != BIPOLAR1_CUT_MASK)
-    genx_kanalUygula(&gBipolar1Cut.runtime.genel);
+    genx_kanalUygula(&gBipolar1Cut.runtime.op);
 #endif
 
 #if (0 != BIPOLAR1_COAG_MASK)
-    genx_kanalUygula(&gBipolar1Coag.runtime.genel);
+    genx_kanalUygula(&gBipolar1Coag.runtime.op);
 #endif
 
 #if (0 != BIPOLAR2_CUT_MASK)
-    genx_kanalUygula(&gBipolar2Cut.runtime.genel);
+    genx_kanalUygula(&gBipolar2Cut.runtime.op);
 #endif
 
 #if (0 != BIPOLAR2_COAG_MASK)
-    genx_kanalUygula(&gBipolar2Coag.runtime.genel);
+    genx_kanalUygula(&gBipolar2Coag.runtime.op);
 #endif
 
 }
@@ -310,10 +310,10 @@ static void bipolar_ledAc(Bipolar_Function_e func, bool aktifMi) {
 static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
 
     Bipolar_Runtime_t *pBip = &pH->runtime;
-    bool trigger = (1U == pBip->genel.start) && (false == genx_baskaAktifVarMi(&pBip->genel));
+    bool trigger = (1U == pBip->op.start) && (false == genx_baskaAktifVarMi(&pBip->op));
 
     // Çıkış gücü ölçümü ve koruma
-    if ((1U == pBip->genel.start) && (UI_PAGE_MAIN == gAcikSayfa) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
+    if ((1U == pBip->op.start) && (UI_PAGE_MAIN == gAcikSayfa) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
         
         if ((HAL_GetTick() - pBip->okuma_tick) >= 50U) {
             
@@ -350,14 +350,14 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
     }
 
     // Besleme gerilimi koruması
-    if ((1U == pBip->genel.start) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
+    if ((1U == pBip->op.start) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
         bipolar_pwrKontrol(pH);
     }
 
     // Başlatma yada yeniden hesap
     if ((true == trigger) && ((BIPOLAR_STATE_IDLE == pBip->durum) || (true == pBip->yeniden_hesap))) {
         
-        if (GENX_SUCCESS == genx_sahiplendir(&pBip->genel)) {
+        if (GENX_SUCCESS == genx_sahiplendir(&pBip->op)) {
             
             float x;
 
@@ -403,12 +403,12 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
             pBip->okuma_tick = HAL_GetTick();
             pBip->yeniden_hesap = false;
         } else {
-            pBip->genel.start = 0U;
+            pBip->op.start = 0U;
         }
     }
 
     // Durdurma
-    if ((BIPOLAR_STATE_ACTIVE == pBip->durum) && (0U == pBip->genel.start)) {
+    if ((BIPOLAR_STATE_ACTIVE == pBip->durum) && (0U == pBip->op.start)) {
         genx_dacUygula(0.0f);
         gBipolarCutSes = 2U;
         genx_delay(100U);
@@ -419,7 +419,7 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
         pBip->formul_ac = 0U;
         pBip->yeniden_hesap = false;
         pBip->durum = BIPOLAR_STATE_IDLE;
-        genx_serbestBirak(&pBip->genel);
+        genx_serbestBirak(&pBip->op);
         genx_delay(300U);
         (void)genx_sendCmd("tsw 255,1");
     }
@@ -436,10 +436,10 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
 static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
 
     Bipolar_Runtime_t *pBip = &pH->runtime;
-    bool trigger = (1U == pBip->genel.start) && (false == genx_baskaAktifVarMi(&pBip->genel));
+    bool trigger = (1U == pBip->op.start) && (false == genx_baskaAktifVarMi(&pBip->op));
 
     // Çıkış gücü ölçümü ve koruma
-    if ((1U == pBip->genel.start) && (UI_PAGE_MAIN == gAcikSayfa) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
+    if ((1U == pBip->op.start) && (UI_PAGE_MAIN == gAcikSayfa) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
         
         if ((HAL_GetTick() - pBip->okuma_tick) >= 50U) {
 
@@ -482,14 +482,14 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
     }
 
     // Besleme gerilimi koruması
-    if ((1U == pBip->genel.start) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
+    if ((1U == pBip->op.start) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
         bipolar_pwrKontrol(pH);
     }
 
     // Başlatma yada yeniden hesap
     if ((true == trigger) && ((BIPOLAR_STATE_IDLE == pBip->durum) || (true == pBip->yeniden_hesap))) {
         
-        if (GENX_SUCCESS == genx_sahiplendir(&pBip->genel)) {
+        if (GENX_SUCCESS == genx_sahiplendir(&pBip->op)) {
             
             float x;
 
@@ -534,12 +534,12 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
             pBip->yeniden_hesap = false;
         } else {
 
-            pBip->genel.start = 0U;
+            pBip->op.start = 0U;
         }
     }
 
     // Durdurma
-    if ((BIPOLAR_STATE_ACTIVE == pBip->durum) && (0U == pBip->genel.start)) {
+    if ((BIPOLAR_STATE_ACTIVE == pBip->durum) && (0U == pBip->op.start)) {
         
         genx_dacUygula(0.0f);
         gBipolarCoagSes = 2U;
@@ -551,7 +551,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
         pBip->formul_ac = 0U;
         pBip->yeniden_hesap = false;
         pBip->durum = BIPOLAR_STATE_IDLE;
-        genx_serbestBirak(&pBip->genel);
+        genx_serbestBirak(&pBip->op);
         genx_delay(100U);
         (void)genx_sendCmd("tsw 255,1");
     }
@@ -567,7 +567,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
             lowLimit = pModBilgi->stop_low;
         }
 
-        if ((0U != highLimit) && (1U == pBip->genel.start) && (1U == gLigasurePedal) && (gLigasureWattYaz > highLimit)) {
+        if ((0U != highLimit) && (1U == pBip->op.start) && (1U == gLigasurePedal) && (gLigasureWattYaz > highLimit)) {
 
             pBip->autostop_etkin = 1U;
         }
@@ -578,7 +578,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
             gAutoStop2 = 1U;
             pBip->basma = 0U;
             pBip->birakma = 0U;
-            pBip->genel.start = 0U;
+            pBip->op.start = 0U;
             gLigasurePedal = 0U;
         }
     }

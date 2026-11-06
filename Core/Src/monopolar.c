@@ -35,9 +35,9 @@ static const Monopolar_Config_t gMono1CutCfg = {
     .mux_ch = MUX_MONO_CUT,
     .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin   },
     .led_aktif = { MONO1_LED_SARI_GPIO_Port, MONO1_LED_SARI_Pin     },
-    .kalem_pin = { MONO1_KALEM_CUT_GPIO_Port, MONO1_KALEM_CUT_Pin   },
-    .pedal_pin = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
-    .pSeciliPedal = &gMono1Pedal,
+    .kalem = { MONO1_KALEM_CUT_GPIO_Port, MONO1_KALEM_CUT_Pin   },
+    .pedal = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
+    .pedal_id = PEDAL_MONO1,
     .pHataBayrak = &gMono1Koruma,
     .etkin_maske = MONO1_CUT_MASK,
     .varsayilan_mod = MONOPOLAR_CUTMODE_CUT,
@@ -58,9 +58,9 @@ static const Monopolar_Config_t gMono1CoagCfg = {
     .mux_ch = MUX_MONO_COAG,
     .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin   },
     .led_aktif = { MONO1_LED_MAVI_GPIO_Port, MONO1_LED_MAVI_Pin     },
-    .kalem_pin = { MONO1_KALEM_COAG_GPIO_Port, MONO1_KALEM_COAG_Pin },
-    .pedal_pin = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
-    .pSeciliPedal = &gMono1Pedal,
+    .kalem = { MONO1_KALEM_COAG_GPIO_Port, MONO1_KALEM_COAG_Pin },
+    .pedal = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
+    .pedal_id = PEDAL_MONO1,
     .pHataBayrak = &gMono1Koruma,
     .etkin_maske = MONO1_COAG_MASK,
     .varsayilan_mod = MONOPOLAR_COAGMODE_CONTACT,
@@ -81,9 +81,9 @@ static const Monopolar_Config_t gMono2CutCfg = {
     .mux_ch = MUX_MONO_CUT,
     .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin   },
     .led_aktif = { MONO2_LED_SARI_GPIO_Port, MONO2_LED_SARI_Pin     },
-    .kalem_pin = { MONO2_KALEM_CUT_GPIO_Port, MONO2_KALEM_CUT_Pin   },
-    .pedal_pin = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
-    .pSeciliPedal = &gMono2Pedal,
+    .kalem = { MONO2_KALEM_CUT_GPIO_Port, MONO2_KALEM_CUT_Pin   },
+    .pedal = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
+    .pedal_id = PEDAL_MONO2,
     .pHataBayrak = &gMono2Koruma,
     .etkin_maske = MONO2_CUT_MASK,
     .varsayilan_mod = MONOPOLAR_CUTMODE_CUT,
@@ -104,9 +104,9 @@ static const Monopolar_Config_t gMono2CoagCfg = {
     .mux_ch = MUX_MONO_COAG,
     .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin   },
     .led_aktif = { MONO2_LED_MAVI_GPIO_Port, MONO2_LED_MAVI_Pin     },
-    .kalem_pin = { MONO2_KALEM_COAG_GPIO_Port, MONO2_KALEM_COAG_Pin },
-    .pedal_pin = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
-    .pSeciliPedal = &gMono2Pedal,
+    .kalem = { MONO2_KALEM_COAG_GPIO_Port, MONO2_KALEM_COAG_Pin },
+    .pedal = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
+    .pedal_id = PEDAL_MONO2,
     .pHataBayrak = &gMono2Koruma,
     .etkin_maske = MONO2_COAG_MASK,
     .varsayilan_mod = MONOPOLAR_COAGMODE_CONTACT,
@@ -239,19 +239,19 @@ static void monopolar_stopCoag(Monopolar_Handle_t *pH);
 void monopolar_init(void) {
 
 #if (0 != MONO1_CUT_MASK)
-    genx_kanalUygula(&gMono1Cut.runtime.genel);
+    genx_kanalUygula(&gMono1Cut.runtime.op);
 #endif
 
 #if (0 != MONO1_COAG_MASK)
-    genx_kanalUygula(&gMono1Coag.runtime.genel);
+    genx_kanalUygula(&gMono1Coag.runtime.op);
 #endif
 
 #if (0 != MONO2_CUT_MASK)
-    genx_kanalUygula(&gMono2Cut.runtime.genel);
+    genx_kanalUygula(&gMono2Cut.runtime.op);
 #endif
 
 #if (0 != MONO2_COAG_MASK)
-    genx_kanalUygula(&gMono2Coag.runtime.genel);
+    genx_kanalUygula(&gMono2Coag.runtime.op);
 #endif
 
 }
@@ -300,28 +300,28 @@ void monopolar_girisTara(Monopolar_Handle_t *pH) {
 
     const Monopolar_Config_t *pCfg = pH->pCfg;
     Monopolar_Runtime_t *pRt = &pH->runtime;
-    bool kalem = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->kalem_pin.pPort, pCfg->kalem_pin.pin));
-    bool pedal = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->pedal_pin.pPort, pCfg->pedal_pin.pin)) && (1U == *pCfg->pSeciliPedal);
+    bool kalem = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->kalem.pPort, pCfg->kalem.pin));
+    bool pedal = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->pedal.pPort, pCfg->pedal.pin)) && (pCfg->pedal_id == gSeciliPedal);
     bool basildi = kalem || pedal;
-    bool kilitli = (1U == pRt->hata) && ((1U == pRt->genel.start) || (ALARM_PLATE_ENABLE == gAlarmPlate));
+    bool kilitli = (1U == pRt->hata) && ((1U == pRt->op.start) || (ALARM_PLATE_ENABLE == gAlarmPlate));
 
     if (GENX_SUCCESS == genx_sayacBittiMi((true != basildi) && (true == kilitli), &pRt->birakma)) {
         
         pRt->basma = 0U;
         pRt->hata = 0U;
-        pRt->genel.start = 0U;
+        pRt->op.start = 0U;
     }
 
-    if (GENX_SUCCESS == genx_sayacBittiMi((true == basildi) && (false == genx_baskaAktifVarMi(&pRt->genel)), &pRt->basma)) {
+    if (GENX_SUCCESS == genx_sayacBittiMi((true == basildi) && (false == genx_baskaAktifVarMi(&pRt->op)), &pRt->basma)) {
         
         pRt->birakma = 0U;
         pRt->hata = 1U;
         if (0U == gPlate100Overresistance) {
             
-            pRt->genel.start = 1U;
+            pRt->op.start = 1U;
         } else {
             
-            pRt->genel.start = 0U;
+            pRt->op.start = 0U;
             gAlarmPlate = ALARM_PLATE_ENABLE;
         }
     }
@@ -532,7 +532,7 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
 
     Monopolar_Runtime_t *pRuntime = &pH->runtime;
 
-    if (1U == pRuntime->genel.start) {
+    if (1U == pRuntime->op.start) {
 
         bool pwrOkundu = false;
 
@@ -650,7 +650,7 @@ static void monopolar_cutCut(Monopolar_Handle_t *pH) {
 
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->genel.start)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->op.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -691,7 +691,7 @@ static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
     const Monopolar_Config_t *pCfg = pH->pCfg;
     bool basladiMi = false;
 
-    if (GENX_ERROR != genx_sahiplendir(&pH->runtime.genel)) {
+    if (GENX_ERROR != genx_sahiplendir(&pH->runtime.op)) {
         
         (void)genx_sendCmd("tsw 255,0");
 
@@ -728,7 +728,7 @@ static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
 
     } else {
         
-        pH->runtime.genel.start = 0U;
+        pH->runtime.op.start = 0U;
     }
 
     return basladiMi;
@@ -794,7 +794,7 @@ static void monopolar_stopCut(Monopolar_Handle_t *pH) {
 
     monopolar_ledAc(pCfg, false);
     
-    genx_serbestBirak(&pH->runtime.genel);
+    genx_serbestBirak(&pH->runtime.op);
     genx_delay(300U);
 
     (void)genx_sendCmd("tsw 255,1");
@@ -831,7 +831,7 @@ static void monopolar_cutBlend1(Monopolar_Handle_t *pH) {
         }
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->genel.start)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->op.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -890,7 +890,7 @@ static void monopolar_cutBlend2(Monopolar_Handle_t *pH) {
 
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->genel.start)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->op.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -948,7 +948,7 @@ static void monopolar_cutBlend3(Monopolar_Handle_t *pH) {
         }
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->genel.start)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->op.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -1007,7 +1007,7 @@ static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
 
     Monopolar_Runtime_t *pRt = &pH->runtime;
 
-    if (1U == pRt->genel.start) {
+    if (1U == pRt->op.start) {
 
         if (true == monopolar_modEtkinMi(pH, pRt->user_mode)) {
             
@@ -1194,7 +1194,7 @@ static void monopolar_stopCoag(Monopolar_Handle_t *pH) {
     HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
     pH->runtime.durum = MONOPOLAR_DURUM_BOSTA;
     monopolar_ledAc(pCfg, false);
-    genx_serbestBirak(&pH->runtime.genel);
+    genx_serbestBirak(&pH->runtime.op);
     genx_delay(300U);
     (void)genx_sendCmd("tsw 255,1");
 }
