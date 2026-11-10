@@ -128,7 +128,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *pHtim) {
 
         Monopolar_Handle_t *pH = gEndoMutex;
 
-        if ((NULL != pH) && (1U == pH->runtime.op.start)) {
+        if ((NULL != pH) && (1U == pH->runtime.genel.start)) {
 
             float cutWatt = gEndoCutWattPol;
             float coagWatt = gEndoCoagWattPol;
@@ -265,7 +265,7 @@ int main(void)
         error_yonet();
         touch_yonet();
         input_yonet();
-        genx_pwrDegeriniOku();
+        genx_PwrDegeriniOku();
         monopolar_yonet();
         bipolar_yonet();
     /* USER CODE END WHILE */

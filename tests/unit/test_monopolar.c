@@ -92,7 +92,7 @@ static uint8_t gMuxCh = 0xFFU;
  * ========================================================================= */
 
 /**
-  * @brief Kanal çalışma anı durumunu başlangıç değerlerine getirir
+ * @brief Kanal çalışma anı durumunu başlangıç değerlerine getirir
   * @param pH Kanal handle'ı
   * @param mode Kayıtlı mod
   * @param pol İşlenmiş watt değeri
@@ -107,7 +107,7 @@ static void resetHandle(Monopolar_Handle_t *pH, uint32_t mode, float pol) {
 }
 
 /**
-  * @brief Bir giriş pinini lojik 0 yapar
+ * @brief Bir giriş pinini lojik 0 yapar
   * @param pPort GPIO portu
   * @param pin Pin maskesi
   * @retval None
@@ -118,7 +118,7 @@ void pressPin(GPIO_TypeDef *pPort, uint16_t pin) {
 }
 
 /**
-  * @brief Bir giriş pinini lojik 1 yapar
+ * @brief Bir giriş pinini lojik 1 yapar
   * @param pPort GPIO portu
   * @param pin Pin maskesi
   * @retval None
@@ -129,7 +129,7 @@ static void releasePin(GPIO_TypeDef *pPort, uint16_t pin) {
 }
 
 /**
-  * @brief Kanalın kalem girişine basılmasını simüle eder
+ * @brief Kanalın kalem girişine basılmasını simüle eder
   * @param pH Kanal handle'ı
   * @retval None
   */
@@ -139,7 +139,7 @@ static void pressPencil(const Monopolar_Handle_t *pH) {
 }
 
 /**
-  * @brief Kanalın pedal girişine basılmasını simüle eder
+ * @brief Kanalın pedal girişine basılmasını simüle eder
   * @param pH Kanal handle'ı
   * @retval None
   */
@@ -149,7 +149,7 @@ static void pressPedal(const Monopolar_Handle_t *pH) {
 }
 
 /**
-  * @brief CUT kanalını çıkış aktif durumuna hazırlar. Çıkış gücü samplingsi için ilk periyot dolmuş sayılır
+ * @brief CUT kanalını çıkış aktif durumuna hazırlar. Çıkış gücü samplingsi için ilk periyot dolmuş sayılır
   * @param pH Kanal handle'ı
   * @param pol İşlenmiş watt değeri
   * @param adc ADC_CH_MONO_PWR kanalındaki ham değer
@@ -167,7 +167,7 @@ static void prepareCutActive(Monopolar_Handle_t *pH, float pol, uint16_t adc) {
 }
 
 /**
-  * @brief Sahte zamanı bir sampling periyodu kadar ilerletir
+ * @brief Sahte zamanı bir sampling periyodu kadar ilerletir
   * @retval None
   */
 static void advanceSample(void) {
@@ -1074,85 +1074,95 @@ void test_monopolar_girisTara_mono2Coag_readsOwnPins(void) {
 /* =========================================================================
  * monopolar_modEtkinMi() testleri
  * ========================================================================= */
-
+/**
+* @brief Mod maskeleri GENX_400HF_L yapılandırmasındaki mod bitlerini üretmeli
+ */
+void test_monopolar_modMask_valuesMatchModelConfig(void) {
 #if defined (GENX_400HF_L)
 
-// /**
-//  * @brief Mod maskeleri GENX_400HF_L yapılandırmasındaki mod bitlerini üretmeli
-//  */
-// void test_monopolar_modMask_valuesMatchModelConfig(void) {
-
-//     TEST_ASSERT_EQUAL_HEX32(0x187EU, MONO1_CUT_MASK);   // bit 1-6, 11, 12
-//     TEST_ASSERT_EQUAL_HEX32(0x181EU, MONO2_CUT_MASK);   // bit 1-4, 11, 12 (endo kapalı)
-//     TEST_ASSERT_EQUAL_HEX32(0x003EU, MONO1_COAG_MASK);  // bit 1-5
-//     TEST_ASSERT_EQUAL_HEX32(0x003EU, MONO2_COAG_MASK);  // bit 1-5
-// }
-
-// /**
-//  * @brief Mono1 CUT'ta tanımlı tüm modlar açık olmalı
-//  */
-// void test_monopolar_modEtkinMi_mono1Cut_allDefinedModesEnabled(void) {
-
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_CUT));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND2));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND3));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2));
-// }
-
-// /**
-//  * @brief Mono2 CUT'ta endocut modları kapalı, diğerleri açık olmalı
-//  */
-// void test_monopolar_modEtkinMi_mono2Cut_endoModesDisabled(void) {
-
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_CUT));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_BLEND1));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_BLEND2));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_BLEND3));
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_POLYPECTOMY));
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_RESECTION1));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_RESECTION2));
-// }
-
-// /**
-//  * @brief Her iki COAG kanalında tanımlı tüm modlar açık olmalı
-//  */
-// void test_monopolar_modEtkinMi_coag_allDefinedModesEnabled(void) {
-
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY1));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY2));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY3));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_FULGURATION));
-
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_CONTACT));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_SPRAY1));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_SPRAY2));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_SPRAY3));
-//     TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_FULGURATION));
-// }
-
-// /**
-//  * @brief Tanımsız mod değerleri (0, boşluklar, 31 sınırı) kapalı sayılmalı
-//  */
-// void test_monopolar_modEtkinMi_undefinedModes_returnFalse(void) {
-
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 0U));
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 7U));
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 10U));
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 13U));
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 31U));
-
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 0U));
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 6U));
-//     TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 31U));
-// }
+    TEST_ASSERT_EQUAL_HEX32(0x187EU, MONO1_CUT_MASK);   // bit 1-6, 11, 12
+    TEST_ASSERT_EQUAL_HEX32(0x181EU, MONO2_CUT_MASK);   // bit 1-4, 11, 12 (endo kapalı)
+    TEST_ASSERT_EQUAL_HEX32(0x003EU, MONO1_COAG_MASK);  // bit 1-5
+    TEST_ASSERT_EQUAL_HEX32(0x003EU, MONO2_COAG_MASK);  // bit 1-5
 
 #endif /* (GENX_400HF_L) */
+}
+
+/**
+* @brief Mono1 CUT'ta tanımlı tüm modlar açık olmalı
+ */
+void test_monopolar_modEtkinMi_mono1Cut_allDefinedModesEnabled(void) {
+#if defined (GENX_400HF_L)
+
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_CUT));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND2));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND3));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2));
+
+#endif /* (GENX_400HF_L) */
+}
+
+/**
+* @brief Mono2 CUT'ta endocut modları kapalı, diğerleri açık olmalı
+ */
+void test_monopolar_modEtkinMi_mono2Cut_endoModesDisabled(void) {
+#if defined (GENX_400HF_L)
+
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_CUT));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_BLEND1));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_BLEND2));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_BLEND3));
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_POLYPECTOMY));
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_RESECTION1));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_RESECTION2));
+
+#endif /* (GENX_400HF_L) */
+}
+
+/**
+* @brief Her iki COAG kanalında tanımlı tüm modlar açık olmalı
+ */
+void test_monopolar_modEtkinMi_coag_allDefinedModesEnabled(void) {
+#if defined (GENX_400HF_L)
+
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY1));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY2));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY3));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_FULGURATION));
+
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_CONTACT));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_SPRAY1));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_SPRAY2));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_SPRAY3));
+    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_FULGURATION));
+
+#endif /* (GENX_400HF_L) */
+}
+
+/**
+* @brief Tanımsız mod değerleri (0, boşluklar, 31 sınırı) kapalı sayılmalı
+ */
+void test_monopolar_modEtkinMi_undefinedModes_returnFalse(void) {
+#if defined (GENX_400HF_L)
+
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 0U));
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 7U));
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 10U));
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 13U));
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 31U));
+
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 0U));
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 6U));
+    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 31U));
+
+#endif /* (GENX_400HF_L) */
+}
 
 /* =========================================================================
  * monopolar_polHesap() testleri

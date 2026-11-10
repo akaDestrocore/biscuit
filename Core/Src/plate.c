@@ -14,9 +14,9 @@
 #include "genx.h"
 
 /**
-  * @brief Plate direncini her 10000 döngüde bir ölçer, eşik/histerezis uygular, ekranı günceller
-  * @retval None
-  */
+ * @brief Plate direncini her 10000 döngüde bir ölçer, eşik/histerezis uygular, ekranı günceller
+ * @retval None
+ */
 void plate_yonet(void) {
 
     static uint32_t sonTick = 0U;

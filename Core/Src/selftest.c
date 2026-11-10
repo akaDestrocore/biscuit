@@ -22,10 +22,10 @@ typedef enum {
 } Bist_State_e;
 
 /**
-  * @brief Üç aşamalı açılış testini çalıştırır. Hata olursa hata kodunu yazar ve sonsuz döngüye girer
-  * @retval None
-  * @note Sırasıyla güç kaynağı voltajı, monopolar kart, bipolar kart. Hepsi geçerse geri döner.
-  */
+ * @brief Üç aşamalı açılış testini çalıştırır. Hata olursa hata kodunu yazar ve sonsuz döngüye girer
+ * @retval None
+ * @note Sırasıyla güç kaynağı voltajı, monopolar kart, bipolar kart. Hepsi geçerse geri döner.
+ */
 void selftest(void) {
 
     Bist_State_e durum = BIST_PWR_SUPPLY;

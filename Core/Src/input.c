@@ -32,9 +32,9 @@ static void input_bipolarTara(void);
  * ============================================================*/
 
 /**
-  * @brief Ham pedal/kalem/el sinyallerini Start bayraklarına dönüştürür
-  * @retval None
-  */
+ * @brief Ham pedal/kalem/el sinyallerini Start bayraklarına dönüştürür
+ * @retval None
+ */
 void input_yonet(void) {
 
     if (UI_PAGE_MAIN == gAcikSayfa) {
@@ -68,9 +68,9 @@ void input_yonet(void) {
  * ================================================================*/
 
 /**
-  * @brief Her iki bipolar COAG kanalın autostop kurulumunu ve ligasure watt değerini sıfırlar
-  * @retval None
-  */
+ * @brief Her iki bipolar COAG kanalın autostop kurulumunu ve ligasure watt değerini sıfırlar
+ * @retval None
+ */
 static void input_autoStopTemizle(void) {
 
     gBipolar1Coag.runtime.autostop_etkin = 0U;
@@ -81,9 +81,9 @@ static void input_autoStopTemizle(void) {
 }
 
 /**
-  * @brief Bipolar pedal/tek pedal/hand girişlerini Start bayraklarına dönüştürür
-  * @retval None
-  */
+ * @brief Bipolar pedal/tek pedal/hand girişlerini Start bayraklarına dönüştürür
+ * @retval None
+ */
 static void input_bipolarTara(void) {
 #if (0 != BIPOLAR1_CUT_MASK)
     Bipolar_Runtime_t *pB1Cut = &gBipolar1Cut.runtime;

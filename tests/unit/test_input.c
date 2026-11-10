@@ -89,8 +89,8 @@ static void pressPin(GPIO_TypeDef *pPort, uint16_t pin) {
 }
 
 /**
-  * @brief Monopolar tarama beklentilerini kurup input_yonet() fonksiyonunu çağırır
-  * @retval None
+ * @brief Monopolar tarama beklentilerini kurup input_yonet() fonksiyonunu çağırır
+ * @retval None
   */
 static void runInputYonet(void) {
 
@@ -1077,12 +1077,11 @@ void test_input_hand_releaseRelayPinLow_keepsStart(void) {
     TEST_ASSERT_EQUAL(1U, gBipolar1Coag.runtime.op.start);
 }
 
-#if (0 != BIPOLAR2_CUT_MASK)
-
 /**
  * @brief Seçili CUT pedalına basılıp debounce dolunca Bipolar2 CUT Start almalı
  */
 void test_input_bipolar2Cut_pedalPressed_startsAfterDebounce(void) {
+#if (0 != BIPOLAR2_CUT_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gSeciliPedal = PEDAL_BIPOLAR2;
     gBipolar2Cut.runtime.birakma = 5U;
@@ -1094,12 +1093,14 @@ void test_input_bipolar2Cut_pedalPressed_startsAfterDebounce(void) {
 
     TEST_ASSERT_EQUAL(1U, gBipolar2Cut.runtime.op.start);
     TEST_ASSERT_EQUAL_UINT32(0U, gBipolar2Cut.runtime.birakma);
+#endif /* (0 != BIPOLAR2_CUT_MASK) */
 }
 
 /**
  * @brief Bipolar2 çift pedal seçili değilse CUT pedalı yok sayılmalı
  */
 void test_input_bipolar2Cut_pedalNotSelected_isIgnored(void) {
+#if (0 != BIPOLAR2_CUT_MASK)
 // -- Test için hazırlık adımları ------------------------------
     pressPin(CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin);
     gDebounceDone = true;
@@ -1108,12 +1109,15 @@ void test_input_bipolar2Cut_pedalNotSelected_isIgnored(void) {
     input_bipolarTara();
 
     TEST_ASSERT_EQUAL(0U, gBipolar2Cut.runtime.op.start);
+
+#endif /* (0 != BIPOLAR2_CUT_MASK) */
 }
 
 /**
  * @brief Başka bir kanal aktifse Bipolar2 CUT Start almamalı
  */
 void test_input_bipolar2Cut_otherChannelActive_blocksStart(void) {
+#if (0 != BIPOLAR2_CUT_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gSeciliPedal = PEDAL_BIPOLAR2;
     gOtherActive = true;
@@ -1124,12 +1128,14 @@ void test_input_bipolar2Cut_otherChannelActive_blocksStart(void) {
     input_bipolarTara();
 
     TEST_ASSERT_EQUAL(0U, gBipolar2Cut.runtime.op.start);
+#endif /* (0 != BIPOLAR2_CUT_MASK) */
 }
 
 /**
  * @brief Pedal bırakılıp debounce dolunca Bipolar2 CUT Start temizlenmeli
  */
 void test_input_bipolar2Cut_releaseAfterStart_clearsStartAfterDebounce(void) {
+#if (0 != BIPOLAR2_CUT_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gSeciliPedal = PEDAL_BIPOLAR2;
     gBipolar2Cut.runtime.op.start = 1U;
@@ -1141,12 +1147,15 @@ void test_input_bipolar2Cut_releaseAfterStart_clearsStartAfterDebounce(void) {
 
     TEST_ASSERT_EQUAL(0U, gBipolar2Cut.runtime.op.start);
     TEST_ASSERT_EQUAL_UINT32(0U, gBipolar2Cut.runtime.basma);
+
+#endif /* (0 != BIPOLAR2_CUT_MASK) */
 }
 
 /**
  * @brief Bırakma debounce süresi dolmadıysa Bipolar2 CUT start korunmalı
  */
 void test_input_bipolar2Cut_releaseDebounceNotElapsed_keepsStart(void) {
+#if (0 != BIPOLAR2_CUT_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gSeciliPedal = PEDAL_BIPOLAR2;
     gBipolar2Cut.runtime.op.start = 1U;
@@ -1155,12 +1164,14 @@ void test_input_bipolar2Cut_releaseDebounceNotElapsed_keepsStart(void) {
     input_bipolarTara();
 
     TEST_ASSERT_EQUAL(1U, gBipolar2Cut.runtime.op.start);
+#endif /* (0 != BIPOLAR2_CUT_MASK) */
 }
 
 /**
  * @brief Bipolar2 CUT çalışıyorsa hand tetiği start vermemeli
  */
 void test_input_hand_pressed_blockedByBipolar2Cut(void) {
+#if (0 != BIPOLAR2_CUT_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gBipolarHand = 1U;
     gBipolarHandSahibi = &gBipolar1Coag;
@@ -1172,16 +1183,15 @@ void test_input_hand_pressed_blockedByBipolar2Cut(void) {
     input_bipolarTara();
 
     TEST_ASSERT_EQUAL(0U, gBipolar1Coag.runtime.op.start);
-}
 
 #endif /* (0 != BIPOLAR2_CUT_MASK) */
-
-#if (0 != BIPOLAR2_COAG_MASK)
+}
 
 /**
  * @brief Seçili COAG pedalına basılınca start ve çift pedal bayrağı setlenmeli, autostoplu modda gLigasurePedalı da setlenmeli
  */
 void test_input_bipolar2Coag_pedalPressed_startsAndSetsLigasurePedal(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     pModeInfo = &gModeAutoStop;
     gSeciliPedal = PEDAL_BIPOLAR2;
@@ -1196,12 +1206,15 @@ void test_input_bipolar2Coag_pedalPressed_startsAndSetsLigasurePedal(void) {
     TEST_ASSERT_EQUAL(1U, gAutoStopCiftPedal);
     TEST_ASSERT_EQUAL(1U, gLigasurePedal);
     TEST_ASSERT_EQUAL_UINT32(0U, gBipolar2Coag.runtime.birakma);
+
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Autostopsuz modda COAG pedalı start vermeli ama gLigasurePedal'ını setlememeli
  */
 void test_input_bipolar2Coag_pedalPressedNoStopMode_startsWithoutLigasurePedal(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gSeciliPedal = PEDAL_BIPOLAR2;
     pressPin(CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin);
@@ -1212,12 +1225,15 @@ void test_input_bipolar2Coag_pedalPressedNoStopMode_startsWithoutLigasurePedal(v
 
     TEST_ASSERT_EQUAL(1U, gBipolar2Coag.runtime.op.start);
     TEST_ASSERT_EQUAL(0U, gLigasurePedal);
+
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Mod bilgisi bulunamazsa Bipolar2 COAG start almalı ama gLigasurePedal setlenmemeli
  */
 void test_input_bipolar2Coag_pedalPressedUnknownMode_startsWithoutLigasurePedal(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     pModeInfo = NULL;
     gSeciliPedal = PEDAL_BIPOLAR2;
@@ -1230,12 +1246,14 @@ void test_input_bipolar2Coag_pedalPressedUnknownMode_startsWithoutLigasurePedal(
     TEST_ASSERT_EQUAL(1U, gBipolar2Coag.runtime.op.start);
     TEST_ASSERT_EQUAL(1U, gAutoStopCiftPedal);
     TEST_ASSERT_EQUAL(0U, gLigasurePedal);
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Bipolar2 çift pedal seçili değilse COAG pedalı yok sayılmalı
  */
 void test_input_bipolar2Coag_pedalNotSelected_isIgnored(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     pressPin(CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin);
     gDebounceDone = true;
@@ -1244,12 +1262,15 @@ void test_input_bipolar2Coag_pedalNotSelected_isIgnored(void) {
     input_bipolarTara();
 
     TEST_ASSERT_EQUAL(0U, gBipolar2Coag.runtime.op.start);
+
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Hand modu seçiliyken COAG pedalı Start vermemeli
  */
 void test_input_bipolar2Coag_handModeSelected_blocksPedalStart(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gBipolarHand = 1U;
     gSeciliPedal = PEDAL_BIPOLAR2;
@@ -1260,12 +1281,15 @@ void test_input_bipolar2Coag_handModeSelected_blocksPedalStart(void) {
     input_bipolarTara();
 
     TEST_ASSERT_EQUAL(0U, gBipolar2Coag.runtime.op.start);
+
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief COAG pedalı bırakılıp debounce dolunca start ve autostop durumu temizlenmeli
  */
 void test_input_bipolar2Coag_releaseAfterStart_clearsStartAndAutoStop(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     pModeInfo = &gModeAutoStop;
     gSeciliPedal = PEDAL_BIPOLAR2;
@@ -1286,12 +1310,15 @@ void test_input_bipolar2Coag_releaseAfterStart_clearsStartAndAutoStop(void) {
     TEST_ASSERT_EQUAL(0U, gBipolar2Coag.runtime.autostop_etkin);
     TEST_ASSERT_EQUAL_UINT32(0U, gLigasureWattYaz);
     TEST_ASSERT_EQUAL(0U, gLigasurePedal);
+
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Autostop start'ı zaten düşürmüşse, pedal bırakılınca çift pedal bayrağı ve gLigasurePedal temizlenmeli
  */
 void test_input_bipolar2Coag_releaseAfterAutoStop_clearsPedalFlags(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     pModeInfo = &gModeAutoStop;
     gSeciliPedal = PEDAL_BIPOLAR2;
@@ -1305,12 +1332,15 @@ void test_input_bipolar2Coag_releaseAfterAutoStop_clearsPedalFlags(void) {
     TEST_ASSERT_EQUAL(0U, gBipolar2Coag.runtime.op.start);
     TEST_ASSERT_EQUAL(0U, gAutoStopCiftPedal);
     TEST_ASSERT_EQUAL(0U, gLigasurePedal);
+
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Autostopsuz modda bırakma gLigasurePedal bayrağına dokunmamalı
  */
 void test_input_bipolar2Coag_releaseNoStopMode_keepsLigasurePedal(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gSeciliPedal = PEDAL_BIPOLAR2;
     gBipolar2Coag.runtime.op.start = 1U;
@@ -1323,12 +1353,15 @@ void test_input_bipolar2Coag_releaseNoStopMode_keepsLigasurePedal(void) {
 
     TEST_ASSERT_EQUAL(0U, gBipolar2Coag.runtime.op.start);
     TEST_ASSERT_EQUAL(1U, gLigasurePedal);
+
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Mod bilgisi bulunamazsa bırakma gLigasurePedal bayrağına dokunmamalı
  */
 void test_input_bipolar2Coag_releaseUnknownMode_keepsLigasurePedal(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     pModeInfo = NULL;
     gSeciliPedal = PEDAL_BIPOLAR2;
@@ -1342,12 +1375,15 @@ void test_input_bipolar2Coag_releaseUnknownMode_keepsLigasurePedal(void) {
 
     TEST_ASSERT_EQUAL(0U, gBipolar2Coag.runtime.op.start);
     TEST_ASSERT_EQUAL(1U, gLigasurePedal);
+
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Bipolar2 COAG çalışıyorsa hand tetiği start vermemeli
  */
 void test_input_hand_pressed_blockedByBipolar2Coag(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gBipolarHand = 1U;
     gBipolarHandSahibi = &gBipolar1Coag;
@@ -1359,12 +1395,15 @@ void test_input_hand_pressed_blockedByBipolar2Coag(void) {
     input_bipolarTara();
 
     TEST_ASSERT_EQUAL(0U, gBipolar1Coag.runtime.op.start);
+
+#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Hand sahibi Bipolar2 COAG ise tetik bırakılınca o kanal durdurulmalı
  */
 void test_input_hand_release_stopsBipolar2CoagOwner(void) {
+#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     pModeInfo = &gModeAutoStop;
     gBipolarHand = 1U;
@@ -1378,6 +1417,6 @@ void test_input_hand_release_stopsBipolar2CoagOwner(void) {
 
     TEST_ASSERT_EQUAL(0U, gBipolar2Coag.runtime.op.start);
     TEST_ASSERT_EQUAL(0U, gLigasurePedal);
-}
 
 #endif /* (0 != BIPOLAR2_COAG_MASK) */
+}

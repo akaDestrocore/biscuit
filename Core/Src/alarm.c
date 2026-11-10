@@ -22,9 +22,9 @@ static void alarm_tonDegistir(Alarm_Ses_e sesTonu, uint8_t *pDurum);
  * ============================================================*/
 
 /**
-  * @brief Çalışma seslerini ve öncelikli alarm seslerini yönetir
-  * @retval None
-  */
+ * @brief Çalışma seslerini ve öncelikli alarm seslerini yönetir
+ * @retval None
+ */
 void alarm_yonet(void) {
     
     alarm_tonDegistir(ALARM_SES_MONO_CUT, &gMonopolarCutSes);
@@ -69,9 +69,9 @@ void alarm_yonet(void) {
 }
 
 /**
-  * @brief Bip / sessizlik desenini başlatır, desen çalışıyorsa bir şey yapmaz
-  * @retval None
-  */
+ * @brief Bip / sessizlik desenini başlatır, desen çalışıyorsa bir şey yapmaz
+ * @retval None
+ */
 void alarm_beepBaslat(void) {
 
     if (false == gBeepAktif)
@@ -84,9 +84,9 @@ void alarm_beepBaslat(void) {
 }
 
 /**
-  * @brief Deseni durdurur
-  * @retval None
-  */
+ * @brief Deseni durdurur
+ * @retval None
+ */
 void alarm_beepDurdur(void) {
     
     gBeepAktif = false;
@@ -100,11 +100,11 @@ void alarm_beepDurdur(void) {
  * ================================================================*/
 
 /**
-  * @brief Belirtilen ses tonu için hoparlör durumunu günceller
-  * @param sesTonu Güncellenecek tonun ID'si
-  * @param pDurum Durum değişkenine işaretçi
-  * @retval None
-  */
+ * @brief Belirtilen ses tonu için hoparlör durumunu günceller
+ * @param sesTonu Güncellenecek tonun ID'si
+ * @param pDurum Durum değişkenine işaretçi
+ * @retval None
+ */
 static void alarm_tonDegistir(Alarm_Ses_e sesTonu, uint8_t *pDurum) {
     
     if (1U == *pDurum) {

@@ -15,7 +15,7 @@
 
   # optional features. If you don't need them, keep them turned off for performance
   :use_mocks: TRUE
-  :use_test_preprocessor: :none  # options are :none, :mocks, :tests, or :all
+  :use_test_preprocessor: :tests  # options are :none, :mocks, :tests, or :all
   :use_backtrace: :gdb          # options are :none, :simple, or :gdb
 
   # tweak the way ceedling handles automatic tasks
@@ -124,6 +124,7 @@
     - Core/Src/core.c
     - Core/Src/monopolar.c
     - Core/Src/input.c
+    - Core/Src/touch.c
 
 # Compilation symbols to be injected into builds
 # See documentation for advanced options:
@@ -290,6 +291,8 @@
     :html_high_threshold: 90
     # :html_absolute_paths: TRUE
     # :html_encoding: UTF-8
+    :report_exclude:
+      - '.*tests/test/support/stm32f407xx\.h$'
 
 # :cppcheck:
 #   :reports:

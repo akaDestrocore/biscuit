@@ -22,9 +22,9 @@ static void error_show(const char *pKomut);
  * ============================================================*/
 
 /**
-  * @brief Koruma bayraklarını izler ve öncelik sırasına göre ilk hatayı bir kez gösterir
-  * @retval None
-  */
+ * @brief Koruma bayraklarını izler ve öncelik sırasına göre ilk hatayı bir kez gösterir
+ * @retval None
+ */
 void error_yonet(void) {
 
     static bool yazildiMi = false;
@@ -75,10 +75,10 @@ void error_yonet(void) {
  * ================================================================*/
 
 /**
-  * @brief Kayıtlı tüm kanalların Start bayraklarını kapatır, alarmı başlatır ve hata sayfasını gösterir
-  * @param pKomut Hata metnini yazan Nextion komutu
-  * @retval None
-  */
+ * @brief Kayıtlı tüm kanalların Start bayraklarını kapatır, alarmı başlatır ve hata sayfasını gösterir
+ * @param pKomut Hata metnini yazan Nextion komutu
+ * @retval None
+ */
 static void error_show(const char *pKomut) {
 
     gDusukOncelikAlarm = 1U;

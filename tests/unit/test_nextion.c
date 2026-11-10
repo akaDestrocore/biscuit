@@ -75,8 +75,8 @@ static void simRxFrame(const uint8_t *pPayload, uint32_t len) {
 }
 
 /**
-  * @brief Ekran davranışını simüle eder: TX'i boşaltır ve TC'den sonra yanıt verir
-  * @retval None
+ * @brief Ekran davranışını simüle eder: TX'i boşaltır ve TC'den sonra yanıt verir
+ * @retval None
   */
 static void simPumpDisplay(void) {
 
@@ -117,9 +117,9 @@ static void simPumpDisplay(void) {
 }
 
 /**
-  * @brief HAL_GetTick() için CMock callback'i
-  * @param numCalls CMock'un sağladığı çağrı sayacı (kullanılmıyor)
-  * @retval Ayarlanmış sahte zaman değeri
+ * @brief HAL_GetTick() için CMock callback'i
+ * @param numCalls CMock'un sağladığı çağrı sayacı (kullanılmıyor)
+ * @retval Ayarlanmış sahte zaman değeri
   */
 static uint32_t cbHalGetTick(int numCalls) {
 
@@ -142,11 +142,11 @@ static uint32_t cbHalGetTick(int numCalls) {
 }
 
 /**
-  * @brief Ön sıradaki komutun iletimini TXEIE temizlenene kadar sürer ve 
+ * @brief Ön sıradaki komutun iletimini TXEIE temizlenene kadar sürer ve 
   *         iletilen baytları yakalar.
-  * @param pOut Yakalanan baytlar için çıkış buffer'ı
-  * @param maxLen pOut buffer'ın kapasitesi
-  * @retval Yakalanan bayt sayısı
+ * @param pOut Yakalanan baytlar için çıkış buffer'ı
+ * @param maxLen pOut buffer'ın kapasitesi
+ * @retval Yakalanan bayt sayısı
   */
 static uint32_t simDrainTx(uint8_t *pOut, uint32_t maxLen) {
     
@@ -209,12 +209,12 @@ static uint32_t simSendCmd(char *pCmd, uint8_t *pOut, uint32_t maxLen) {
 }
 
 /**
-  * @brief İstediğimiz frame'inin enjekte edilmesinin sağlayan fonksiyon
-  * @param pPayload, gönderilen frame'in payloadı
-  * @param len payload  uzunluğu (başlıkla birlikte)
-  * @param type, gönderilen frame'in tipi
-  * @param dataLen ayıklanan payload uzunluğu
-  * @retval none
+ * @brief İstediğimiz frame'inin enjekte edilmesinin sağlayan fonksiyon
+ * @param pPayload, gönderilen frame'in payloadı
+ * @param len payload  uzunluğu (başlıkla birlikte)
+ * @param type, gönderilen frame'in tipi
+ * @param dataLen ayıklanan payload uzunluğu
+ * @retval none
   */
 static void feedAndExpectFrame(const uint8_t *pPayload, uint32_t len, Nextion_FrameType_e type, uint16_t dataLen) {
     
@@ -231,10 +231,10 @@ static void feedAndExpectFrame(const uint8_t *pPayload, uint32_t len, Nextion_Fr
 }
 
 /**
-  * @brief İstediğimiz frame'inin enjekte edilmesinin sağlayan fonksiyon
-  * @param pPrefix Sayısallı komutunun karakterli kısmı
-  * @param num Sayısal değer
-  * @retval none
+ * @brief İstediğimiz frame'inin enjekte edilmesinin sağlayan fonksiyon
+ * @param pPrefix Sayısallı komutunun karakterli kısmı
+ * @param num Sayısal değer
+ * @retval none
   */
 static void sendNumAndExpect(const char *pPrefix, int16_t num, const char *pExpected) {
     
@@ -381,7 +381,7 @@ void test_nextion_sendCmd_nullInput_returnsInvalidParam(void) {
 }
 
 /**
-  * @brief Gönderilen komutun TX baytları ve sıralaması doğru olmalıdır
+ * @brief Gönderilen komutun TX baytları ve sıralaması doğru olmalıdır
   */
 void test_nextion_sendCmd_txBytesAndOrder_correct(void) {
 // -- Test için hazırlık adımları ------------------------------

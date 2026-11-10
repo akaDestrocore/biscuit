@@ -78,16 +78,16 @@ static void touch_bipolarSayfaDonus(const Bipolar_Handle_t *pH);
 static bool touch_bipolarWattKontrol(const Bipolar_Handle_t *pH);
 static void touch_bipolarRoleUygula(void);
 static void touch_bipolarCoagModUygula(Bipolar_Handle_t *pH);
-
+static void touch_varsayilanModYaz(const char *pVar, uint32_t varsayilanMod);
 
 /* ============================================================
  * Genel API
  * ============================================================*/
 
  /**
-  * @brief Gelen dokunmatik frame'leri işler, gerekirse program yüklemeyi çalıştırır
-  * @retval None
-  */
+ * @brief Gelen dokunmatik frame'leri işler, gerekirse program yüklemeyi çalıştırır
+ * @retval None
+ */
 void touch_yonet(void) {
 
     Nextion_Frame_t frame;
@@ -129,10 +129,10 @@ void touch_yonet(void) {
  * ================================================================*/
 
  /**
-  * @brief Buton basma olayını işler
-  * @param objName Sayfa ve nesne ID'den oluşan kombinasyon
-  * @retval None
-  */
+ * @brief Buton basma olayını işler
+ * @param objName Sayfa ve nesne ID'den oluşan kombinasyon
+ * @retval None
+ */
 static void touch_basmaOlayi(uint16_t objName) {
 
     if (UI_PAGE_PLATE == gAcikSayfa) {
@@ -491,12 +491,7 @@ static void touch_basmaOlayi(uint16_t objName) {
     
             if (true == bipolar_modKontrol(&gBipolar1Cut)) {
                 
-                char varsayilanModStr[64];
-                int w = snprintf(varsayilanModStr, sizeof(varsayilanModStr), "%s=", gBipolar1Cut.pCfg->pModeGetCmd);
-
-                if ((w > 0) && ((size_t)w < sizeof(varsayilanModStr))) {
-                    (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), varsayilanModStr, (int16_t)gBipolar1Cut.pCfg->varsayilan_mod);
-                }
+                touch_varsayilanModYaz(gBipolar1Cut.pCfg->pModeGetCmd, gBipolar1Cut.pCfg->varsayilan_mod);
                 return;
             }
             touch_bipolarSayfaDonus(&gBipolar1Cut);
@@ -509,12 +504,7 @@ static void touch_basmaOlayi(uint16_t objName) {
     
             if (true == bipolar_modKontrol(&gBipolar2Cut)) {
                 
-                char varsayilanModStr[64];
-                int w = snprintf(varsayilanModStr, sizeof(varsayilanModStr), "%s=", gBipolar2Cut.pCfg->pModeGetCmd);
-
-                if ((w > 0) && ((size_t)w < sizeof(varsayilanModStr))) {
-                    (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), varsayilanModStr, (int16_t)gBipolar2Cut.pCfg->varsayilan_mod);
-                }
+                touch_varsayilanModYaz(gBipolar2Cut.pCfg->pModeGetCmd, gBipolar2Cut.pCfg->varsayilan_mod);
                 return;
             }
             touch_bipolarSayfaDonus(&gBipolar2Cut);
@@ -528,12 +518,7 @@ static void touch_basmaOlayi(uint16_t objName) {
     
             if (true == bipolar_modKontrol(&gBipolar1Coag)) {
                 
-                char varsayilanModStr[64];
-                int w = snprintf(varsayilanModStr, sizeof(varsayilanModStr), "%s=", gBipolar1Coag.pCfg->pModeGetCmd);
-
-                if ((w > 0) && ((size_t)w < sizeof(varsayilanModStr))) {
-                    (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), varsayilanModStr, (int16_t)gBipolar1Coag.pCfg->varsayilan_mod);
-                }
+                touch_varsayilanModYaz(gBipolar1Coag.pCfg->pModeGetCmd, gBipolar1Coag.pCfg->varsayilan_mod);
                 return;
             }
             touch_bipolarCoagModUygula(&gBipolar1Coag);
@@ -547,12 +532,7 @@ static void touch_basmaOlayi(uint16_t objName) {
     
             if (true == bipolar_modKontrol(&gBipolar2Coag)) {
                 
-                char varsayilanModStr[64];
-                int w = snprintf(varsayilanModStr, sizeof(varsayilanModStr), "%s=", gBipolar2Coag.pCfg->pModeGetCmd);
-
-                if ((w > 0) && ((size_t)w < sizeof(varsayilanModStr))) {
-                    (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), varsayilanModStr, (int16_t)gBipolar2Coag.pCfg->varsayilan_mod);
-                }
+                touch_varsayilanModYaz(gBipolar2Coag.pCfg->pModeGetCmd, gBipolar2Coag.pCfg->varsayilan_mod);
                 return;
             }
             touch_bipolarCoagModUygula(&gBipolar2Coag);
@@ -655,10 +635,10 @@ static void touch_basmaOlayi(uint16_t objName) {
 }
 
 /**
-  * @brief Önceki pedalın görselini kapatır ve yeni pedalı seçili yapar
-  * @param haric Seçili kalacak pedal, hepsini kapatmak için PEDAL_NONE
-  * @retval None
-  */
+ * @brief Önceki pedalın görselini kapatır ve yeni pedalı seçili yapar
+ * @param haric Seçili kalacak pedal, hepsini kapatmak için PEDAL_NONE
+ * @retval None
+ */
 static void touch_tumPedalKapat(Pedal_e haric) {
 
     if (PEDAL_NONE != haric) {
@@ -706,10 +686,10 @@ static void touch_tumPedalKapat(Pedal_e haric) {
 }
 
 /**
-  * @brief Monopolar watt sayfası OK: değeri okur, işler, ana sayfaya yazar ve sayfaya döner
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Monopolar watt sayfası OK: değeri okur, işler, ana sayfaya yazar ve sayfaya döner
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void touch_monoWattOk(Monopolar_Handle_t *pH) {
 
     (void)genx_getVarRetry(&pH->runtime.user_watt, pH->pCfg->pWattGetCmd, sizeof(pH->runtime.user_watt));
@@ -719,9 +699,9 @@ static void touch_monoWattOk(Monopolar_Handle_t *pH) {
 }
 
 /**
-  * @brief Kullanıcı watt ve mod değerlerinden işlenmiş değerlerini hesaplar
-  * @retval None
-  */
+ * @brief Kullanıcı watt ve mod değerlerinden işlenmiş değerlerini hesaplar
+ * @retval None
+ */
 static void touch_polGuncelle(void) {
 
     monopolar_polHesap(&gMono1Cut);
@@ -741,22 +721,17 @@ static void touch_polGuncelle(void) {
 }
 
 /**
-  * @brief Monopolar mod sayfası OK: modu okur, doğrular, işler. Watt geçerliyse sayfaya döner
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Monopolar mod sayfası OK: modu okur, doğrular, işler. Watt geçerliyse sayfaya döner
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void touch_monoModOk(Monopolar_Handle_t *pH) {
 
     (void)genx_getVarRetry(&pH->runtime.user_mode, pH->pCfg->pModeGetCmd, sizeof(pH->runtime.user_mode));
 
     if (true == monopolar_modKontrol(pH)) {
         
-        char varsayilanModStr[64];
-        int w = snprintf(varsayilanModStr, sizeof(varsayilanModStr), "%s=", pH->pCfg->pModeGetCmd);
-
-        if ((w > 0) && ((size_t)w < sizeof(varsayilanModStr))) {
-            (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), varsayilanModStr, (int16_t)pH->pCfg->varsayilan_mod);
-        }
+        touch_varsayilanModYaz(pH->pCfg->pModeGetCmd, pH->pCfg->varsayilan_mod);
         return;
     }
     
@@ -768,10 +743,10 @@ static void touch_monoModOk(Monopolar_Handle_t *pH) {
 }
 
 /**
-  * @brief Ses seviyesine göre dört ses rölesini ayarlar
-  * @param seviye 0-4
-  * @retval None
-  */
+ * @brief Ses seviyesine göre dört ses rölesini ayarlar
+ * @param seviye 0-4
+ * @retval None
+ */
 static void touch_sesUygula(uint8_t seviye) {
 
     HAL_GPIO_WritePin(VOLUME_1_GPIO_Port, VOLUME_1_Pin, (seviye >= 1U) ? GPIO_PIN_RESET : GPIO_PIN_SET);
@@ -781,9 +756,9 @@ static void touch_sesUygula(uint8_t seviye) {
 }
 
 /**
-  * @brief Nextion'daki kayıtlı programı okur ve tüm ayarları uygular
-  * @retval None
-  */
+ * @brief Nextion'daki kayıtlı programı okur ve tüm ayarları uygular
+ * @retval None
+ */
 static void touch_veriKayitOku(void) {
 
     Nextion_Status_e status;
@@ -841,9 +816,9 @@ static void touch_veriKayitOku(void) {
 }
 
 /**
-  * @brief Her kanalın kayıtlı modunu doğrular, kapalı modsa geri dönüş moduna çevirir
-  * @retval None
-  */
+ * @brief Her kanalın kayıtlı modunu doğrular, kapalı modsa geri dönüş moduna çevirir
+ * @retval None
+ */
 static void touch_modDogrula(void) {
 
     if (true == monopolar_modKontrol(&gMono1Cut)) {
@@ -885,10 +860,10 @@ static void touch_modDogrula(void) {
 }
 
 /**
-  * @brief Bipolar watt sayfası OK: değeri okur, işler, ana sayfaya yazar ve sayfaya döner
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Bipolar watt sayfası OK: değeri okur, işler, ana sayfaya yazar ve sayfaya döner
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void touch_bipolarWattOk(Bipolar_Handle_t *pH) {
 
     (void)genx_getVarRetry(&pH->runtime.user_watt, pH->pCfg->pWattGetCmd, sizeof(pH->runtime.user_watt));
@@ -898,10 +873,10 @@ static void touch_bipolarWattOk(Bipolar_Handle_t *pH) {
 }
 
 /**
-  * @brief Bipolar mod sayfası OK, son kısım: watt geçerliyse ana sayfaya döner
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Bipolar mod sayfası OK, son kısım: watt geçerliyse ana sayfaya döner
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void touch_bipolarSayfaDonus(const Bipolar_Handle_t *pH) {
 
     if (NULL == pH) {
@@ -920,10 +895,10 @@ static void touch_bipolarSayfaDonus(const Bipolar_Handle_t *pH) {
 }
 
 /**
-  * @brief Bipolar COAG kanalının watt değeri modun sınırı içinde mi
-  * @param pH Kanal handle'ı
-  * @retval true geçerli, false geçersiz
-  */
+ * @brief Bipolar COAG kanalının watt değeri modun sınırı içinde mi
+ * @param pH Kanal handle'ı
+ * @retval true geçerli, false geçersiz
+ */
 static bool touch_bipolarWattKontrol(const Bipolar_Handle_t *pH) {
 
     if (NULL == pH) {
@@ -940,9 +915,9 @@ static bool touch_bipolarWattKontrol(const Bipolar_Handle_t *pH) {
 }
 
 /**
-  * @brief Aktif bipolar kanalı (hand sahibi, yoksa seçili pedal) bulur ve bayrakları ona göre ayarlar
-  * @retval None
-  */
+ * @brief Aktif bipolar kanalı (hand sahibi, yoksa seçili pedal) bulur ve bayrakları ona göre ayarlar
+ * @retval None
+ */
 static void touch_bipolarRoleUygula(void) {
 
     const Bipolar_Handle_t *pAktif = NULL;
@@ -983,10 +958,10 @@ static void touch_bipolarRoleUygula(void) {
 }
 
 /**
-  * @brief Kanalın COAG modunu uygular: hand sahipliği, pedal seçimi, röleler, bayraklar
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Kanalın COAG modunu uygular: hand sahipliği, pedal seçimi, röleler, bayraklar
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void touch_bipolarCoagModUygula(Bipolar_Handle_t *pH) {
 
     if (NULL == pH) {
@@ -999,21 +974,37 @@ static void touch_bipolarCoagModUygula(Bipolar_Handle_t *pH) {
         return;
     }
 
-    if (NULL != pModBilgi) {
-        gAutoStop2 = 0U;
+    gAutoStop2 = 0U;
 
-        if (BIPOLAR_TRIGGER_HAND == pModBilgi->trigger) {
-            // Son uygulanan hand modu sahip olur, tüm pedallar kapanır
-            gBipolarHandSahibi = pH;
-            touch_tumPedalKapat(PEDAL_NONE);
+    if (BIPOLAR_TRIGGER_HAND == pModBilgi->trigger) {
+        // Son uygulanan hand modu sahip olur, tüm pedallar kapanır
+        gBipolarHandSahibi = pH;
+        touch_tumPedalKapat(PEDAL_NONE);
 
-        } else {
+    } else {
 
-            if (pH == gBipolarHandSahibi) {
-                gBipolarHandSahibi = NULL;
-            }
-
-            touch_bipolarRoleUygula();
+        if (pH == gBipolarHandSahibi) {
+            gBipolarHandSahibi = NULL;
         }
+
+        touch_bipolarRoleUygula();
+    }
+}
+
+/**
+ * @brief Kanalın varsayılan modunu ekrandaki mod değişkenine yazar
+ * @param pVar Mod değişkeninin adı
+ * @param varsayilanMod Yazılacak mod değeri
+ * @retval None
+ */
+static void touch_varsayilanModYaz(const char *pVar, uint32_t varsayilanMod) {
+
+    char varsayilanModStr[64];
+
+    // = ve \0 için 2 bayt
+    if ((strlen(pVar) + 2U) <= sizeof(varsayilanModStr)) {
+
+        (void)snprintf(varsayilanModStr, sizeof(varsayilanModStr), "%s=", pVar);
+        (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), varsayilanModStr, (int16_t)varsayilanMod);
     }
 }

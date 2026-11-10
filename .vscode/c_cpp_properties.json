@@ -36,7 +36,10 @@
                 "${workspaceFolder}/tests/test/support",
                 "${workspaceFolder}/tests/build/test/mocks/test_core",
                 "${workspaceFolder}/tests/build/test/mocks/test_monopolar",
-                "${workspaceFolder}/tests/build/test/mocks/test_nextion"
+                "${workspaceFolder}/tests/build/test/mocks/test_nextion",
+                "${workspaceFolder}/tests/build/test/mocks/test_input",
+                "${workspaceFolder}/tests/build/test/mocks/test_touch",
+                "${workspaceFolder}/tests/build/test/mocks/test_bipolar"
             ]
         }
     ],
