@@ -1111,7 +1111,7 @@ void test_touch_monoModOk_wattAtLimit_returnsToMain(void) {
 }
 
 /**
- * @brief Varsayılan mod komutu buffer'a sığmazsa ekrana yazılmamalı
+ * @brief Varsayılan mod komutu buffera sığmazsa ekrana yazılmamalı
  */
 void test_touch_monoModOk_defaultModeCmdTooLong_sendsNothing(void) {
 // -- Test için hazırlık adımları ------------------------------
@@ -1280,7 +1280,7 @@ void test_touch_basma_endoOk_endoModeDisabled_doesNothing(void) {
 }
 
 /**
- * @brief Bipolar mod OK butonları: varsayılan mod komutu buffer'a sığmazsa ekrana yazılmamalı
+ * @brief Bipolar mod OK butonları: varsayılan mod komutu buffera sığmazsa ekrana yazılmamalı
  */
 void test_touch_basma_bipolarModOkButtons_defaultModeCmdTooLong_sendNothing(void) {
 // -- Test için hazırlık adımları ------------------------------

@@ -43,7 +43,7 @@ uint32_t gEndoCutSure;
 uint32_t gEndoCoagSure;
 
 /* =========================================================================
- * Özel tipler ve sabitler
+ * Özel değişkenler ve sabitler
  * ========================================================================= */
 
 #define TEST_SAMPLE_PERIOD_MS   100U
