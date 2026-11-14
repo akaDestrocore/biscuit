@@ -69,7 +69,7 @@ void alarm_yonet(void) {
 }
 
 /**
- * @brief Bip / sessizlik desenini başlatır, desen çalışıyorsa bir şey yapmaz
+ * @brief Bip/sessizlik desenini başlatır, desen çalışıyorsa bir şey yapmaz
  * @retval None
  */
 void alarm_beepBaslat(void) {

@@ -80,9 +80,9 @@ void selftest(void) {
                     HAL_GPIO_WritePin(ALARM_SOUND_R_GPIO_Port, ALARM_SOUND_R_Pin, GPIO_PIN_RESET);
                     HAL_TIM_PWM_Stop(&htim9, TIM_CHANNEL_2);
 
-                    while (1U) {
-                        __NOP();
-                    }
+                    while (1U) {    // GCOVR_EXCL_START
+                        __NOP(); 
+                    }               // GCOVR_EXCL_STOP
                 }
 
                 if (BIST_PWR_SUPPLY == durum) {
