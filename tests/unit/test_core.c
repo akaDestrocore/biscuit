@@ -11,8 +11,7 @@
 #include <stdint.h>
 #include <math.h>
 
-#include "stm32f4xx_hal_conf.h"
-#include "stm32f4xx_hal_dac.h"
+#include "stm32f4xx_hal.h"
 
 #include "core.c"
 #include "memory_setup.h"

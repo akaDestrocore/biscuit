@@ -156,7 +156,7 @@
     :compile:
       # '(_|-)special': # Add '-pedantic' to compilation of all files in all test executables with '_special' or '-special' in their names
       #   - -pedantic
-      '*':            # Add '-foo' to compilation of all files in all test executables
+      '*': &host_flags    # Add '-foo' to compilation of all files in all test executables
         # - -foo
         # - -Wno-pointer-to-int-cast
         # - -Wno-int-to-pointer-cast
@@ -171,11 +171,8 @@
         - Drivers/CMSIS/Include
         - -isystem
         - Drivers/STM32F4xx_HAL_Driver/Inc
-        - -isystem
-        - tests/test/support
     :link:
-      '*':
-        - -m32
+      '*': [-m32]
 
 # Configuration Options specific to CMock. See CMock docs for details
 :cmock:
@@ -306,8 +303,15 @@
     :html_high_threshold: 90
     # :html_absolute_paths: TRUE
     # :html_encoding: UTF-8
+    :report_include:
+      - '.*Core/Src/.*'
     :report_exclude:
-      - '.*tests/test/support/stm32f407xx\.h$'
+      - '.*Drivers/.*'
+      - '.*tests/.*'
+  :compile:
+      '*': *host_flags
+  :link:
+      '*': [-m32]
 
 # :cppcheck:
 #   :reports:
