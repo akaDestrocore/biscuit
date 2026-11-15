@@ -64,7 +64,7 @@ static Core_Channel_t gTestCh[CORE_MAX_CH + 1U];
 #define ASSERT_DAC_OUTPUT(input, expected) \
     do { \
         genx_dacUygula((input)); \
-        TEST_ASSERT_EQUAL_UINT8((uint8_t)(expected), gDacVeri); \
+        TEST_ASSERT_FLOAT_WITHIN(0.001f, (expected), gDacVeri); \
     } while(0)
 
 /* =========================================================================

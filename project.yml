@@ -158,12 +158,24 @@
       #   - -pedantic
       '*':            # Add '-foo' to compilation of all files in all test executables
         # - -foo
-        - -Wno-pointer-to-int-cast
-        - -Wno-int-to-pointer-cast
-        - -Wno-implicit-function-declaration
-        - -Wno-overflow
+        # - -Wno-pointer-to-int-cast
+        # - -Wno-int-to-pointer-cast
+        # - -Wno-implicit-function-declaration
+        # - -Wno-overflow
         - -Wall
         - -Wextra
+        - -m32
+        - -msse2
+        - -mfpmath=sse
+        - -isystem
+        - Drivers/CMSIS/Include
+        - -isystem
+        - Drivers/STM32F4xx_HAL_Driver/Inc
+        - -isystem
+        - tests/test/support
+    :link:
+      '*':
+        - -m32
 
 # Configuration Options specific to CMock. See CMock docs for details
 :cmock:
@@ -227,7 +239,7 @@
 # Configuration options specific to Unity. 
 :unity:
   :defines:
-    - UNITY_EXCLUDE_FLOAT
+    # - UNITY_EXCLUDE_FLOAT
 
 # You can optionally have ceedling create environment variables for you before
 # performing the rest of its tasks.

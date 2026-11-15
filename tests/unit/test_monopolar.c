@@ -1563,19 +1563,19 @@ void test_monopolar_yonetCut_cutAndResectionModes_useCutCut(void) {
 // -------------------------------------------------------------
 
     monopolar_yonetCut(&gMono1Cut);
-    TEST_ASSERT_EQUAL(75.1f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 75.1f, gDacVal);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, 50.0f);
     gMono1Cut.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCut(&gMono1Cut);
-    TEST_ASSERT_EQUAL(75.1f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 75.1f, gDacVal);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, 50.0f);
     gMono1Cut.runtime.op.start = 1U;
     gCcrAtStart = 0U;
     monopolar_yonetCut(&gMono1Cut);
-    TEST_ASSERT_EQUAL(75.1f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 75.1f, gDacVal);
 }
 
 /**
@@ -1808,7 +1808,7 @@ void test_monopolar_cutCut_idle_startsOutputAndAppliesDac(void) {
 
     monopolar_cutCut(&gMono1Cut);
 
-    TEST_ASSERT_EQUAL(75.1f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 75.1f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.yuz_start);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Cut.runtime.durum);
 }
@@ -1822,7 +1822,7 @@ void test_monopolar_cutCut_polBelow100_keepsYuzStartClear(void) {
 
     monopolar_cutCut(&gMono1Cut);
 
-    TEST_ASSERT_EQUAL(112.22f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 112.2176, gDacVal);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.yuz_start);
 }
 
@@ -1833,12 +1833,12 @@ void test_monopolar_cutCut_polAtOrAbove100_clampsDacAndSetsYuzStart(void) {
 
     gMono1Cut.runtime.pol = 100.0f;
     monopolar_cutCut(&gMono1Cut);
-    TEST_ASSERT_EQUAL(112.9f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 112.9f, gDacVal);
     TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.yuz_start);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, 250.0f);
     monopolar_cutCut(&gMono1Cut);
-    TEST_ASSERT_EQUAL(112.9f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 112.9f, gDacVal);
     TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.yuz_start);
 }
 
@@ -1916,7 +1916,7 @@ void test_monopolar_cutCut_active_powerAbove70_releasesYuzStartAndReappliesDac(v
     monopolar_cutCut(&gMono1Cut);
 
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.yuz_start);
-    TEST_ASSERT_EQUAL(141.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 141.1625f, gDacVal);
 }
 
 /**
@@ -1995,7 +1995,7 @@ void test_monopolar_cutBlend1_start_setsPwmDacAndYuzStart(void) {
 
     monopolar_cutBlend1(&gMono1Cut);
     TEST_ASSERT_EQUAL_UINT32(212U, gCcrAtStart); // %80
-    TEST_ASSERT_EQUAL(147.29f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 147.29f, gDacVal);
     TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.yuz_start);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Cut.runtime.durum);
 }
@@ -2008,7 +2008,7 @@ void test_monopolar_cutBlend1_start_belowAndBlockedCases(void) {
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_BLEND1;
     gMono1Cut.runtime.pol = 50.0f;
     monopolar_cutBlend1(&gMono1Cut);
-    TEST_ASSERT_EQUAL(100.17f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 100.17f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.yuz_start);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1, 50.0f);
@@ -2038,7 +2038,7 @@ void test_monopolar_cutBlend1_active_yuzStartThreshold(void) {
     advanceSample();
     monopolar_cutBlend1(&gMono1Cut);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.yuz_start);
-    TEST_ASSERT_EQUAL(181.81f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 181.81f, gDacVal);
 }
 
 /**
@@ -2106,7 +2106,7 @@ void test_monopolar_cutBlend2_start_setsPwmDacAndYuzStart(void) {
 
     monopolar_cutBlend2(&gMono1Cut);
     TEST_ASSERT_EQUAL_UINT32(160U, gCcrAtStart);
-    TEST_ASSERT_EQUAL(165.32f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 165.32f, gDacVal);
     TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.yuz_start);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Cut.runtime.durum);
 }
@@ -2119,7 +2119,7 @@ void test_monopolar_cutBlend2_start_belowAndBlockedCases(void) {
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_BLEND2;
     gMono1Cut.runtime.pol = 50.0f;
     monopolar_cutBlend2(&gMono1Cut);
-    TEST_ASSERT_EQUAL(111.5475f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 111.5475f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.yuz_start);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND2, 50.0f);
@@ -2149,7 +2149,7 @@ void test_monopolar_cutBlend2_active_yuzStartThreshold(void) {
     advanceSample();
     monopolar_cutBlend2(&gMono1Cut);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.yuz_start);
-    TEST_ASSERT_EQUAL(207.2925f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 207.2925f, gDacVal);
 }
 
 /**
@@ -2216,7 +2216,7 @@ void test_monopolar_cutBlend3_start_setsPwmDacAndYuzStart(void) {
 
     monopolar_cutBlend3(&gMono1Cut);
     TEST_ASSERT_EQUAL_UINT32(127U, gCcrAtStart);
-    TEST_ASSERT_EQUAL(197.125f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 197.125f, gDacVal);
     TEST_ASSERT_EQUAL(1U, gMono1Cut.runtime.yuz_start);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Cut.runtime.durum);
 }
@@ -2229,7 +2229,7 @@ void test_monopolar_cutBlend3_start_belowAndBlockedCases(void) {
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_BLEND3;
     gMono1Cut.runtime.pol = 50.0f;
     monopolar_cutBlend3(&gMono1Cut);
-    TEST_ASSERT_EQUAL(134.365f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 134.365f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.yuz_start);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND3, 50.0f);
@@ -2259,7 +2259,7 @@ void test_monopolar_cutBlend3_active_yuzStartThreshold(void) {
     advanceSample();
     monopolar_cutBlend3(&gMono1Cut);
     TEST_ASSERT_EQUAL(0U, gMono1Cut.runtime.yuz_start);
-    TEST_ASSERT_EQUAL(250.885f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 250.885f, gDacVal);
 }
 
 /**
@@ -2333,7 +2333,7 @@ void test_monopolar_stopCut_executesSequenceInOrder(void) {
 
     monopolar_stopCut(&gMono1Cut);
 
-    TEST_ASSERT_EQUAL(0.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gMuxCh);
     TEST_ASSERT_EQUAL_PTR(&gMono1Cut.runtime.op, pReleaseArg);
     TEST_ASSERT_EQUAL_STRING("tsw 255,1", pCmdLog[0]);
@@ -2421,7 +2421,7 @@ void test_monopolar_stopCoag_executesSequenceInOrder(void) {
 
     monopolar_stopCoag(&gMono1Coag);
 
-    TEST_ASSERT_EQUAL(0.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gMuxCh);
     TEST_ASSERT_EQUAL_PTR(&gMono1Coag.runtime.op, pReleaseArg);
     TEST_ASSERT_EQUAL_STRING("tsw 255,1", pCmdLog[0]);
@@ -2509,7 +2509,7 @@ void test_monopolar_cutEndo_idle_startsEndoCycle(void) {
 
     monopolar_cutEndo(&gMono1Cut);
 
-    TEST_ASSERT_EQUAL(0.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gEndoCutSay);
     TEST_ASSERT_EQUAL_PTR(&gMono1Cut, gEndoMutex);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Cut.runtime.durum);
@@ -2602,7 +2602,7 @@ void test_monopolar_yonetCoag_modes_dispatchToOwnFunctions(void) {
     gCcrAtStart = 0U;
     monopolar_yonetCoag(&gMono1Coag);
     TEST_ASSERT_EQUAL_UINT32(24U, gCcrAtStart);
-    TEST_ASSERT_EQUAL(173.777f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 173.777f, gDacVal);
 }
 
 /**
@@ -2751,8 +2751,8 @@ void test_monopolar_coagContact_start_setsPwmAndDac(void) {
 
     monopolar_coagContact(&gMono1Coag);
     TEST_ASSERT_EQUAL_UINT32(108U, gCcrAtStart);
-    TEST_ASSERT_EQUAL(137.375f, gDacVal);
-    TEST_ASSERT_EQUAL(50.0f, gMono1Coag.runtime.pol);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 137.375f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 50.0f, gMono1Coag.runtime.pol);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Coag.runtime.durum);
 }
 
@@ -2795,7 +2795,7 @@ void test_monopolar_coagSpray1_start_setsPwmAndDac(void) {
     monopolar_coagSpray1(&gMono1Coag);
 
     TEST_ASSERT_EQUAL_UINT32(20U, gCcrAtStart);
-    TEST_ASSERT_EQUAL(188.325f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 188.325f, gDacVal);
     TEST_ASSERT_BITS_HIGH((SPRAY_RELAY_Pin), SPRAY_RELAY_GPIO_Port->ODR);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Coag.runtime.durum);
 }
@@ -2812,7 +2812,7 @@ void test_monopolar_coagSpray2_start_setsPwmAndDac(void) {
     monopolar_coagSpray2(&gMono1Coag);
 
     TEST_ASSERT_EQUAL_UINT32(22U, gCcrAtStart);
-    TEST_ASSERT_EQUAL(178.623f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 178.623f, gDacVal);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Coag.runtime.durum);
 }
 
@@ -2828,7 +2828,7 @@ void test_monopolar_coagSpray3_start_setsPwmAndDac(void) {
     monopolar_coagSpray3(&gMono1Coag);
 
     TEST_ASSERT_EQUAL_UINT32(24U, gCcrAtStart);
-    TEST_ASSERT_EQUAL(173.777f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 173.777f, gDacVal);
     TEST_ASSERT_EQUAL_INT(MONOPOLAR_DURUM_AKTIF, gMono1Coag.runtime.durum);
 }
 

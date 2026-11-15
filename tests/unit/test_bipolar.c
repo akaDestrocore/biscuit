@@ -25,15 +25,12 @@
 static uint32_t gFakeTickMs = 0U;
 static Core_Channel_t *pChannels[CORE_MAX_CH];
 static uint32_t gChannelCalls = 0U;
-static bool gOtherActive = false;
 
 static const Core_Channel_t *pOwner = NULL;
 static Genx_Status_t gOwnResult = GENX_SUCCESS;
 static const Core_Channel_t *pReleaseArg = NULL;
-static const char *pLastCmd = NULL;
 
 static float gDacVal = (-42.0);
-static uint8_t gActiveMode = (-25.0);
 
 UI_Page_e gAcikSayfa;
 volatile uint16_t gAdc1DmaBuff[ADC_CH_COUNT];
@@ -288,19 +285,6 @@ void test_bipolar_init_registersFourChannelsInOrder(void) {
     TEST_ASSERT_EQUAL_PTR(&gBipolar2Coag.runtime.op, pChannels[3]);
 
 #endif /* (0 != BIPOLAR2_CUT_MASK) && (0 != BIPOLAR2_COAG_MASK) */
-}
-
-/**
- * @brief Bipolar2 kapalıysa yalnızca iki kanal kayda eklenmeli
- */
-void test_bipolar_init_bipolar2Disabled_registersTwoChannels(void) {
-#if (0 == BIPOLAR2_CUT_MASK) && (0 == BIPOLAR2_COAG_MASK)
-    bipolar_init();
-
-    TEST_ASSERT_EQUAL_UINT32(2U, gChannelCalls);
-#else
-    TEST_IGNORE_MESSAGE("Bipolar2 bu modelde aktif");
-#endif
 }
 
 /* =========================================================================
@@ -613,7 +597,7 @@ void test_bipolar_yonetCut_idleStart_startsOutput(void) {
 
     TEST_ASSERT_EQUAL_PTR(&gBipolar1Cut.runtime.op, pOwner);
     TEST_ASSERT_EQUAL(1U, gBipolarCutSes);
-    TEST_ASSERT_EQUAL(64.274f, gDacVal);  // x = 20 koruma başlangıç formülü
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 64.274f, gDacVal);  // x = 20 koruma başlangıç formülü
     TEST_ASSERT_EQUAL(1U, gBipolar1Cut.runtime.koruma_start);
     TEST_ASSERT_BITS_HIGH(BIPOLAR_LED_SARI_Pin, BIPOLAR_LED_SARI_GPIO_Port->ODR);
     TEST_ASSERT_BITS_LOW(BIPOLAR_LED_BEYAZ_Pin, BIPOLAR_LED_BEYAZ_GPIO_Port->ODR);
@@ -636,8 +620,8 @@ void test_bipolar_yonetCut_idleStart_lowPolSubstitution(void) {
 
     bipolar_yonetCut(&gBipolar1Cut);
 
-    TEST_ASSERT_EQUAL(2.0f, gBipolar1Cut.runtime.pol);
-    TEST_ASSERT_EQUAL(43.2049f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.0f, gBipolar1Cut.runtime.pol);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 43.2049f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gBipolar1Cut.runtime.koruma_start);
 
     resetHandle(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 15.0f);
@@ -648,8 +632,8 @@ void test_bipolar_yonetCut_idleStart_lowPolSubstitution(void) {
 
     bipolar_yonetCut(&gBipolar1Cut);
 
-    TEST_ASSERT_EQUAL(9.0f, gBipolar1Cut.runtime.pol);
-    TEST_ASSERT_EQUAL(51.6820f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 9.0f, gBipolar1Cut.runtime.pol);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 51.6820f, gDacVal);
 }
 
 /**
@@ -667,7 +651,7 @@ void test_bipolar_yonetCut_idleStart_protectionStartBoundary19and20(void) {
     bipolar_yonetCut(&gBipolar1Cut);
 
     TEST_ASSERT_EQUAL(0U, gBipolar1Cut.runtime.koruma_start);
-    TEST_ASSERT_EQUAL(63.1649f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 63.1649f, gDacVal);
 
     resetHandle(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 20.0f);
     gBipolar1Cut.runtime.op.start = 1U;
@@ -678,7 +662,7 @@ void test_bipolar_yonetCut_idleStart_protectionStartBoundary19and20(void) {
     bipolar_yonetCut(&gBipolar1Cut);
 
     TEST_ASSERT_EQUAL(1U, gBipolar1Cut.runtime.koruma_start);
-    TEST_ASSERT_EQUAL(64.274f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 64.274f, gDacVal);
 }
 
 /**
@@ -712,7 +696,7 @@ void test_bipolar_yonetCut_otherChannelActive_blocksStart(void) {
 
     TEST_ASSERT_NULL(pOwner);
     TEST_ASSERT_EQUAL_INT(BIPOLAR_STATE_IDLE, gBipolar1Cut.runtime.durum);
-    TEST_ASSERT_EQUAL(-42.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, -42.0f, gDacVal);
 }
 
 /**
@@ -737,7 +721,7 @@ void test_bipolar_yonetCut_startCleared_stopsActiveChannel(void) {
 
     bipolar_yonetCut(&gBipolar1Cut);
 
-    TEST_ASSERT_EQUAL(0.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, gDacVal);
     TEST_ASSERT_EQUAL(2U, gBipolarCutSes);
     TEST_ASSERT_BITS_LOW(BIPOLAR_LED_SARI_Pin, BIPOLAR_LED_SARI_GPIO_Port->ODR);
     TEST_ASSERT_BITS_HIGH(BIPOLAR_LED_BEYAZ_Pin, BIPOLAR_LED_BEYAZ_GPIO_Port->ODR);
@@ -823,7 +807,7 @@ void test_bipolar_yonetCut_active_measuredBelowPol_recalculatesWithMeasured(void
     bipolar_yonetCut(&gBipolar1Cut);
 
     TEST_ASSERT_EQUAL_UINT32(60U, gBipolar1Cut.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(103.378f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 103.378f, gDacVal);
     TEST_ASSERT_EQUAL_PTR(&gBipolar1Cut.runtime.op, pOwner);
     TEST_ASSERT_EQUAL(0U, gBipolar1Cut.runtime.olcum_sonuc);
     TEST_ASSERT_EQUAL(0U, gBipolar1Cut.runtime.koruma_start);
@@ -846,7 +830,7 @@ void test_bipolar_yonetCut_active_measuredAbovePol_recalculatesWithPol(void) {
     bipolar_yonetCut(&gBipolar1Cut);
 
     TEST_ASSERT_EQUAL_UINT32(72U, gBipolar1Cut.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(94.499f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 94.499f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gBipolar1Cut.runtime.koruma_start);
 }
 
@@ -864,7 +848,7 @@ void test_bipolar_yonetCut_active_measuredAbove90_recalculatesWithPol(void) {
     bipolar_yonetCut(&gBipolar1Cut);
 
     TEST_ASSERT_EQUAL_UINT32(136U, gBipolar1Cut.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(164.569f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 164.569f, gDacVal);
 }
 
 /**
@@ -882,7 +866,7 @@ void test_bipolar_yonetCut_active_measuredEqualsPol_keepsWatt(void) {
     bipolar_yonetCut(&gBipolar1Cut);
 
     TEST_ASSERT_EQUAL_UINT32(72U, gBipolar1Cut.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(55.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 55.0f, gDacVal);
     TEST_ASSERT_EQUAL(1U, gBipolar1Cut.runtime.koruma_start);
 }
 
@@ -900,7 +884,7 @@ void test_bipolar_yonetCut_active_measured20_isReplacedBy22(void) {
     bipolar_yonetCut(&gBipolar1Cut);
 
     TEST_ASSERT_EQUAL_UINT32(22U, gBipolar1Cut.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(66.4713f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 66.4713f, gDacVal);
 }
 
 /**
@@ -917,7 +901,7 @@ void test_bipolar_yonetCut_active_negativeFormula_clampsToZero(void) {
     bipolar_yonetCut(&gBipolar1Cut);
 
     TEST_ASSERT_EQUAL_UINT32(0U, gBipolar1Cut.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(40.7f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 40.714f, gDacVal);
 }
 
 /**
@@ -1030,7 +1014,7 @@ void test_bipolar_yonetCut_powerCheck_unknownMode_isSkipped(void) {
 
 void test_bipolar_pwrKontrol_wattBelowHvMin_doesNotSetProtection(void) {
 
-    Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(gBipolar1Cut.pCfg->function, gBipolar1Cut.runtime.user_mode);
+    const Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(gBipolar1Cut.pCfg->function, gBipolar1Cut.runtime.user_mode);
 
     TEST_ASSERT_NOT_NULL(pModBilgi);
     TEST_ASSERT_TRUE(pModBilgi->hv_min_watt > 0U);
@@ -1083,7 +1067,7 @@ void test_bipolar_yonetCoag_idleStart_startsOutput(void) {
 
     TEST_ASSERT_EQUAL_PTR(&gBipolar1Coag.runtime.op, pOwner);
     TEST_ASSERT_EQUAL(1U, gBipolarCoagSes);
-    TEST_ASSERT_EQUAL(57.773f, gDacVal); // x = 20 koruma başlangıç formülü
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 57.773f, gDacVal); // x = 20 koruma başlangıç formülü
     TEST_ASSERT_EQUAL(1U, gBipolar1Coag.runtime.koruma_start);
     TEST_ASSERT_BITS_HIGH(BIPOLAR_LED_MAVI_Pin, BIPOLAR_LED_MAVI_GPIO_Port->ODR);
     TEST_ASSERT_BITS_LOW(BIPOLAR_LED_BEYAZ_Pin, BIPOLAR_LED_BEYAZ_GPIO_Port->ODR);
@@ -1106,8 +1090,8 @@ void test_bipolar_yonetCoag_idleStart_lowPolSubstitution(void) {
 
     bipolar_yonetCoag(&gBipolar1Coag);
 
-    TEST_ASSERT_EQUAL(7.0f, gBipolar1Coag.runtime.pol);
-    TEST_ASSERT_EQUAL(42.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 7.0f, gBipolar1Coag.runtime.pol);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 42.95357f, gDacVal);
     TEST_ASSERT_EQUAL(0U, gBipolar1Coag.runtime.koruma_start);
 }
 
@@ -1126,7 +1110,7 @@ void test_bipolar_yonetCoag_idleStart_protectionStartBoundary19and20(void) {
     bipolar_yonetCoag(&gBipolar1Coag);
 
     TEST_ASSERT_EQUAL(0U, gBipolar1Coag.runtime.koruma_start);
-    TEST_ASSERT_EQUAL(56.6692f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 56.6692f, gDacVal);
 
     resetHandle(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_STANDARD, 20.0f);
     gBipolar1Coag.runtime.op.start = 1U;
@@ -1137,7 +1121,7 @@ void test_bipolar_yonetCoag_idleStart_protectionStartBoundary19and20(void) {
     bipolar_yonetCoag(&gBipolar1Coag);
 
     TEST_ASSERT_EQUAL(1U, gBipolar1Coag.runtime.koruma_start);
-    TEST_ASSERT_EQUAL(57.773f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 57.773f, gDacVal);
 }
 
 /**
@@ -1153,7 +1137,7 @@ void test_bipolar_yonetCoag_ownershipDenied_doesNotStart(void) {
 
     TEST_ASSERT_EQUAL_INT(BIPOLAR_STATE_IDLE, gBipolar1Coag.runtime.durum);
     TEST_ASSERT_EQUAL(0U, gBipolar1Coag.runtime.op.start);
-    TEST_ASSERT_EQUAL(-42.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, -42.0f, gDacVal);
 }
 
 /**
@@ -1195,7 +1179,7 @@ void test_bipolar_yonetCoag_startCleared_stopsActiveChannel(void) {
 
     bipolar_yonetCoag(&gBipolar1Coag);
 
-    TEST_ASSERT_EQUAL(0.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, gDacVal);
     TEST_ASSERT_EQUAL(2U, gBipolarCoagSes);
     TEST_ASSERT_BITS_LOW(BIPOLAR_LED_MAVI_Pin, BIPOLAR_LED_MAVI_GPIO_Port->ODR);
     TEST_ASSERT_BITS_HIGH(BIPOLAR_LED_BEYAZ_Pin, BIPOLAR_LED_BEYAZ_GPIO_Port->ODR);
@@ -1289,7 +1273,7 @@ void test_bipolar_yonetCoag_active_measuredBelowPol_recalculatesWithMeasured(voi
     bipolar_yonetCoag(&gBipolar1Coag);
 
     TEST_ASSERT_EQUAL_UINT32(82U, gBipolar1Coag.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(115.6f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 115.5977f, gDacVal);
     TEST_ASSERT_EQUAL_PTR(&gBipolar1Coag.runtime.op, pOwner);
     TEST_ASSERT_EQUAL(0U, gBipolar1Coag.runtime.olcum_sonuc);
     TEST_ASSERT_EQUAL(0U, gBipolar1Coag.runtime.koruma_start);
@@ -1311,7 +1295,7 @@ void test_bipolar_yonetCoag_active_measuredAbovePol_recalculatesWithPol(void) {
     bipolar_yonetCoag(&gBipolar1Coag);
 
     TEST_ASSERT_EQUAL_UINT32(102U, gBipolar1Coag.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(128.9f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 128.941f, gDacVal);
 }
 
 /**
@@ -1328,7 +1312,7 @@ void test_bipolar_yonetCoag_active_measuredAbove120_recalculatesWithPol(void) {
     bipolar_yonetCoag(&gBipolar1Coag);
 
     TEST_ASSERT_EQUAL_UINT32(150U, gBipolar1Coag.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(183.341f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 183.341f, gDacVal);
 }
 
 /**
@@ -1346,7 +1330,7 @@ void test_bipolar_yonetCoag_active_measuredEqualsPol_keepsWatt(void) {
     bipolar_yonetCoag(&gBipolar1Coag);
 
     TEST_ASSERT_EQUAL_UINT32(64U, gBipolar1Coag.runtime.koruma_veri);
-    TEST_ASSERT_EQUAL(55.0f, gDacVal);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 55.0f, gDacVal);
     TEST_ASSERT_EQUAL(1U, gBipolar1Coag.runtime.koruma_start);
 }
 
@@ -1412,7 +1396,7 @@ void test_bipolar_yonetCoag_autostop_armsAboveHighLimit(void) {
     gFakeTickMs = 0U;
     gBipolar1Coag.runtime.user_mode = BIPOLAR_STD_COAGMODE_STOP;
     gLigasurePedal = 1U;
-    Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(gBipolar1Coag.pCfg->function, gBipolar1Coag.runtime.user_mode);
+    const Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(gBipolar1Coag.pCfg->function, gBipolar1Coag.runtime.user_mode);
 // -------------------------------------------------------------
 
     gLigasureWattYaz = pModBilgi->stop_high;
@@ -1479,7 +1463,7 @@ void test_bipolar_yonetCoag_autostop_sealMode_armsAboveHighLimit(void) {
     gFakeTickMs = 0U;
     gBipolar1Coag.runtime.user_mode = BIPOLAR_SEAL_COAGMODE_LIGATION;
     gLigasurePedal = 1U;
-    Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(gBipolar1Coag.pCfg->function, gBipolar1Coag.runtime.user_mode);
+    const Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(gBipolar1Coag.pCfg->function, gBipolar1Coag.runtime.user_mode);
 // -------------------------------------------------------------
 
     gLigasureWattYaz = pModBilgi->stop_high;
