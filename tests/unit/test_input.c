@@ -4,7 +4,7 @@
  *
  * @details input.c doğrudan include edilir (beyaz kutu): statik fonksiyonlar ve modül sayaçları
  *          (`gHandBasma`, `gTekPedalBirakma` vb.) testler tarafından okunup sıfırlanabilir.
- *          Bipolar2 testleri yalnızca ilgili maskeler açıkken (GENX_400HF_L) derlenir.
+ *          Bipolar2 testleri yalnızca ilgili maskeler açıkken (REF_203) derlenir.
  */
 
 #include "unity.h"

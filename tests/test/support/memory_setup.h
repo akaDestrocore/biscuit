@@ -6,7 +6,6 @@ extern "C" {
 #endif
 
 #include <stdint.h>
-#include <string.h>
 #include "stm32f407xx.h"
 
 void virtual_mem_set_all(void);

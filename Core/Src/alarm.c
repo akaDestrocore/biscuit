@@ -22,9 +22,9 @@ static void alarm_tonDegistir(Alarm_Ses_e sesTonu, uint8_t *pDurum);
  * ============================================================*/
 
 /**
- * @brief Çalışma seslerini ve öncelikli alarm seslerini yönetir
- * @retval None
- */
+  * @brief Çalışma seslerini ve öncelikli alarm seslerini yönetir
+  * @retval None
+  */
 void alarm_yonet(void) {
     
     alarm_tonDegistir(ALARM_SES_MONO_CUT, &gMonopolarCutSes);
@@ -32,19 +32,19 @@ void alarm_yonet(void) {
     alarm_tonDegistir(ALARM_SES_BIPOLAR_CUT, &gBipolarCutSes);
     alarm_tonDegistir(ALARM_SES_BIPOLAR_COAG, &gBipolarCoagSes);
 
-    if (ALARM_PLATE_ENABLE == gAlarmPlate) {
+    if (1U == gAlarmPlate) {
 
         HAL_GPIO_WritePin(SOUND_RELAY_GPIO_Port, SOUND_RELAY_Pin, GPIO_PIN_RESET);
         HAL_GPIO_WritePin(ALARM_SOUND_R_GPIO_Port, ALARM_SOUND_R_Pin, GPIO_PIN_SET);
         htim9.Instance->PSC = 160U;
         HAL_TIM_PWM_Start(&htim9, TIM_CHANNEL_2);
         alarm_beepBaslat();
-    } else if (ALARM_PLATE_DISABLE == gAlarmPlate) {
+    } else if (2U == gAlarmPlate) {
 
         HAL_GPIO_WritePin(ALARM_SOUND_R_GPIO_Port, ALARM_SOUND_R_Pin, GPIO_PIN_RESET);
         HAL_TIM_PWM_Stop(&htim9, TIM_CHANNEL_2);
         alarm_beepDurdur();
-        gAlarmPlate = ALARM_PLATE_OFF;
+        gAlarmPlate = 0U;
     }
 
     if (1U == gDusukOncelikAlarm) {
@@ -69,9 +69,9 @@ void alarm_yonet(void) {
 }
 
 /**
- * @brief Bip/sessizlik desenini başlatır, desen çalışıyorsa bir şey yapmaz
- * @retval None
- */
+  * @brief Bip / sessizlik desenini başlatır, desen çalışıyorsa bir şey yapmaz
+  * @retval None
+  */
 void alarm_beepBaslat(void) {
 
     if (false == gBeepAktif)
@@ -84,9 +84,9 @@ void alarm_beepBaslat(void) {
 }
 
 /**
- * @brief Deseni durdurur
- * @retval None
- */
+  * @brief Deseni durdurur
+  * @retval None
+  */
 void alarm_beepDurdur(void) {
     
     gBeepAktif = false;
@@ -100,16 +100,16 @@ void alarm_beepDurdur(void) {
  * ================================================================*/
 
 /**
- * @brief Belirtilen ses tonu için hoparlör durumunu günceller
- * @param sesTonu Güncellenecek tonun ID'si
- * @param pDurum Durum değişkenine işaretçi
- * @retval None
- */
+  * @brief Belirtilen ses tonu için hoparlör durumunu günceller
+  * @param sesTonu Güncellenecek tonun ID'si
+  * @param pDurum Durum değişkenine işaretçi
+  * @retval None
+  */
 static void alarm_tonDegistir(Alarm_Ses_e sesTonu, uint8_t *pDurum) {
     
     if (1U == *pDurum) {
         
-        if (ALARM_PLATE_OFF == gAlarmPlate) {
+        if (0U == gAlarmPlate) {
             
             for (uint8_t i = 0U; i < ALARM_COUNT; i++) {
                 

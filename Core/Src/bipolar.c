@@ -32,17 +32,17 @@ Bipolar_Handle_t *gBipolarHandSahibi = NULL;
  * ============================================================*/
 
 static const Bipolar_ModeInfo_t gBipolarModeTable[] = {
-{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_CUTTING,            BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_SCISSORS,           BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_BIVAPO,             BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_BIREZO,             BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_STANDARD,      BIPOLAR_TRIGGER_PEDAL,  150U,   150U,   10U,    150U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_FORCED,        BIPOLAR_TRIGGER_PEDAL,  150U,   150U,   10U,    150U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_STOP,          BIPOLAR_TRIGGER_PEDAL,  150U,   120U,   10U,    150U,   500U,   400U, false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_START,         BIPOLAR_TRIGGER_HAND,   150U,   120U,   10U,    150U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_LIGATION,     BIPOLAR_TRIGGER_HAND,   350U,   310U,   0U,     0U,     550U,   450U, true  },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_SEALSURE,     BIPOLAR_TRIGGER_HAND,   350U,   310U,   0U,     0U,     550U,   450U, true  },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_TISSUELOCK,   BIPOLAR_TRIGGER_PEDAL,  350U,   310U,   0U,     0U,     550U,   450U, true  }
+    { BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_CUTTING,            BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
+    { BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_SCISSORS,           BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
+    { BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_BIVAPO,             BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
+    { BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_BIREZO,             BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
+    { BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_STANDARD,      BIPOLAR_TRIGGER_PEDAL,  150U,   150U,   10U,    150U,   0U,     0U,   false },
+    { BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_FORCED,        BIPOLAR_TRIGGER_PEDAL,  150U,   150U,   10U,    150U,   0U,     0U,   false },
+    { BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_STOP,          BIPOLAR_TRIGGER_PEDAL,  150U,   120U,   10U,    150U,   500U,   400U, false },
+    { BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_START,         BIPOLAR_TRIGGER_HAND,   150U,   120U,   10U,    150U,   0U,     0U,   false },
+    { BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_LIGATION,     BIPOLAR_TRIGGER_HAND,   350U,   310U,   0U,     0U,     550U,   450U, true  },
+    { BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_SEALSURE,     BIPOLAR_TRIGGER_HAND,   350U,   310U,   0U,     0U,     550U,   450U, true  },
+    { BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_TISSUELOCK,   BIPOLAR_TRIGGER_PEDAL,  350U,   310U,   0U,     0U,     550U,   450U, true  }
 };
 
 #define BIPOLAR_MODE_COUNT ((uint32_t)(sizeof(gBipolarModeTable) / sizeof(gBipolarModeTable[0])))
@@ -185,33 +185,33 @@ static void bipolar_pwrKontrol(const Bipolar_Handle_t *pH);
  * ================================================================*/
 
 /**
- * @brief Bütün bipolar kanallarını kanal kaydına ekler
- * @retval None
- */
+  * @brief Bütün bipolar kanallarını kanal kaydına ekler
+  * @retval None
+  */
 void bipolar_init(void) {
     
 #if (0 != BIPOLAR1_CUT_MASK)
-    genx_kanalUygula(&gBipolar1Cut.runtime.op);
+    genx_kanalUygula(&gBipolar1Cut.runtime.genel);
 #endif
 
 #if (0 != BIPOLAR1_COAG_MASK)
-    genx_kanalUygula(&gBipolar1Coag.runtime.op);
+    genx_kanalUygula(&gBipolar1Coag.runtime.genel);
 #endif
 
 #if (0 != BIPOLAR2_CUT_MASK)
-    genx_kanalUygula(&gBipolar2Cut.runtime.op);
+    genx_kanalUygula(&gBipolar2Cut.runtime.genel);
 #endif
 
 #if (0 != BIPOLAR2_COAG_MASK)
-    genx_kanalUygula(&gBipolar2Coag.runtime.op);
+    genx_kanalUygula(&gBipolar2Coag.runtime.genel);
 #endif
 
 }
 
 /**
- * @brief Bipolar yollarının tek giriş noktası
- * @retval None
- */
+  * @brief Bipolar yollarının tek giriş noktası
+  * @retval None
+  */
 void bipolar_yonet(void) {
 
 #if (0 != BIPOLAR1_CUT_MASK)
@@ -233,21 +233,21 @@ void bipolar_yonet(void) {
 }
 
 /**
- * @brief Modun bu kanalda açık olup olmadığını döndürür
- * @param pH Kanal handle'ı
- * @param modeId Nextion'da saklanan mod değeri
- * @retval true mod açık, false kapalı yada tanımsız
- */
+  * @brief Modun bu kanalda açık olup olmadığını döndürür
+  * @param pH Kanal handle'ı
+  * @param modeId Nextion'da saklanan mod değeri
+  * @retval true mod açık, false kapalı yada tanımsız
+  */
 bool bipolar_modEtkinMi(const Bipolar_Handle_t *pH, uint32_t modeId) {
 
     return (0U != (pH->pCfg->etkin_maske & (1U << modeId)));
 }
 
 /**
- * @brief Kullanıcı watt ve mod değerinden kanalın işlenmiş watt değerini hesaplar
- * @param pH Kanal handle'ı
- * @retval None
- */
+  * @brief Kullanıcı watt ve mod değerinden kanalın işlenmiş watt değerini hesaplar
+  * @param pH Kanal handle'ı
+  * @retval None
+  */
 void bipolar_polHesap(Bipolar_Handle_t *pH) {
 
     Bipolar_Runtime_t *pBip = &pH->runtime;
@@ -267,10 +267,10 @@ void bipolar_polHesap(Bipolar_Handle_t *pH) {
 }
 
 /**
- * @brief Kayıtlı mod bu kanalda kapalıysa geri dönüş moduna çevirir
- * @param pH Kanal handle'ı
- * @retval true mod düzeltildi, false değişiklik yok
- */
+  * @brief Kayıtlı mod bu kanalda kapalıysa geri dönüş moduna çevirir
+  * @param pH Kanal handle'ı
+  * @retval true mod düzeltildi, false değişiklik yok
+  */
 bool bipolar_modKontrol(Bipolar_Handle_t *pH) {
 
     bool varsayilan = false;
@@ -288,11 +288,11 @@ bool bipolar_modKontrol(Bipolar_Handle_t *pH) {
  * ================================================================*/
 
 /**
- * @brief Bipolar LED'lerini ayarlar
- * @param func CUT yada COAG
- * @param aktifMi true aktif, false boşta
- * @retval None
- */
+  * @brief Bipolar LED'lerini ayarlar
+  * @param func CUT yada COAG
+  * @param aktifMi true aktif, false boşta
+  * @retval None
+  */
 static void bipolar_ledAc(Bipolar_Function_e func, bool aktifMi) {
 
     uint16_t renkPin = (BIPOLAR_ISLEV_CUT == func) ? BIPOLAR_LED_SARI_Pin : BIPOLAR_LED_MAVI_Pin;
@@ -303,17 +303,17 @@ static void bipolar_ledAc(Bipolar_Function_e func, bool aktifMi) {
 
 #if (0 != BIPOLAR1_CUT_MASK) || (0 != BIPOLAR2_CUT_MASK)
 /**
- * @brief Bipolar CUT çıkış gücü ölçümü, koruma, başlatma ve durdurma
- * @param pH Kanal handle'ı
- * @retval None
- */
+  * @brief Bipolar CUT çıkış gücü ölçümü, koruma, başlatma ve durdurma
+  * @param pH Kanal handle'ı
+  * @retval None
+  */
 static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
 
     Bipolar_Runtime_t *pBip = &pH->runtime;
-    bool trigger = (1U == pBip->op.start) && (false == genx_baskaAktifVarMi(&pBip->op));
+    bool trigger = (1U == pBip->genel.start) && (false == genx_baskaAktifVarMi(&pBip->genel));
 
     // Çıkış gücü ölçümü ve koruma
-    if ((1U == pBip->op.start) && (UI_PAGE_MAIN == gAcikSayfa) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
+    if ((1U == pBip->genel.start) && (UI_PAGE_MAIN == gAcikSayfa) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
         
         if ((HAL_GetTick() - pBip->okuma_tick) >= 50U) {
             
@@ -350,14 +350,14 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
     }
 
     // Besleme gerilimi koruması
-    if ((1U == pBip->op.start) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
+    if ((1U == pBip->genel.start) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
         bipolar_pwrKontrol(pH);
     }
 
     // Başlatma yada yeniden hesap
     if ((true == trigger) && ((BIPOLAR_STATE_IDLE == pBip->durum) || (true == pBip->yeniden_hesap))) {
         
-        if (GENX_SUCCESS == genx_sahiplendir(&pBip->op)) {
+        if (GENX_SUCCESS == genx_sahiplendir(&pBip->genel)) {
             
             float x;
 
@@ -403,12 +403,12 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
             pBip->okuma_tick = HAL_GetTick();
             pBip->yeniden_hesap = false;
         } else {
-            pBip->op.start = 0U;
+            pBip->genel.start = 0U;
         }
     }
 
     // Durdurma
-    if ((BIPOLAR_STATE_ACTIVE == pBip->durum) && (0U == pBip->op.start)) {
+    if ((BIPOLAR_STATE_ACTIVE == pBip->durum) && (0U == pBip->genel.start)) {
         genx_dacUygula(0.0f);
         gBipolarCutSes = 2U;
         genx_delay(100U);
@@ -419,7 +419,7 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
         pBip->formul_ac = 0U;
         pBip->yeniden_hesap = false;
         pBip->durum = BIPOLAR_STATE_IDLE;
-        genx_serbestBirak(&pBip->op);
+        genx_serbestBirak(&pBip->genel);
         genx_delay(300U);
         (void)genx_sendCmd("tsw 255,1");
     }
@@ -429,17 +429,17 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
 
 #if (0 != BIPOLAR1_COAG_MASK) || (0 != BIPOLAR2_COAG_MASK)
 /**
- * @brief Bipolar COAG çıkış gücü ölçümü, koruma, başlatma, durdurma, autostop
- * @param pH Kanal handle'ı
- * @retval None
- */
+  * @brief Bipolar COAG çıkış gücü ölçümü, koruma, başlatma, durdurma, autostop
+  * @param pH Kanal handle'ı
+  * @retval None
+  */
 static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
 
     Bipolar_Runtime_t *pBip = &pH->runtime;
-    bool trigger = (1U == pBip->op.start) && (false == genx_baskaAktifVarMi(&pBip->op));
+    bool trigger = (1U == pBip->genel.start) && (false == genx_baskaAktifVarMi(&pBip->genel));
 
     // Çıkış gücü ölçümü ve koruma
-    if ((1U == pBip->op.start) && (UI_PAGE_MAIN == gAcikSayfa) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
+    if ((1U == pBip->genel.start) && (UI_PAGE_MAIN == gAcikSayfa) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
         
         if ((HAL_GetTick() - pBip->okuma_tick) >= 50U) {
 
@@ -455,10 +455,14 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
                 if (5U == pBip->olcum_sonuc) {
                     
                     float f = (0.000003f * guc * guc) - (0.0273f * guc) + 75.577f;
-                    uint32_t veri = (f > 0.0f) ? (uint32_t)f : 0U; // GCOVR_EXCL_BR_LINE
+                    uint32_t veri = (f > 0.0f) ? (uint32_t)f : 0U;
 
                     pBip->olcum_sonuc = 0U;
                     veri = veri * 2U;
+                    
+                    if (20U == veri) {
+                        veri = 22U;
+                    }
 
                     pBip->koruma_veri = veri;
                     pBip->yeniden_hesap = true;
@@ -478,14 +482,14 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
     }
 
     // Besleme gerilimi koruması
-    if ((1U == pBip->op.start) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
+    if ((1U == pBip->genel.start) && (BIPOLAR_STATE_ACTIVE == pBip->durum)) {
         bipolar_pwrKontrol(pH);
     }
 
     // Başlatma yada yeniden hesap
     if ((true == trigger) && ((BIPOLAR_STATE_IDLE == pBip->durum) || (true == pBip->yeniden_hesap))) {
         
-        if (GENX_SUCCESS == genx_sahiplendir(&pBip->op)) {
+        if (GENX_SUCCESS == genx_sahiplendir(&pBip->genel)) {
             
             float x;
 
@@ -530,12 +534,12 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
             pBip->yeniden_hesap = false;
         } else {
 
-            pBip->op.start = 0U;
+            pBip->genel.start = 0U;
         }
     }
 
     // Durdurma
-    if ((BIPOLAR_STATE_ACTIVE == pBip->durum) && (0U == pBip->op.start)) {
+    if ((BIPOLAR_STATE_ACTIVE == pBip->durum) && (0U == pBip->genel.start)) {
         
         genx_dacUygula(0.0f);
         gBipolarCoagSes = 2U;
@@ -547,7 +551,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
         pBip->formul_ac = 0U;
         pBip->yeniden_hesap = false;
         pBip->durum = BIPOLAR_STATE_IDLE;
-        genx_serbestBirak(&pBip->op);
+        genx_serbestBirak(&pBip->genel);
         genx_delay(100U);
         (void)genx_sendCmd("tsw 255,1");
     }
@@ -563,7 +567,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
             lowLimit = pModBilgi->stop_low;
         }
 
-        if ((0U != highLimit) && (1U == pBip->op.start) && (1U == gLigasurePedal) && (gLigasureWattYaz > highLimit)) {
+        if ((0U != highLimit) && (1U == pBip->genel.start) && (1U == gLigasurePedal) && (gLigasureWattYaz > highLimit)) {
 
             pBip->autostop_etkin = 1U;
         }
@@ -574,7 +578,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
             gAutoStop2 = 1U;
             pBip->basma = 0U;
             pBip->birakma = 0U;
-            pBip->op.start = 0U;
+            pBip->genel.start = 0U;
             gLigasurePedal = 0U;
         }
     }
@@ -582,11 +586,11 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
 #endif /* (0 != BIPOLAR1_COAG_MASK) || (0 != BIPOLAR2_COAG_MASK) */
 
 /**
- * @brief Mod tablosunda (function, modeId) kombinasyonunu arar
- * @param func CUT veya COAG
- * @param modeId Mod değeri
- * @retval Satır işaretçisi, bulunamazsa NULL
- */
+  * @brief Mod tablosunda (function, modeId) kombinasyonunu arar
+  * @param func CUT veya COAG
+  * @param modeId Mod değeri
+  * @retval Satır işaretçisi, bulunamazsa NULL
+  */
 const Bipolar_ModeInfo_t *bipolar_modBul(Bipolar_Function_e func, uint32_t modeId) {
 
     const Bipolar_ModeInfo_t *pMod = NULL;
@@ -601,10 +605,10 @@ const Bipolar_ModeInfo_t *bipolar_modBul(Bipolar_Function_e func, uint32_t modeI
 }
 
 /**
- * @brief Mod tablosundaki aralıkta besleme gerilimi korumasını uygular
- * @param pH Kanal handle'ı
- * @retval None
- */
+  * @brief Mod tablosundaki aralıkta besleme gerilimi korumasını uygular
+  * @param pH Kanal handle'ı
+  * @retval None
+  */
 static void bipolar_pwrKontrol(const Bipolar_Handle_t *pH) {
 
     const Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(pH->pCfg->function, pH->runtime.user_mode);

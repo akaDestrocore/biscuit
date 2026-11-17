@@ -5,7 +5,7 @@
  * @details touch.c doğrudan include edilir (beyaz kutu): statik fonksiyonlar, `gVeriKayit`, `gVolumeData` 
  *          ve `gSaveSteps[]` testler tarafından okunup sıfırlanabilir. 
  *          Nextion'dan gelen frame'ler `nextion_readFrame()` callback'i ile enjekte edilir. 
- *          Bipolar2 testleri yalnızca ilgili maskeler açıkken (GENX_400HF_L) derlenir.
+ *          Bipolar2 testleri yalnızca ilgili maskeler açıkken (REF_203) derlenir.
  */
 
 #include "unity.h"

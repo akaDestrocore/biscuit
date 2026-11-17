@@ -24,8 +24,9 @@ volatile uint8_t gDacVeri = 0U;
 bool gPwrYeni = false;
 uint32_t gHighVolt = 0U;
 
-// -- Pedal yardımcı bayrakları ----------------------------
-Pedal_e gSeciliPedal = PEDAL_NONE;
+// -- Monopolar yardımcı bayrakları ----------------------------
+uint8_t gMono1Pedal = 0U;
+uint8_t gMono2Pedal = 0U;
 
 // -- Bipolar yardımcı bayrakları ------------------------------
 uint32_t gLigasureWattYaz = 0U;
@@ -33,6 +34,8 @@ uint8_t gBipolarAutoStop = 0U;
 uint8_t gLigasureStart = 0U;
 uint8_t gLigasurePedal = 0U;
 uint8_t gAutoStop2 = 0U;
+uint8_t gBipolar1PedalCift = 0U;
+uint8_t gBipolar2PedalCift = 0U;
 uint8_t gBipolarHand = 0U;
 uint8_t gAutoStopTekPedal = 0U;
 uint8_t gAutoStopCiftPedal = 0U;
@@ -56,7 +59,7 @@ uint8_t gPlate100Overresistance = 0U;
 uint8_t gMonopolarCutSes = 0U;
 uint8_t gMonopolarCoagSes = 0U;
 UI_Page_e gAcikSayfa = UI_PAGE_BOOT;
-uint8_t gAlarmPlate = ALARM_PLATE_OFF;
+uint8_t gAlarmPlate = 0U;
 uint32_t gPlate = 0U;
 uint8_t gPlateError = 0U;
 uint8_t gDusukOncelikAlarm = 0U;
@@ -78,10 +81,10 @@ uint32_t gSesVeri = 0U;
  * ============================================================*/
 
 /**
- * @brief DAC çıkışını 0-255 aralığında sınırlayıp yazar
- * @param val Ham DAC değeri
- * @retval None
- */
+  * @brief DAC çıkışını 0-255 aralığında sınırlayıp yazar
+  * @param val Ham DAC değeri
+  * @retval None
+  */
 void genx_dacUygula(float val) {
     
     float edge = ceilf(val);
@@ -100,10 +103,10 @@ void genx_dacUygula(float val) {
 }
 
 /**
- * @brief Bir kanalı kanal kaydına ekler
- * @param pCh Core_Channel_t tipinde kanalın ortak başlığı
- * @retval None
- */
+  * @brief Bir kanalı kanal kaydına ekler
+  * @param pCh Core_Channel_t tipinde kanalın ortak başlığı
+  * @retval None
+  */
 void genx_kanalUygula(Core_Channel_t *pCh) {
 
     if (NULL == pCh) {
@@ -117,10 +120,10 @@ void genx_kanalUygula(Core_Channel_t *pCh) {
 }
 
 /**
- * @brief Güç çıkışı sahipliğini almaya çalışır. Aynı sahip tekrar çağırırsa başarılıdır.
- * @param pOwner Sahipliği isteyen kanalın ortak yapısı
- * @retval 0 sahiplik alındı, 1 başka bir kanal sahip
- */
+  * @brief Güç çıkışı sahipliğini almaya çalışır. Aynı sahip tekrar çağırırsa başarılıdır.
+  * @param pOwner Sahipliği isteyen kanalın ortak yapısı
+  * @retval 0 sahiplik alındı, 1 başka bir kanal sahip
+  */
 Genx_Status_t genx_sahiplendir(const Core_Channel_t *pSahip) {
 
     Genx_Status_t status = GENX_ERROR;
@@ -134,48 +137,48 @@ Genx_Status_t genx_sahiplendir(const Core_Channel_t *pSahip) {
 }
 
 /**
- * @brief CD4051 kanalını seçer
- * @param ch 0-7 (bit2=PA12, bit1=PA11, bit0=PA8), 0 hepsini kapatır
- * @retval None
- */
+  * @brief CD4051 kanalını seçer
+  * @param ch 0-7 (bit2=PA12, bit1=PA11, bit0=PA8), 0 hepsini kapatır
+  * @retval None
+  */
 void genx_muxSecimi(uint8_t ch) {
 
     if (ch <= 7U) {
 
-        uint32_t allBits = (uint32_t)CD4051_A_Pin | (uint32_t)CD4051_B_Pin | (uint32_t)CD4051_C_Pin;
+        uint32_t allBits = (uint32_t)GPIO_PIN_8 | (uint32_t)GPIO_PIN_11 | (uint32_t)GPIO_PIN_12;
         uint32_t setBits = 0U;
 
         if (0U != (ch & 0x01U)) {
 
-            setBits |= CD4051_A_Pin;
+            setBits |= GPIO_PIN_8;
         }
 
         if (0U != (ch & 0x02U)) {
 
-            setBits |= CD4051_B_Pin;
+            setBits |= GPIO_PIN_11;
         }
 
         if (0U != (ch & 0x04U)) {
 
-            setBits |= CD4051_C_Pin;
+            setBits |= GPIO_PIN_12;
         }
 
         // Sıfırlanmaması gereken tüm pinler 0 olsun
-        CD4051_A_GPIO_Port->BSRR = (allBits & ~setBits) << 16U;
+        GPIOA->BSRR = (allBits & ~setBits) << 16U;
 
         // Setlenmesi gereken pinleri 1'e ayarlansın
-        CD4051_A_GPIO_Port->BSRR = setBits;
+        GPIOA->BSRR = setBits;
     }
 }
 
 
 #if (1 == MONO1_CUT_EN_CUT) || (1 == MONO2_CUT_EN_CUT) || (1 == MONO1_COAG_EN_CONTACT) || (1 == MONO2_COAG_EN_CONTACT)
 /**
- * @brief Monopolar çıkış kanalını açar
- * @param relayPin Kanal rölesi
- * @param muxCh MUX_MONO_CUT yada MUX_MONO_COAG
- * @retval None
- */
+  * @brief Monopolar çıkış kanalını açar
+  * @param relayPin Kanal rölesi
+  * @param muxCh MUX_MONO_CUT yada MUX_MONO_COAG
+  * @retval None
+  */
 void genx_monoAc(uint16_t relayPin, uint8_t muxCh) {
 
     (void)HAL_TIM_PWM_Start(&htim13, TIM_CHANNEL_1); // PIN_A6 // 380KHz
@@ -200,10 +203,10 @@ void genx_monoAc(uint16_t relayPin, uint8_t muxCh) {
 #if (1 == BIPOLAR1_CUT_EN_CUTTING) || (1 == BIPOLAR2_CUT_EN_CUTTING) || (1 == BIPOLAR1_COAG_EN_STANDARD) || (1 == BIPOLAR2_COAG_EN_STANDARD) \
     || (1 == BIPOLAR1_COAG_EN_LIGATION) || (1 == BIPOLAR2_COAG_EN_LIGATION)
 /**
- * @brief Bipolar çıkış kanalını açar
- * @param mode `BIPOLAR_MODE_CUT` veya `BIPOLAR_MODE_COAG`
- * @retval None
- */
+  * @brief Bipolar çıkış kanalını açar
+  * @param mode `BIPOLAR_MODE_CUT` veya `BIPOLAR_MODE_COAG`
+  * @retval None
+  */
 void genx_bipolarAc(Bipolar_Mode_e mode) {
 
     (void)HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
@@ -216,9 +219,9 @@ void genx_bipolarAc(Bipolar_Mode_e mode) {
 }
 
 /**
- * @brief Bipolar çıkış kanalını kapatır
- * @retval None
- */
+  * @brief Bipolar çıkış kanalını kapatır
+  * @retval None
+  */
 void genx_bipolarKapat(void) {
 
     HAL_GPIO_WritePin(BIPOLAR_CUT_R_GPIO_Port, BIPOLAR_CUT_R_Pin, GPIO_PIN_RESET);
@@ -234,10 +237,10 @@ void genx_bipolarKapat(void) {
     || (1 == BIPOLAR1_COAG_EN_LIGATION) || (1 == BIPOLAR2_COAG_EN_LIGATION) */
 
 /**
- * @brief Güç çıkışı sahipliğini bırakır
- * @param pSahip Sahipliği bırakan kanalın ortak yapısı
- * @retval None
- */
+  * @brief Güç çıkışı sahipliğini bırakır
+  * @param pSahip Sahipliği bırakan kanalın ortak yapısı
+  * @retval None
+  */
 void genx_serbestBirak(const Core_Channel_t *pSahip) {
 
     if (pSahip == gMutex) {
@@ -246,11 +249,11 @@ void genx_serbestBirak(const Core_Channel_t *pSahip) {
 }
 
 /**
- * @brief Koşul 20 ms boyunca kesintisiz sağlanırsa başarılı döner
- * @param kosul Sayılacak koşul
- * @param pBasla Koşulun başladığı tick'i tutan değişkene işaretçi (0 = başlamadı)
- * @retval GENX_SUCCESS süre doldu, GENX_ERROR henüz dolmadı
- */
+  * @brief Koşul 20 ms boyunca kesintisiz sağlanırsa başarılı döner
+  * @param kosul Sayılacak koşul
+  * @param pBasla Koşulun başladığı tick'i tutan değişkene işaretçi (0 = başlamadı)
+  * @retval GENX_SUCCESS süre doldu, GENX_ERROR henüz dolmadı
+  */
 Genx_Status_t genx_sayacBittiMi(bool kosul, uint32_t  *pBasla) {
 
     Genx_Status_t status = GENX_ERROR;
@@ -279,10 +282,10 @@ Genx_Status_t genx_sayacBittiMi(bool kosul, uint32_t  *pBasla) {
 }
 
 /**
- * @brief Sorgulanan kanal dışında Start bayrağı açık başka kanal var mı?
- * @param pSelf Sorgulayan kanalın ortak başlığı, hiçbir kanal sorgulamıyorsa NULL
- * @retval true başka kanal aktif, false hiçbiri aktif değil
- */
+  * @brief Sorgulanan kanal dışında Start bayrağı açık başka kanal var mı?
+  * @param pSelf Sorgulayan kanalın ortak başlığı, hiçbir kanal sorgulamıyorsa NULL
+  * @retval true başka kanal aktif, false hiçbiri aktif değil
+  */
 bool genx_baskaAktifVarMi(const Core_Channel_t *pSelf) {
 
     bool aktif = false;
@@ -302,9 +305,9 @@ bool genx_baskaAktifVarMi(const Core_Channel_t *pSelf) {
 }
 
 /**
- * @brief Kayıtlı tüm kanalların Start bayrağını kapatır
- * @retval None
- */
+  * @brief Kayıtlı tüm kanalların Start bayrağını kapatır
+  * @retval None
+  */
 void genx_hepsiniDurdur(void) {
 
     for (uint8_t i = 0U; i < gChannelCount; i++) {
@@ -314,11 +317,11 @@ void genx_hepsiniDurdur(void) {
 }
 
 /**
- * @brief Yüksek güç kaynağı gerilimini, çıkış sahipliği alındıktan en az 80 ms sonra okur
- * @retval None
- * @note Yeni değer varsa bu çağrı için gPwrYeni = true olur
- */
-void genx_pwrDegeriniOku(void) {
+  * @brief Yüksek güç kaynağı gerilimini, çıkış sahipliği alındıktan en az 80 ms sonra okur
+  * @retval None
+  * @note Yeni değer varsa bu çağrı için gPwrYeni = true olur
+  */
+void genx_PwrDegeriniOku(void) {
 
     static uint32_t sonTik = 0U;
     static bool zatenAktif = false;
@@ -336,19 +339,18 @@ void genx_pwrDegeriniOku(void) {
         sonTik = HAL_GetTick();
         gHighVolt = gAdc1DmaBuff[ADC_CH_PWR];
         gPwrYeni = true;
-        // DBG
-        // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n9.val=", (int16_t)gHighVolt);
-        // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n10.val=", (int16_t)gMonoPwrKoruma);
-        // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n8.val=", (int16_t)gBipolar1Cut.runtime.koruma_veri);
+        (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n9.val=", (int16_t)gHighVolt);
+        (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n10.val=", (int16_t)gMonoPwrKoruma);
+        (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n8.val=", (int16_t)gBipolar1Cut.runtime.koruma_veri);
     }
 }
 
 /**
   *  @brief NEXTION metin komutunu kuyruğa alır, kuyruk doluysa GENX_KUYRUK_BEKLE_MS boyunca 
   *         sürücüyü çalıştırıp tekrar dener
- * @param pCmd Gönderilecek olan metin komutu
- * @retval NEXTION_STATUS_OK, kuyruk dolu kalırsa NEXTION_STATUS_QUEUE_FULL, aksi halde kuyruk hata kodu
- */
+  * @param pCmd Gönderilecek olan metin komutu
+  * @retval NEXTION_STATUS_OK, kuyruk dolu kalırsa NEXTION_STATUS_QUEUE_FULL, aksi halde kuyruk hata kodu
+  */
 Genx_Status_t genx_sendCmd(const char *pCmd) {
 
     Genx_Status_t status;
@@ -367,14 +369,14 @@ Genx_Status_t genx_sendCmd(const char *pCmd) {
 }
 
 /**
- * @brief NEXTION sayı içeren komutu kuyruğa alır, kuyruk doluysa GENX_KUYRUK_BEKLE_MS boyunca 
+  * @brief NEXTION sayı içeren komutu kuyruğa alır, kuyruk doluysa GENX_KUYRUK_BEKLE_MS boyunca 
   *         sürücüyü çalıştırıp tekrar dener
- * @param pBuf Metin önek ve sayıyı içerecek buffer
- * @param bufSize Bufferın tam boyutu
- * @param pPrefix Önek satır metni
- * @param num Komuttaki sayı
- * @retval NEXTION_STATUS_OK, kuyruk dolu kalırsa NEXTION_STATUS_QUEUE_FULL, aksi halde kuyruk hata kodu
- */
+  * @param pBuf Metin önek ve sayıyı içerecek buffer
+  * @param bufSize Bufferın tam boyutu
+  * @param pPrefix Önek satır metni
+  * @param num Komuttaki sayı
+  * @retval NEXTION_STATUS_OK, kuyruk dolu kalırsa NEXTION_STATUS_QUEUE_FULL, aksi halde kuyruk hata kodu
+  */
 Genx_Status_t genx_sendNum(char *pBuf, uint32_t bufSize, const char *pPrefix, int16_t num) {
 
     Genx_Status_t status;
@@ -394,12 +396,12 @@ Genx_Status_t genx_sendNum(char *pBuf, uint32_t bufSize, const char *pPrefix, in
 
 
 /**
- * @brief NEXTION değişken değerini en fazla NEXTION_MAX_DENEME kez sorgular
- * @param pDst Değerin yazılacağı değişkenin göstergeci
- * @param pCmd `get` ile başlayan sorgu komutu
- * @param size Değişkenin boyutu
- * @retval NEXTION_STATUS_OK, zaman aşımında NEXTION_STATUS_TIMEOUT, aksi halde kuyruk hata kodu
- */
+  * @brief NEXTION değişken değerini en fazla NEXTION_MAX_DENEME kez sorgular
+  * @param pDst Değerin yazılacağı değişkenin göstergeci
+  * @param pCmd `get` ile başlayan sorgu komutu
+  * @param size Değişkenin boyutu
+  * @retval NEXTION_STATUS_OK, zaman aşımında NEXTION_STATUS_TIMEOUT, aksi halde kuyruk hata kodu
+  */
 Genx_Status_t genx_getVarRetry(void *pDst, const char *pCmd, uint16_t size) {
 
     Genx_Status_t status = (Genx_Status_t)NEXTION_STATUS_TIMEOUT;
@@ -414,10 +416,10 @@ Genx_Status_t genx_getVarRetry(void *pDst, const char *pCmd, uint16_t size) {
 }
 
 /**
- * @brief NEXTION sayfaya geçiş komutu, başarılıysa gAcikSayfa güncellenir
- * @param page `UI_Page_e` tipindeki sayfa IDsi
- * @retval NEXTION_STATUS_OK, zaman aşımında NEXTION_STATUS_TIMEOUT, aksi halde kuyruk hata kodu
- */
+  * @brief NEXTION sayfaya geçiş komutu, başarılıysa gAcikSayfa güncellenir
+  * @param page `UI_Page_e` tipindeki sayfa IDsi
+  * @retval NEXTION_STATUS_OK, zaman aşımında NEXTION_STATUS_TIMEOUT, aksi halde kuyruk hata kodu
+  */
 Genx_Status_t genx_setPage(uint16_t page) {
 
     Genx_Status_t status = genx_sendNum(gNumBuff, sizeof(gNumBuff), "page ", (int16_t)page);
@@ -430,10 +432,10 @@ Genx_Status_t genx_setPage(uint16_t page) {
 }
 
 /**
- * @brief Belirtilen süre boyunca bekler, bu sırada Nextion durum makinesini çalıştırır
- * @param ms Bekleme süresi (ms)
- * @retval None
- */
+  * @brief Belirtilen süre boyunca bekler, bu sırada Nextion durum makinesini çalıştırır
+  * @param ms Bekleme süresi (ms)
+  * @retval None
+  */
 void genx_delay(uint32_t ms) {
 
     uint32_t startTick = HAL_GetTick();

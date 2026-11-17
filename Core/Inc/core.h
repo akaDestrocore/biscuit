@@ -21,49 +21,7 @@ extern "C" {
 #include <stdint.h>
 #include <stddef.h>
 #include <math.h>
-#include "main.h"
-#include "nextion.h"
-
-/* =========================================================================
- * Tanımlar ve Makrolar
- * ========================================================================= */
-
- // -- Plate tanımları ------------------------------------------
-typedef enum {
-    PLATE_SINGLE    = 1U,
-    PLATE_DUAL      = 2U
-} Plate_e;
-
-typedef enum {
-	ALARM_PLATE_OFF 	= 0U,
-	ALARM_PLATE_ENABLE 	= 1U,
-	ALARM_PLATE_DISABLE = 2U
-} Alarm_Plate_e;
-
-// -- Alarm ses tanımları --------------------------------------
-typedef enum {
-    ALARM_SES_NONE          = 0U,
-    ALARM_SES_MONO_CUT      = 1U,
-    ALARM_SES_MONO_COAG     = 2U,
-    ALARM_SES_BIPOLAR_CUT   = 3U,
-    ALARM_SES_BIPOLAR_COAG  = 4U
-} Alarm_Ses_e;
-
-// -- Alarm yapılandırma ---------------------------------------
-typedef struct {
-    Alarm_Ses_e sesTonu;
-    uint16_t PSC;
-    const char *pErrorMsg;
-} Alarm_Config_t;
-
-static const Alarm_Config_t gAlarmConfigTable[] = {
-    { ALARM_SES_MONO_CUT,       210U, NULL },
-    { ALARM_SES_MONO_COAG,      280U, NULL },
-    { ALARM_SES_BIPOLAR_CUT,    320U, NULL },
-    { ALARM_SES_BIPOLAR_COAG,   390U, NULL }
-};
-
-#define ALARM_COUNT ((uint8_t)(sizeof(gAlarmConfigTable) / sizeof(gAlarmConfigTable[0])))
+#include "genx.h"
 
 #define CORE_MAX_CH 				8U // toplam mono/bipolar yol sayısı
 #define NEXTION_MAX_DENEME 			10U
@@ -71,15 +29,6 @@ static const Alarm_Config_t gAlarmConfigTable[] = {
 #define ALARM_BEEP_TOTAL_TICKS     	375U
 
 extern char gNumBuff[NEXTION_CMD_MAX_LEN + 1U];
-
-// -- Pedal seçimi (ekranda aynı anda yalnızca bir pedal seçilebilir)
-typedef enum {
-	PEDAL_NONE  	= 0U,
-	PEDAL_MONO1 	= 1U,
-	PEDAL_MONO2 	= 2U,
-	PEDAL_BIPOLAR1	= 3U,
-	PEDAL_BIPOLAR2	= 4U
-} Pedal_e;
 
 extern DAC_HandleTypeDef hdac;
 extern TIM_HandleTypeDef htim2;
@@ -287,16 +236,19 @@ typedef enum {
 
 
 // -- Kanal bazlı pedal/hand/ligasure bayrakları ---------------
+extern uint8_t gMono1Pedal;
+extern uint8_t gMono2Pedal;
 extern uint32_t gLigasureWattYaz;
 extern uint8_t gBipolarAutoStop;
 extern uint8_t gLigasureStart;
 extern uint8_t gLigasurePedal;
 extern uint8_t gAutoStop2;
+extern uint8_t gBipolar1PedalCift;
+extern uint8_t gBipolar2PedalCift;
 extern uint8_t gBipolarHand;
 extern uint8_t gAutoStopTekPedal;
 extern uint8_t gAutoStopCiftPedal;
-extern Pedal_e gSeciliPedal; // Ekrandaki pedal seçim durumu
- 
+
 // -- Hata bayrakları ------------------------------------------
 extern uint8_t gMono1Koruma;
 extern uint8_t gMono2Koruma;
@@ -322,10 +274,10 @@ extern volatile uint16_t gBeepTick;
 extern volatile bool gBeepAktif;
 
 // -- Nextion'dan okunan ham değerler --------------------------
-extern uint32_t gEndoCutKademe;		// Ekrandaki Endo CUT kademe seçim durumu
-extern uint32_t gEndoCoagKademe;	// Ekrandaki Endo CUT kademe seçim durumu
-extern uint32_t gEndoCutSure;		// Ekrandaki Endo CUT süre seçim durumu
-extern uint32_t gEndoCoagSure;		// Ekrandaki Endo COAG süre seçim durumu
+extern uint32_t gEndoCutKademe;
+extern uint32_t gEndoCoagKademe;
+extern uint32_t gEndoCutSure;
+extern uint32_t gEndoCoagSure;
 extern uint32_t gSesVeri;
 
 /* =========================================================================
@@ -343,7 +295,7 @@ void genx_serbestBirak(const Core_Channel_t *pSahip);
 Genx_Status_t genx_sayacBittiMi(bool kosul, uint32_t *pBasla);
 bool genx_baskaAktifVarMi(const Core_Channel_t *pSelf);
 void genx_hepsiniDurdur(void);
-void genx_pwrDegeriniOku(void);
+void genx_PwrDegeriniOku(void);
 
 // -- Nextion yardımcıları
 Genx_Status_t genx_sendCmd(const char *pCmd);

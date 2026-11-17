@@ -84,7 +84,7 @@ typedef struct {
  * @brief Yolun çalışma anı durumu
  */
 typedef struct {
-    Core_Channel_t op;
+    Core_Channel_t genel;
     Bipolar_State_e durum;
     uint32_t basma;
     uint32_t birakma;
@@ -157,25 +157,25 @@ typedef struct {
 /* ================================================================
  * GPIO okuma makroları
  * ================================================================*/
-#define BIPOLAR1_CUT_AYAK_BASILI()      ((GPIO_PIN_RESET == HAL_GPIO_ReadPin((CIFT_PEDAL_CUT_GPIO_Port), (CIFT_PEDAL_CUT_Pin))) && (PEDAL_BIPOLAR1 == gSeciliPedal))
-#define BIPOLAR1_CUT_AYAK_SERBEST()     ((GPIO_PIN_SET == HAL_GPIO_ReadPin((CIFT_PEDAL_CUT_GPIO_Port), (CIFT_PEDAL_CUT_Pin))) && (PEDAL_BIPOLAR1 == gSeciliPedal))
+#define BIPOLAR1_CUT_AYAK_BASILI()      ((GPIO_PIN_RESET == HAL_GPIO_ReadPin((GPIOE), (GPIO_PIN_9))) && (gBipolar1PedalCift == 1U))
+#define BIPOLAR1_CUT_AYAK_SERBEST()     ((GPIO_PIN_SET == HAL_GPIO_ReadPin((GPIOE), (GPIO_PIN_9))) && (gBipolar1PedalCift == 1U))
 
-#define BIPOLAR1_COAG_AYAK_BASILI()     (GPIO_PIN_RESET == HAL_GPIO_ReadPin((CIFT_PEDAL_COAG_GPIO_Port), (CIFT_PEDAL_COAG_Pin)) && (PEDAL_BIPOLAR1 == gSeciliPedal))
-#define BIPOLAR1_COAG_AYAK_SERBEST()    (GPIO_PIN_SET == HAL_GPIO_ReadPin((CIFT_PEDAL_COAG_GPIO_Port), (CIFT_PEDAL_COAG_Pin)) && (PEDAL_BIPOLAR1 == gSeciliPedal))
+#define BIPOLAR1_COAG_AYAK_BASILI()     (GPIO_PIN_RESET == HAL_GPIO_ReadPin((GPIOE), (GPIO_PIN_10)) && (gBipolar1PedalCift == 1U))
+#define BIPOLAR1_COAG_AYAK_SERBEST()    (GPIO_PIN_SET == HAL_GPIO_ReadPin((GPIOE), (GPIO_PIN_10)) && (gBipolar1PedalCift == 1U))
 
-#define BIPOLAR2_CUT_SEAL_AYAK_BASILI()     ((GPIO_PIN_RESET == HAL_GPIO_ReadPin((CIFT_PEDAL_CUT_GPIO_Port), (CIFT_PEDAL_CUT_Pin))) && (PEDAL_BIPOLAR2 == gSeciliPedal))
-#define BIPOLAR2_CUT_SEAL_AYAK_SERBEST()	((GPIO_PIN_SET == HAL_GPIO_ReadPin((CIFT_PEDAL_CUT_GPIO_Port), (CIFT_PEDAL_CUT_Pin))) && (PEDAL_BIPOLAR2 == gSeciliPedal))
+#define BIPOLAR2_CUT_LIGASURE_AYAK_BASILI()		((GPIO_PIN_RESET == HAL_GPIO_ReadPin((GPIOE), (GPIO_PIN_9))) && (gBipolar2PedalCift == 1U))
+#define BIPOLAR2_CUT_LIGASURE_AYAK_SERBEST()	((GPIO_PIN_SET == HAL_GPIO_ReadPin((GPIOE), (GPIO_PIN_9))) && (gBipolar2PedalCift == 1U))
 
-#define BIPOLAR2_COAG_SEAL_AYAK_BASILI()	((GPIO_PIN_RESET == HAL_GPIO_ReadPin((CIFT_PEDAL_COAG_GPIO_Port), (CIFT_PEDAL_COAG_Pin))) && (PEDAL_BIPOLAR2 == gSeciliPedal))
-#define BIPOLAR2_COAG_SEAL_AYAK_SERBEST()	((GPIO_PIN_SET == HAL_GPIO_ReadPin((CIFT_PEDAL_COAG_GPIO_Port), (CIFT_PEDAL_COAG_Pin))) && (PEDAL_BIPOLAR2 == gSeciliPedal))
+#define BIPOLAR2_COAG_LIGASURE_AYAK_BASILI()	((GPIO_PIN_RESET == HAL_GPIO_ReadPin((GPIOE), (GPIO_PIN_10))) && (gBipolar2PedalCift == 1U))
+#define BIPOLAR2_COAG_LIGASURE_AYAK_SERBEST()	((GPIO_PIN_SET == HAL_GPIO_ReadPin((GPIOE), (GPIO_PIN_10))) && (gBipolar2PedalCift == 1U))
 
-#define BIPOLAR_TEK_PEDAL_BASILI()      (GPIO_PIN_RESET == HAL_GPIO_ReadPin((BIPOLAR_TEK_PEDAL_GPIO_Port),  (BIPOLAR_TEK_PEDAL_Pin)) && (0U == gBipolarHand))
-#define BIPOLAR_TEK_PEDAL_SERBEST()     (GPIO_PIN_SET == HAL_GPIO_ReadPin((BIPOLAR_TEK_PEDAL_GPIO_Port),  (BIPOLAR_TEK_PEDAL_Pin)) && (0U == gBipolarHand))
+#define BIPOLAR_TEK_PEDAL_BASILI()      (GPIO_PIN_RESET == HAL_GPIO_ReadPin((GPIOC),  (GPIO_PIN_1)) && (0U == gBipolarHand))
+#define BIPOLAR_TEK_PEDAL_SERBEST()     (GPIO_PIN_SET == HAL_GPIO_ReadPin((GPIOC),  (GPIO_PIN_1)) && (0U == gBipolarHand))
 
-#define BIPOLAR_HAND_BASILI()           ((GPIO_PIN_RESET == HAL_GPIO_ReadPin((BIPOLAR_TEK_PEDAL_GPIO_Port),  (BIPOLAR_TEK_PEDAL_Pin))) \
-                                        && (GPIO_PIN_SET == HAL_GPIO_ReadPin((HAND_RELAY_GPIO_Port), (HAND_RELAY_Pin))) && (1U == gBipolarHand))
-#define BIPOLAR_HAND_SERBEST()          ((GPIO_PIN_SET == HAL_GPIO_ReadPin((BIPOLAR_TEK_PEDAL_GPIO_Port),  (BIPOLAR_TEK_PEDAL_Pin))) \
-                                        && (GPIO_PIN_SET == HAL_GPIO_ReadPin((HAND_RELAY_GPIO_Port), (HAND_RELAY_Pin))) && (1U == gBipolarHand))
+#define BIPOLAR_HAND_BASILI()           ((GPIO_PIN_RESET == HAL_GPIO_ReadPin((GPIOC),  (GPIO_PIN_1))) \
+                                        && (GPIO_PIN_SET == HAL_GPIO_ReadPin((GPIOD), (GPIO_PIN_0))) && (1U == gBipolarHand))
+#define BIPOLAR_HAND_SERBEST()          ((GPIO_PIN_SET == HAL_GPIO_ReadPin((GPIOC),  (GPIO_PIN_1))) \
+                                        && (GPIO_PIN_SET == HAL_GPIO_ReadPin((GPIOD), (GPIO_PIN_0))) && (1U == gBipolarHand))
 
 
 extern Bipolar_Handle_t gBipolar1Cut;

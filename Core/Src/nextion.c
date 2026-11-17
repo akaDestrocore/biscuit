@@ -305,9 +305,9 @@ Nextion_State_e nextion_getState(void) {
 }
 
 /**
- * @brief Son tamamlanan komut için Nextion yanıt kodunu döndürür
- * @retval Son yanıt baytı
- */
+  * @brief Son tamamlanan komut için Nextion yanıt kodunu döndürür
+  * @retval Son yanıt baytı
+  */
 uint8_t nextion_getLastResponse(void) {
     return gLastRespCode;
 }
@@ -339,13 +339,13 @@ Nextion_Status_e nextion_readFrame(Nextion_Frame_t *pFrame) {
 }
 
 /**
- * @brief Bloklama durumunda Nextion `get` komutunu gönderir ve değişkenin değerini döndürür.
- * @param pContent Değişkenin değerinin yazılacağı buffer
- * @param pCmd NULL karakter ile sonlandırılmış `get` komutu
- * @param contentSize İçerik buffer boyutu
- * @retval Başarıyla okunduysa `NEXTION_STATUS_OK`, aksi halde
+  * @brief Bloklama durumunda Nextion `get` komutunu gönderir ve değişkenin değerini döndürür.
+  * @param pContent Değişkenin değerinin yazılacağı buffer
+  * @param pCmd NULL karakter ile sonlandırılmış `get` komutu
+  * @param contentSize İçerik buffer boyutu
+  * @retval Başarıyla okunduysa `NEXTION_STATUS_OK`, aksi halde
   *      `NEXTION_STATUS_INVALID_PARAM`, `NEXTION_STATUS_TIMEOUT` veya diğer hata kodları
- */
+  */
 Nextion_Status_e nextion_getVarBlocking(void *pContent, const char *pCmd, uint16_t contentSize)
 {
     Nextion_Status_e status;
@@ -415,10 +415,10 @@ Nextion_Status_e nextion_getVarBlocking(void *pContent, const char *pCmd, uint16
 
 
 /**
- * @brief Nextion durum makinesini yönetir
- * @retval None
+  * @brief Nextion durum makinesini yönetir
+  * @retval None
   * @details `ack_timeout_ms` süresi dolduğunda başarısız olan komut atılır
- */
+  */
 void nextion_process(void) {
     
     nextion_parseRx();
@@ -531,12 +531,12 @@ void nextion_irqHandler(void) {
  * ================================================================*/
 
  /**
- * @brief GPIO alternatif işlev pinlerini ve USART çevre birimini yapılandırır.
- * @param pCfg Doldurulmuş Nextion_Config_t yapısına işaretçi
- * @retval None
+  * @brief GPIO alternatif işlev pinlerini ve USART çevre birimini yapılandırır.
+  * @param pCfg Doldurulmuş Nextion_Config_t yapısına işaretçi
+  * @retval None
   * @details TXEIE burada devre dışı bırakılmıştır. Yalnızca gönderilecek baytlar 
   *         olduğunda etkinleştirilir.
- */
+  */
 static void nextion_hwInit(void) {
     
     RCC->AHB1ENR |= gConfig.gpio_ahb1_bits;
@@ -602,11 +602,11 @@ static void nextion_hwInit(void) {
 }
 
 /**
- * @brief Bir komut stringini bir sonraki boş tail slotuna kopyalar
- * @param pCmd NULL karatkter ile sonlandırılmış komut stringi
- * @retval Başarılı olursa `true`, tail doluysa veya string 
+  * @brief Bir komut stringini bir sonraki boş tail slotuna kopyalar
+  * @param pCmd NULL karatkter ile sonlandırılmış komut stringi
+  * @retval Başarılı olursa `true`, tail doluysa veya string 
   *         NEXTION_CMD_MAX_LEN'i aşarsa `false`
- */
+  */
 static bool cmdQueue_push(const char *pCmd) {
     
     uint32_t i;
@@ -648,9 +648,9 @@ static bool cmdQueue_isFull(void) {
 }
 
 /**
- * @brief Ön kuyruk girdisine read-only bir işaretçi döndürür, ancak girdinin kendisini kaldırmaz
- * @retval NULL karakterle sonlandırılmış komut stringine işaretçi veya kuyruk boşsa NULL
- */
+  * @brief Ön kuyruk girdisine read-only bir işaretçi döndürür, ancak girdinin kendisini kaldırmaz
+  * @retval NULL karakterle sonlandırılmış komut stringine işaretçi veya kuyruk boşsa NULL
+  */
 static const char *cmdQueue_peek(void) {
     
     if (true == cmdQueue_isEmpty()) {
@@ -661,9 +661,9 @@ static const char *cmdQueue_peek(void) {
 }
 
 /**
- * @brief Kuyruğun önünden bir eleman çıkartır
- * @retval None
- */
+  * @brief Kuyruğun önünden bir eleman çıkartır
+  * @retval None
+  */
 static void cmdQueue_pop(void) {
     
     if (!cmdQueue_isEmpty()) {
@@ -672,10 +672,10 @@ static void cmdQueue_pop(void) {
 }
 
 /**
- * @brief Alınan bir baytı RX ring bufferına ekler
- * @param byte Alınan veri baytı
- * @note Buffer dolduğunda baytı atar
- */
+  * @brief Alınan bir baytı RX ring bufferına ekler
+  * @param byte Alınan veri baytı
+  * @note Buffer dolduğunda baytı atar
+  */
 static void rxBuff_push(uint8_t byte) {
     
     if (!rxBuff_isFull()) {
@@ -685,10 +685,10 @@ static void rxBuff_push(uint8_t byte) {
 }
 
 /**
- * @brief RX ring bufferından bir baytlık veriyi çıkarır
- * @retval Çıkarılan bayt
- * @note Çağrı yapmadan önce bufferın boş olmadığını doğrulamalıdır
- */
+  * @brief RX ring bufferından bir baytlık veriyi çıkarır
+  * @retval Çıkarılan bayt
+  * @note Çağrı yapmadan önce bufferın boş olmadığını doğrulamalıdır
+  */
 static uint8_t rxBuff_pop(void) {
     
     uint8_t byte = gRxBuff.data[gRxBuff.tail];
@@ -697,9 +697,9 @@ static uint8_t rxBuff_pop(void) {
 }
 
 /**
- * @brief RX ring bufferın boş olup olmadığını döndürür
- * @retval Boş ise `true`, dolu ise `false`
- */
+  * @brief RX ring bufferın boş olup olmadığını döndürür
+  * @retval Boş ise `true`, dolu ise `false`
+  */
 static bool rxBuff_isEmpty(void) {
     
     return (gRxBuff.head == gRxBuff.tail);
@@ -714,10 +714,10 @@ static bool rxBuff_isFull(void) {
 }
 
 /**
- * @brief RX ring bufferındaki tüm baytları atar ve RX frame sayacını sıfırlar
- * @retval None
+  * @brief RX ring bufferındaki tüm baytları atar ve RX frame sayacını sıfırlar
+  * @retval None
   * @details Önceki bir işlemden kalan eski RX verilerini atmak için yeni bir TX'i devreye almadan önce çağırılır
- */
+  */
 static bool txBuff_push(uint8_t byte) {
     
     if (txBuff_isFull()) {
@@ -730,9 +730,9 @@ static bool txBuff_push(uint8_t byte) {
 }
 
 /**
- * @brief TX ring bufferın boş olup olmadığını döndürür
- * @retval Boş ise `true`, dolu ise `false`
- */
+  * @brief TX ring bufferın boş olup olmadığını döndürür
+  * @retval Boş ise `true`, dolu ise `false`
+  */
 static bool txBuff_isEmpty(void) {
     return (gTxBuff.head == gTxBuff.tail);
 }
@@ -771,9 +771,9 @@ static uint32_t txBuff_freeSpace(void) {
 }
 
 /**
- * @brief Alınan verilerin Nextion dönüş formatında olup olmadığını döndürür
- * @retval Tanımlı dönüş kodları arasında yer alıyorsa true aksi halde false
- */
+  * @brief Alınan verilerin Nextion dönüş formatında olup olmadığını döndürür
+  * @retval Tanımlı dönüş kodları arasında yer alıyorsa true aksi halde false
+  */
 static bool nextion_isAckCode(uint8_t code) {
     
     switch (code) {
@@ -806,10 +806,10 @@ static bool nextion_isAckCode(uint8_t code) {
 }
 
 /**
- * @brief Alınan paketin kodu tanımlı bir kod ise ve paketin boyutu API'dekine
+  * @brief Alınan paketin kodu tanımlı bir kod ise ve paketin boyutu API'dekine
   *      denk geliyorsa paketin tipini döndürür.
- * @retval Nextion_FrameType_e paket tipi.
- */
+  * @retval Nextion_FrameType_e paket tipi.
+  */
 static Nextion_FrameType_e nextion_determineFrame(uint8_t code, uint32_t frameLen) {
     
     if (true == nextion_isAckCode(code)) {

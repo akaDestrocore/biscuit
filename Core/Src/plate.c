@@ -10,43 +10,29 @@
  * @date    2026
  */
 
+#include "main.h"
 #include "genx.h"
 
-
-/* ============================================================
- * Özel: modül sabitleri
- * ============================================================*/
-
- typedef struct {
-    uint32_t son_tick;
-    uint8_t dual_to_single;
-    uint32_t son_plate;
-    uint8_t son_asiri_direnc;
-    UI_Page_e son_sayfa;
-} Plate_State_t;
-
-static Plate_State_t gPlateState = {
-    .son_tick = 0U,
-    .dual_to_single = 0U,
-    .son_plate = 0U,
-    .son_asiri_direnc = UINT8_MAX,
-    .son_sayfa = UI_PAGE_BOOT
-};
-
 /**
- * @brief Plate direncini her 900 milisaniyede bir ölçer, limit uygular, ekranı günceller
- * @retval None
- */
+  * @brief Plate direncini her 10000 döngüde bir ölçer, eşik/histerezis uygular, ekranı günceller
+  * @retval None
+  */
 void plate_yonet(void) {
 
+    static uint32_t sonTick = 0U;
+    static uint8_t dualToSingle = 0U;
+    static uint32_t sonPlate = 0U;
+    static uint8_t sonAsiriDirenc = 0xFFU;
+    static UI_Page_e sonSayfa = UI_PAGE_BOOT;
+
     // Ana sayfaya her dönüşte resim yeniden gönderilsin
-    if ((UI_PAGE_MAIN == gAcikSayfa) && (UI_PAGE_MAIN != gPlateState.son_sayfa)) {
-        gPlateState.son_asiri_direnc = 0xFFU;
+    if ((UI_PAGE_MAIN == gAcikSayfa) && (UI_PAGE_MAIN != sonSayfa)) {
+        sonAsiriDirenc = 0xFFU;
     }
     
-    gPlateState.son_sayfa = gAcikSayfa;
+    sonSayfa = gAcikSayfa;
 
-    if ((HAL_GetTick() - gPlateState.son_tick) >= 900U) {
+    if ((HAL_GetTick() - sonTick) >= 900U) {
         
         float direnc = (float)gAdc1DmaBuff[ADC_CH_PLATE_RES];
         float ohmF;
@@ -54,7 +40,7 @@ void plate_yonet(void) {
         uint8_t ohmYaz;
         uint8_t ohmPb;
 
-        gPlateState.son_tick = HAL_GetTick();
+        sonTick = HAL_GetTick();
         
         if (direnc > 4090.0f) { 
             
@@ -96,25 +82,25 @@ void plate_yonet(void) {
         if ((ohmYaz <= 99U) && (ohmYaz >= 10U) && (1U == gPlate100Overresistance) && (PLATE_DUAL == gPlate)) {
             
             gPlate100Overresistance = 0U;
-            gPlateState.dual_to_single = 0U;
+            dualToSingle = 0U;
         }
         
         if ((ohmYaz <= 10U) && (PLATE_DUAL == gPlate) && (0U == gPlate100Overresistance)) {
             
             gPlate100Overresistance = 1U;
-            gPlateState.dual_to_single = 1U;
+            dualToSingle = 1U;
         }
         
         if ((ohmYaz >= 51U) && (PLATE_SINGLE == gPlate) && (0U == gPlate100Overresistance)) {
             
             gPlate100Overresistance = 1U;
-            gPlateState.dual_to_single = 0U;
+            dualToSingle = 0U;
         }
         
         if ((ohmYaz <= 50U) && (1U == gPlate100Overresistance) && (PLATE_SINGLE == gPlate)) {
             
             gPlate100Overresistance = 0U;
-            gPlateState.dual_to_single = 0U;
+            dualToSingle = 0U;
         }
 
         // Ana sayfada plate resmi ve LED
@@ -132,11 +118,11 @@ void plate_yonet(void) {
                 pKomut = (1U == gPlate100Overresistance) ? "S1_anasayfa.p1.pic=131" : "S1_anasayfa.p1.pic=132";
             }
 
-            if ((UI_PAGE_MAIN == gAcikSayfa) && ((gPlate != gPlateState.son_plate) || (gPlate100Overresistance != gPlateState.son_asiri_direnc))) {
+            if ((UI_PAGE_MAIN == gAcikSayfa) && ((gPlate != sonPlate) || (gPlate100Overresistance != sonAsiriDirenc))) {
                 
                 (void)genx_sendCmd(pKomut);
-                gPlateState.son_plate = gPlate;
-                gPlateState.son_asiri_direnc = gPlate100Overresistance;
+                sonPlate = gPlate;
+                sonAsiriDirenc = gPlate100Overresistance;
             }
 
             HAL_GPIO_WritePin(PLATE_LED_YESIL_GPIO_Port, PLATE_LED_YESIL_Pin, (1U == gPlate100Overresistance) ? GPIO_PIN_RESET : GPIO_PIN_SET);
@@ -145,13 +131,13 @@ void plate_yonet(void) {
         }
 
         // Plate hata sayfası
-        if ((ALARM_PLATE_ENABLE == gAlarmPlate) && (0U == gPlateError)) {
+        if ((1U == gAlarmPlate) && (0U == gPlateError)) {
             
             gPlateError = 1U;
             (void)genx_setPage(UI_PAGE_ERROR);
             
             if (PLATE_DUAL == gPlate) {
-                (void)genx_sendCmd((0U == gPlateState.dual_to_single) ? "t0.txt=\"ERROR-01\"" : "t0.txt=\"ERROR-03\"");
+                (void)genx_sendCmd((0U == dualToSingle) ? "t0.txt=\"ERROR-01\"" : "t0.txt=\"ERROR-03\"");
             }
             
             if (PLATE_SINGLE == gPlate) {
@@ -176,7 +162,9 @@ void plate_yonet(void) {
                     pResim = (1U == gPlate100Overresistance) ? "S18_plate_sec.p2.pic=104" : "S18_plate_sec.p2.pic=107";
                 }
 
-                (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), pPbKomut, (int16_t)ohmPb);
+                if (ohmPb <= 100U) {
+                    (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), pPbKomut, (int16_t)ohmPb);
+                }
 
                 genx_delay(1U);
                 

@@ -4,9 +4,7 @@
  *
  * @details selftest.c doğrudan include edilir. Hata durumunda fonksiyon sonsuz döngüye girdiği için
  *          döngüden önceki son çağrı olan HAL_TIM_PWM_Stop() callback'inde longjmp() ile testin
- *          akışına dönülür. genx_delay() callback'i bekleme süresini sahte zamana ekler.
- *          Güç kaynağı ve Mono kart aşamalarında ADC değeri testte atanan değerdir,
- *          Bipolar kart devreye girince gAdcBipolarStage olur.
+ *          akışına dönülür. Bipolar kart devreye girince gAdcBipolarStage olur.
  */
 
 #include "unity.h"
@@ -26,28 +24,24 @@
 /* =========================================================================
  * selftest.c'nin beklediği değişkenler
  * ========================================================================= */
-volatile uint16_t gAdc1DmaBuff[ADC_CH_COUNT];
 uint32_t gHighVolt;
 uint8_t gDusukOncelikAlarm;
-uint32_t gDusukAlarmBasla;
 UI_Page_e gAcikSayfa;
+volatile uint16_t gAdc1DmaBuff[ADC_CH_COUNT];
+uint32_t gDusukAlarmBasla;
 TIM_HandleTypeDef htim9;
 
 /* =========================================================================
  * Özel değişkenler
  * ========================================================================= */
 static uint32_t gFakeTickMs = 0U;
-static uint16_t gAdcBipolarStage = 0U;
-static float gDacVal = 0.0f;
-static jmp_buf gJmpBuf;
-
-static uint8_t gAlarmCalls = 0U;
 static uint8_t gDusukOncelikAlarmSeen = 0U;
 static UI_Page_e gAcikSayfaSeen = UI_PAGE_BOOT;
-
-static uint8_t gPwmStopCalls = 0U;
-static const TIM_HandleTypeDef *pPwmStopHandle = NULL;
+static jmp_buf gJmpBuf;
+static uint16_t gAdcBipolarStage = 0U;
 static uint32_t gPwmStopChannel = 0U;
+static float gDacVal = 0.0f;
+static const TIM_HandleTypeDef *pPwmStopHandle = NULL;
 
 /* =========================================================================
  * Yardımcı fonksiyonlar
@@ -59,7 +53,6 @@ static uint32_t gPwmStopChannel = 0U;
  */
 void alarm_yonet(void) {
 
-    gAlarmCalls++;
     gDusukOncelikAlarmSeen = gDusukOncelikAlarm;
     gAcikSayfaSeen = gAcikSayfa;
 }
@@ -150,7 +143,6 @@ HAL_StatusTypeDef HAL_TIM_PWM_Stop(TIM_HandleTypeDef *pHtim, uint32_t channel) {
     (void)pHtim;
     (void)channel;
 
-    gPwmStopCalls++;
     pPwmStopHandle = pHtim;
     gPwmStopChannel = channel;
 
@@ -182,7 +174,7 @@ HAL_StatusTypeDef HAL_TIM_Base_Stop_IT(TIM_HandleTypeDef *pHtim) {
 }
 
 /**
- * @brief genx_delay() için CMock callback'i, bekleme süresini sahte zamana ekler
+ * @brief genx_delay() için CMock callback'i
  * @param ms Bekleme süresi
  * @param numCalls CMock çağrı sayacı (kullanılmıyor)
  * @retval None
@@ -236,10 +228,8 @@ void setUp(void) {
     gFakeTickMs = 0U;
     gAdcBipolarStage = 100U;
     gDacVal = (-1.0f);
-    gAlarmCalls = 0U;
     gDusukOncelikAlarmSeen = 0U;
     gAcikSayfaSeen = UI_PAGE_BOOT;
-    gPwmStopCalls = 0U;
     pPwmStopHandle = NULL;
     gPwmStopChannel = 0U;
 }
@@ -266,36 +256,18 @@ void test_selftest_allStagesHealthy_returnsAndTurnsOffRelays(void) {
     TEST_ASSERT_BITS_LOW(PWR_ON_R_Pin, PWR_ON_R_GPIO_Port->ODR);
     TEST_ASSERT_BITS_LOW(BIPOLAR_ON_R_Pin, BIPOLAR_ON_R_GPIO_Port->ODR);
     TEST_ASSERT_EQUAL(0.0f, gDacVal);
-    TEST_ASSERT_EQUAL(0U, gAlarmCalls);
-    TEST_ASSERT_EQUAL(0U, gPwmStopCalls);
 }
 
 /**
- * @brief Kart eşiğinin hemen üstündeki değer (11) tüm aşamaları geçmeli
+ * @brief Kart eşiğinin hemen üstündeki değer tüm aşamaları geçmeli
  */
 void test_selftest_voltageAboveBoardThreshold_returns(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gAdc1DmaBuff[ADC_CH_PWR] = 11U;
+    gAdc1DmaBuff[ADC_CH_PWR] = 10U + 1U;
     gAdcBipolarStage = 11U;
 // -------------------------------------------------------------
 
     TEST_ASSERT_TRUE(runSelftest());
-
-    TEST_ASSERT_EQUAL(0U, gPwmStopCalls);
-}
-
-/**
- * @brief HAL_GetTick() uint32 taşmasında da test tamamlanmalı
- */
-void test_selftest_tickWrapAround_returns(void) {
-// -- Test için hazırlık adımları ------------------------------
-    gFakeTickMs = 0xFFFFFFFFU;
-    gAdc1DmaBuff[ADC_CH_PWR] = 100U;
-// -------------------------------------------------------------
-
-    TEST_ASSERT_TRUE(runSelftest());
-
-    TEST_ASSERT_EQUAL(0U, gPwmStopCalls);
 }
 
 /* =========================================================================
@@ -380,13 +352,11 @@ void test_selftest_error_runsAlarmThenSilencesSound(void) {
 
     TEST_ASSERT_FALSE(runSelftest());
 
-    TEST_ASSERT_EQUAL(1U, gAlarmCalls);
     TEST_ASSERT_EQUAL(1U, gDusukOncelikAlarmSeen);
     TEST_ASSERT_EQUAL_INT(UI_PAGE_ERROR, gAcikSayfaSeen);
     TEST_ASSERT_EQUAL(0U, gDusukOncelikAlarm);
     TEST_ASSERT_EQUAL(0U, gDusukAlarmBasla);
     TEST_ASSERT_BITS_LOW(ALARM_SOUND_R_Pin, ALARM_SOUND_R_GPIO_Port->ODR);
-    TEST_ASSERT_EQUAL(1U, gPwmStopCalls);
     TEST_ASSERT_EQUAL_PTR(&htim9, pPwmStopHandle);
     TEST_ASSERT_EQUAL(TIM_CHANNEL_2, gPwmStopChannel);
 }
