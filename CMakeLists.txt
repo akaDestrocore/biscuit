@@ -90,3 +90,6 @@ add_custom_target(flash
     DEPENDS ${CMAKE_PROJECT_NAME}
     COMMENT "Flashing ${CMAKE_PROJECT_NAME}.elf"
 )
+
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/boot_layout.cmake)
+

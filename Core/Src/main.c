@@ -84,7 +84,7 @@ static void MX_TIM5_Init(void);
   */
 static void NEXTION_Init(void) {
 
-	nextion.pUsart = USART3;
+	  nextion.pUsart = USART3;
     nextion.pGpio_port = GPIOB;
     nextion.rx_pin_num = 11U;
     nextion.tx_pin_num = 10U;
@@ -206,35 +206,35 @@ int main(void)
   MX_TIM14_Init();
   MX_TIM5_Init();
   /* USER CODE BEGIN 2 */
-    HAL_TIM_PWM_Stop(&htim13, TIM_CHANNEL_1);
-	__HAL_TIM_SET_COMPARE(&htim13, TIM_CHANNEL_1,5U);    // 400Khz
-	//
-	HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
-	__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1,127U);   // 33Khz
-	//
-	HAL_TIM_PWM_Stop(&htim4, TIM_CHANNEL_1);
-	__HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_1,4U);     // 500
-	//
-	HAL_TIM_PWM_Stop(&htim9, TIM_CHANNEL_2);
-	__HAL_TIM_SET_COMPARE(&htim9, TIM_CHANNEL_2,300U);  // 600Hz
-	//
-	HAL_TIM_PWM_Stop(&htim14, TIM_CHANNEL_1);
-	__HAL_TIM_SET_COMPARE(&htim14, TIM_CHANNEL_1,50U);  // 40Khz RF
-	//
+      HAL_TIM_PWM_Stop(&htim13, TIM_CHANNEL_1);
+    __HAL_TIM_SET_COMPARE(&htim13, TIM_CHANNEL_1,5U);    // 400Khz
+    //
+    HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
+    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1,127U);   // 33Khz
+    //
+    HAL_TIM_PWM_Stop(&htim4, TIM_CHANNEL_1);
+    __HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_1,4U);     // 500
+    //
+    HAL_TIM_PWM_Stop(&htim9, TIM_CHANNEL_2);
+    __HAL_TIM_SET_COMPARE(&htim9, TIM_CHANNEL_2,300U);  // 600Hz
+    //
+    HAL_TIM_PWM_Stop(&htim14, TIM_CHANNEL_1);
+    __HAL_TIM_SET_COMPARE(&htim14, TIM_CHANNEL_1,50U);  // 40Khz RF
+    //
 
     // TIM5 kesme (endocut)
     HAL_TIM_Base_Stop_IT(&htim5);
 
     // LEDler
     HAL_GPIO_WritePin(BIPOLAR_LED_BEYAZ_GPIO_Port, BIPOLAR_LED_BEYAZ_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin, GPIO_PIN_SET);
     
     // Açılış ses kapama
     HAL_GPIO_WritePin(VOLUME_1_GPIO_Port, VOLUME_1_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(VOLUME_2_GPIO_Port, VOLUME_2_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(VOLUME_3_GPIO_Port, VOLUME_3_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(VOLUME_4_GPIO_Port, VOLUME_4_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(VOLUME_2_GPIO_Port, VOLUME_2_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(VOLUME_3_GPIO_Port, VOLUME_3_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(VOLUME_4_GPIO_Port, VOLUME_4_Pin, GPIO_PIN_SET);
 
   /* USER CODE END 2 */
 
@@ -248,7 +248,7 @@ int main(void)
 
     (void)HAL_ADC_Start_DMA(&hadc1, (uint32_t *)gAdc1DmaBuff, ADC_CH_COUNT);
 
-	selftest();
+	  selftest();
 
     monopolar_init();
     bipolar_init();
