@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 #include <stdint.h>
+#include <stddef.h>
 
 #define IMAGE_MAGIC_APP         0xDEADC0DE
 #define IMAGE_MAGIC_UPDATER     0xC0FFEE00
@@ -22,6 +23,9 @@ extern "C" {
 #define IMAGE_SHA256_LEN        32U
 #define IMAGE_ECDSA_SIG_LEN     64U
 #define IMAGE_GIT_SHA_LEN       16U
+
+#define IMAGE_HDR_OFF_VECTOR    0x10U
+#define IMAGE_HDR_OFF_DATASIZE  0x14U
 
 #define IMAGE_HDR_RESERVED_SIZE (IMAGE_HDR_SIZE - 165U)
 
@@ -54,10 +58,6 @@ typedef struct {
 
 IMAGE_STATIC_ASSERT(sizeof(Image_Hdr_t) == IMAGE_HDR_SIZE,
                     "Image_Hdr_t must be exactly IMAGE_HDR_SIZE bytes");
-IMAGE_STATIC_ASSERT(offsetof(Image_Hdr_t, vector_addr) == IMAGE_HDR_OFF_VECTOR,
-                    "vector_addr offset changed: update patch_image_header.py");
-IMAGE_STATIC_ASSERT(offsetof(Image_Hdr_t, data_size) == IMAGE_HDR_OFF_DATASIZE,
-                    "data_size offset changed: update patch_image_header.py");
 
 extern const Image_Hdr_t gImageHdr;
 

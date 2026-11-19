@@ -53,6 +53,12 @@ string(SUBSTRING "${BOOT_GIT_HASH}" 0 8 BOOT_GIT_HASH)
 message(STATUS "Boot layout: git hash ${BOOT_GIT_HASH}")
 
 # ----------------------------------------------------------------------------
+# Bootloader
+# ----------------------------------------------------------------------------
+set(BOOT_BL_BIN ${CMAKE_BINARY_DIR}/bootloader.bin)
+add_subdirectory(${CMAKE_SOURCE_DIR}/bootloader ${CMAKE_BINARY_DIR}/boot_build)
+
+# ----------------------------------------------------------------------------
 # App
 # ----------------------------------------------------------------------------
 set(BOOT_APP_MAP     ${CMAKE_BINARY_DIR}/${APP_TARGET}.map)
@@ -94,6 +100,14 @@ add_custom_command(TARGET ${APP_TARGET} POST_BUILD
 # Firmware
 # ----------------------------------------------------------------------------
 if(STM32_PROGRAMMER_CLI)
+    add_custom_target(flash_boot
+        COMMAND "${STM32_PROGRAMMER_CLI}" -c ${BOOT_PROG_CONNECT}
+                -w ${BOOT_BL_BIN} ${BOOT_BL_BASE} -v -rst
+        COMMENT "Flashing bootloader.bin at ${BOOT_BL_BASE}"
+        VERBATIM
+    )
+    add_dependencies(flash_boot bootloader)
+
     add_custom_target(flash_app
         COMMAND "${STM32_PROGRAMMER_CLI}" -c ${BOOT_PROG_CONNECT}
                 -w ${BOOT_APP_BIN} ${BOOT_APP_BASE} -v -rst
@@ -104,3 +118,4 @@ if(STM32_PROGRAMMER_CLI)
 else()
     message(WARNING "STM32_Programmer_CLI not found: flash_app target is not created")
 endif()
+    
