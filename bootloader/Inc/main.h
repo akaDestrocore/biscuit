@@ -8,6 +8,7 @@ extern "C" {
 #include "stm32f407xx.h"
 #include "image.h"
 #include <stdbool.h>
+#include "nextion.h"
 
 #ifdef __cplusplus
 }

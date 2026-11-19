@@ -99,6 +99,27 @@ add_custom_command(TARGET ${APP_TARGET} POST_BUILD
 # ----------------------------------------------------------------------------
 # Firmware
 # ----------------------------------------------------------------------------
+set(BOOT_FIRMWARE_BIN ${CMAKE_BINARY_DIR}/firmware.bin)
+set(BOOT_MERGE_SCRIPT ${CMAKE_SOURCE_DIR}/scripts/merge_bootloader.py)
+
+add_custom_command(
+    OUTPUT ${BOOT_FIRMWARE_BIN}
+    COMMAND ${BOOT_PYTHON} ${BOOT_MERGE_SCRIPT}
+            ${BOOT_BL_BIN} ${BOOT_APP_BIN} ${BOOT_FIRMWARE_BIN}
+            --flash-base ${BOOT_FLASH_BASE}
+            --app-addr   ${BOOT_APP_BASE}
+            --bl-size    ${BOOT_BL_SIZE}
+            --flash-end  ${BOOT_FLASH_END}
+    DEPENDS ${BOOT_BL_BIN} ${BOOT_APP_BIN} ${BOOT_MERGE_SCRIPT}
+    COMMENT "Merging bootloader  app > firmware.bin"
+    VERBATIM
+)
+add_custom_target(firmware ALL DEPENDS ${BOOT_FIRMWARE_BIN})
+add_dependencies(firmware bootloader ${APP_TARGET})
+
+# ----------------------------------------------------------------------------
+# Flash target
+# ----------------------------------------------------------------------------
 if(STM32_PROGRAMMER_CLI)
     add_custom_target(flash_boot
         COMMAND "${STM32_PROGRAMMER_CLI}" -c ${BOOT_PROG_CONNECT}
@@ -115,7 +136,16 @@ if(STM32_PROGRAMMER_CLI)
         VERBATIM
     )
     add_dependencies(flash_app ${APP_TARGET})
+
+    add_custom_target(flash_firmware
+        COMMAND "${STM32_PROGRAMMER_CLI}" -c ${BOOT_PROG_CONNECT}
+                -w ${BOOT_FIRMWARE_BIN} ${BOOT_FLASH_BASE} -v -rst
+        COMMENT "Flashing firmware.bin (bootloader  app) at ${BOOT_FLASH_BASE}"
+        VERBATIM
+    )
+    add_dependencies(flash_firmware firmware)
+
 else()
-    message(WARNING "STM32_Programmer_CLI not found: flash_app target is not created")
+    message(WARNING "STM32_Programmer_CLI not found: flash_boot/flash_app/flash_firmware targets are not created")
 endif()
     

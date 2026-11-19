@@ -43,6 +43,7 @@ typedef enum {
  * Özel fonksiyon prototipleri
  * ============================================================*/
 static void rcc_init(void);
+static void NEXTION_Init(void);
 bool bl_isImageValid(uint32_t imageAddr, uint32_t imageMagic);
 static bl_bootTarget_e bl_getBootTarget(void);
 static void deinit_system(void);
@@ -50,12 +51,14 @@ static __attribute__((noreturn)) void boot_to_image(uint32_t vectorAddr);
 void HardFault_Handler(void);
 
 /**
-  * @brief  Önyükleyicinin ana giriş noktası
-  * @retval int Normal çalışmada asla geri dönmez
-  */
+ * @brief  Önyükleyicinin ana giriş noktası
+ * @retval int Normal çalışmada asla geri dönmez
+ */
 int main(void) {
     
     rcc_init();
+
+    NEXTION_Init();
 
     const bl_bootTarget_e target = bl_getBootTarget();
 
@@ -84,9 +87,9 @@ int main(void) {
 }
 
 /**
-  * @brief  RCC saat sistemini HSI olarak başlat
-  * @retval None
-  */
+ * @brief  RCC saat sistemini HSI olarak başlat
+ * @retval None
+ */
 static void rcc_init(void) {
     
     RCC->CR |= RCC_CR_HSION;
@@ -106,6 +109,30 @@ static void rcc_init(void) {
 
     (void)RCC->AHB1ENR;
     (void)RCC->APB2ENR;
+}
+
+/**
+ * @brief NEXTION İlklendirme Fonksiyonu
+ * @param None
+ * @retval None
+ */
+static void NEXTION_Init(void) {
+
+    static Nextion_Config_t nextion;
+	nextion.pUsart = USART3;
+    nextion.pGpio_port = GPIOB;
+    nextion.rx_pin_num = 11U;
+    nextion.tx_pin_num = 10U;
+    nextion.gpio_af = GPIO_AF7_USART3;
+    nextion.gpio_ahb1_bits = RCC_AHB1ENR_GPIOBEN;
+    nextion.apbx_bit = RCC_APB1ENR_USART3EN;
+    nextion.is_apb2 = 0U;
+    nextion.apb_freq_hz = HAL_RCC_GetPCLK1Freq();
+    nextion.baud_rate = 115200U;
+    nextion.irqn = USART3_IRQn;
+    nextion.nvic_priority = 8U;
+    nextion.ack_timeout_ms = NEXTION_TIMEOUT_MS;
+    (void)nextion_init(&nextion);
 }
 
 /**
