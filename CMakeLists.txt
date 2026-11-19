@@ -66,7 +66,8 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
     STM32F407xx
-    GENX_400HF
+    REF_203
+    POWER_400W
 )
 
 # Remove wrong libob.a library dependency when using cpp files

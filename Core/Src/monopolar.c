@@ -35,9 +35,9 @@ static const Monopolar_Config_t gMono1CutCfg = {
     .mux_ch = MUX_MONO_CUT,
     .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin   },
     .led_aktif = { MONO1_LED_SARI_GPIO_Port, MONO1_LED_SARI_Pin     },
-    .kalem_pin = { MONO1_KALEM_CUT_GPIO_Port, MONO1_KALEM_CUT_Pin   },
-    .pedal_pin = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
-    .pSeciliPedal = &gMono1Pedal,
+    .kalem = { MONO1_KALEM_CUT_GPIO_Port, MONO1_KALEM_CUT_Pin   },
+    .pedal = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
+    .pedal_id = PEDAL_MONO1,
     .pHataBayrak = &gMono1Koruma,
     .etkin_maske = MONO1_CUT_MASK,
     .varsayilan_mod = MONOPOLAR_CUTMODE_CUT,
@@ -58,9 +58,9 @@ static const Monopolar_Config_t gMono1CoagCfg = {
     .mux_ch = MUX_MONO_COAG,
     .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin   },
     .led_aktif = { MONO1_LED_MAVI_GPIO_Port, MONO1_LED_MAVI_Pin     },
-    .kalem_pin = { MONO1_KALEM_COAG_GPIO_Port, MONO1_KALEM_COAG_Pin },
-    .pedal_pin = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
-    .pSeciliPedal = &gMono1Pedal,
+    .kalem = { MONO1_KALEM_COAG_GPIO_Port, MONO1_KALEM_COAG_Pin },
+    .pedal = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
+    .pedal_id = PEDAL_MONO1,
     .pHataBayrak = &gMono1Koruma,
     .etkin_maske = MONO1_COAG_MASK,
     .varsayilan_mod = MONOPOLAR_COAGMODE_CONTACT,
@@ -81,9 +81,9 @@ static const Monopolar_Config_t gMono2CutCfg = {
     .mux_ch = MUX_MONO_CUT,
     .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin   },
     .led_aktif = { MONO2_LED_SARI_GPIO_Port, MONO2_LED_SARI_Pin     },
-    .kalem_pin = { MONO2_KALEM_CUT_GPIO_Port, MONO2_KALEM_CUT_Pin   },
-    .pedal_pin = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
-    .pSeciliPedal = &gMono2Pedal,
+    .kalem = { MONO2_KALEM_CUT_GPIO_Port, MONO2_KALEM_CUT_Pin   },
+    .pedal = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
+    .pedal_id = PEDAL_MONO2,
     .pHataBayrak = &gMono2Koruma,
     .etkin_maske = MONO2_CUT_MASK,
     .varsayilan_mod = MONOPOLAR_CUTMODE_CUT,
@@ -104,9 +104,9 @@ static const Monopolar_Config_t gMono2CoagCfg = {
     .mux_ch = MUX_MONO_COAG,
     .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin   },
     .led_aktif = { MONO2_LED_MAVI_GPIO_Port, MONO2_LED_MAVI_Pin     },
-    .kalem_pin = { MONO2_KALEM_COAG_GPIO_Port, MONO2_KALEM_COAG_Pin },
-    .pedal_pin = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
-    .pSeciliPedal = &gMono2Pedal,
+    .kalem = { MONO2_KALEM_COAG_GPIO_Port, MONO2_KALEM_COAG_Pin },
+    .pedal = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
+    .pedal_id = PEDAL_MONO2,
     .pHataBayrak = &gMono2Koruma,
     .etkin_maske = MONO2_COAG_MASK,
     .varsayilan_mod = MONOPOLAR_COAGMODE_CONTACT,
@@ -233,33 +233,33 @@ static void monopolar_stopCoag(Monopolar_Handle_t *pH);
  * ============================================================*/
 
 /**
-  * @brief Monopolar kanalları kanal kaydına ekler
-  * @retval None
-  */
+ * @brief Monopolar kanalları kanal kaydına ekler
+ * @retval None
+ */
 void monopolar_init(void) {
 
 #if (0 != MONO1_CUT_MASK)
-    genx_kanalUygula(&gMono1Cut.runtime.genel);
+    genx_kanalUygula(&gMono1Cut.runtime.op);
 #endif
 
 #if (0 != MONO1_COAG_MASK)
-    genx_kanalUygula(&gMono1Coag.runtime.genel);
+    genx_kanalUygula(&gMono1Coag.runtime.op);
 #endif
 
 #if (0 != MONO2_CUT_MASK)
-    genx_kanalUygula(&gMono2Cut.runtime.genel);
+    genx_kanalUygula(&gMono2Cut.runtime.op);
 #endif
 
 #if (0 != MONO2_COAG_MASK)
-    genx_kanalUygula(&gMono2Coag.runtime.genel);
+    genx_kanalUygula(&gMono2Coag.runtime.op);
 #endif
 
 }
 
 /**
-  * @brief Dört monopolar kanalın tek giriş noktası
-  * @retval None
-  */
+ * @brief Dört monopolar kanalın tek giriş noktası
+ * @retval None
+ */
 void monopolar_yonet(void) {
 
 #if (0 != MONO1_CUT_MASK)
@@ -281,61 +281,57 @@ void monopolar_yonet(void) {
 }
 
 /**
-  * @brief Modun bu kanalda açık olup olmadığını döndürür
-  * @param pH Kanal handle'ı
-  * @param modeId Nextion'da saklanan mod değeri
-  * @retval true mod açık, false kapalı yada tanımsız
-  */
+ * @brief Modun bu kanalda açık olup olmadığını döndürür
+ * @param pH Kanal handle'ı
+ * @param modeId Nextion'da saklanan mod değeri
+ * @retval true mod açık, false kapalı yada tanımsız
+ */
 bool monopolar_modEtkinMi(const Monopolar_Handle_t *pH, uint32_t modeId) {
 
     return (0U != (pH->pCfg->etkin_maske & (1U << modeId)));
 }
 
 /**
-  * @brief Kalem/pedal sinyalini kanalın Start bayrağına dönüştürür
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Kalem/pedal sinyalini kanalın Start bayrağına dönüştürür
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 void monopolar_girisTara(Monopolar_Handle_t *pH) {
 
     const Monopolar_Config_t *pCfg = pH->pCfg;
     Monopolar_Runtime_t *pRt = &pH->runtime;
-    bool kalem = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->kalem_pin.pPort, pCfg->kalem_pin.pin));
-    bool pedal = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->pedal_pin.pPort, pCfg->pedal_pin.pin)) && (1U == *pCfg->pSeciliPedal);
+    bool kalem = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->kalem.pPort, pCfg->kalem.pin));
+    bool pedal = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(pCfg->pedal.pPort, pCfg->pedal.pin)) && (pCfg->pedal_id == gSeciliPedal);
     bool basildi = kalem || pedal;
-    bool kilitli = (1U == pRt->hata) && ((1U == pRt->genel.start) || (1U == gAlarmPlate));
+    bool kilitli = (1U == pRt->hata) && ((1U == pRt->op.start) || (ALARM_PLATE_ENABLE == gAlarmPlate));
 
     if (GENX_SUCCESS == genx_sayacBittiMi((true != basildi) && (true == kilitli), &pRt->birakma)) {
         
         pRt->basma = 0U;
         pRt->hata = 0U;
-        pRt->genel.start = 0U;
-
-        if (1U == gAlarmPlate) {
-            gAlarmPlate = 2U;
-        }
+        pRt->op.start = 0U;
     }
 
-    if (GENX_SUCCESS == genx_sayacBittiMi((true == basildi) && (false == genx_baskaAktifVarMi(&pRt->genel)), &pRt->basma)) {
+    if (GENX_SUCCESS == genx_sayacBittiMi((true == basildi) && (false == genx_baskaAktifVarMi(&pRt->op)), &pRt->basma)) {
         
         pRt->birakma = 0U;
         pRt->hata = 1U;
         if (0U == gPlate100Overresistance) {
             
-            pRt->genel.start = 1U;
+            pRt->op.start = 1U;
         } else {
             
-            pRt->genel.start = 0U;
-            gAlarmPlate = 1U;
+            pRt->op.start = 0U;
+            gAlarmPlate = ALARM_PLATE_ENABLE;
         }
     }
 }
 
 /**
-  * @brief Kullanıcı watt ve mod değerinden kanalın işlenmiş watt değerini hesaplar
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Kullanıcı watt ve mod değerinden kanalın işlenmiş watt değerini hesaplar
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 void monopolar_polHesap(Monopolar_Handle_t *pH) {
 
     Monopolar_Runtime_t *pRt = &pH->runtime;
@@ -345,7 +341,7 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
 
     if (MONOPOLAR_ISLEV_CUT == pH->pCfg->function) {
         
-        limit = 385.0f;
+        limit = POWER_MAX_LIMIT;
 
         switch (pRt->user_mode) {
             
@@ -358,39 +354,45 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
             case MONOPOLAR_CUTMODE_BLEND1: {
                 
                 offset = 5.0f;
-                limit = 240.0f;
+                limit = POWER_MONO_CUT_BLEND1_MAX;
                 break;
             }
 
             case MONOPOLAR_CUTMODE_BLEND2: {
-                
-                limit = 200.0f;
+
+                limit = POWER_MONO_CUT_BLEND2_MAX;
                 break;
             }
 
             case MONOPOLAR_CUTMODE_BLEND3: {
-                
-                limit = 150.0f;
+
+                limit = POWER_MONO_CUT_BLEND3_MAX;
                 break;
             }
 
             case MONOPOLAR_CUTMODE_POLYPECTOMY: {
-                
-                limit = 350.0f;
+
+                limit = POWER_MONO_CUT_POLYPECTOMY_MAX;
                 break;
             }
 
             case MONOPOLAR_CUTMODE_PAPILLOTOMES: {
-                
-                limit = 150.0f;
+
+                limit = POWER_MONO_CUT_PAPILLOTOMES_MAX;
                 break;
             }
 
-            case MONOPOLAR_CUTMODE_RESECTION1:
+            case MONOPOLAR_CUTMODE_RESECTION1:{
+                
+                offset = 4.0f;
+                limit = POWER_MONO_CUT_RESECTION1_MAX;
+                break;
+            }
+
             case MONOPOLAR_CUTMODE_RESECTION2: {
                 
                 offset = 4.0f;
-                limit = 350.0f;
+                limit = POWER_MONO_CUT_RESECTION2_MAX;
                 break;
             }
 
@@ -406,16 +408,22 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
 
     } else {
 
-        limit = 120.0f;
+        limit = POWER_MONO_COAG_CONTACT_MAX;
 
         switch (pRt->user_mode) {
+
+            case MONOPOLAR_COAGMODE_CONTACT: {
+
+                limit = POWER_MONO_COAG_CONTACT_MAX;
+                break;
+            }
 
             case MONOPOLAR_COAGMODE_SPRAY1:
             case MONOPOLAR_COAGMODE_SPRAY2:
             case MONOPOLAR_COAGMODE_SPRAY3:
             case MONOPOLAR_COAGMODE_FULGURATION: {
-                
-                limit = 100.0f;
+
+                limit = POWER_MONO_COAG_SPRAY_MAX;
                 break;
             }
 
@@ -437,53 +445,53 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO1_CUT_EN_PAPILLOTOMES)
 /**
-  * @brief Endo ayarlarını TIM5 kesmesinin kullandığı değerlere çevirir
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Endo ayarlarını TIM5 kesmesinin kullandığı değerlere çevirir
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 void monopolar_endoHesap(const Monopolar_Handle_t *pH) {
 
     uint32_t mode = pH->runtime.user_mode;
 
-    if ((gEndoCutKademe >= 1U) && (gEndoCutKademe <= 7U)) {
+    if ((gEndoCutKademe >= ENDO_CUT_KADEME_MIN) && (gEndoCutKademe <= ENDO_CUT_KADEME_MAX)) {
         
         if (MONOPOLAR_CUTMODE_POLYPECTOMY == mode) {
             
-            gEndoCutWattPol = (float)(gEndoCutKademe * 50U);
+            gEndoCutWattPol = (float)(gEndoCutKademe * POWER_POLYPECTOMY_CUT_MULTIPLIER);
         }
 
         if (MONOPOLAR_CUTMODE_PAPILLOTOMES == mode) {
             
-            gEndoCutWattPol = (float)(gEndoCutKademe * 22U);
+            gEndoCutWattPol = (float)(gEndoCutKademe * POWER_PAPILLOTOMES_CUT_MULTIPLIER);
         }
     }
 
-    if ((gEndoCoagKademe >= 1U) && (gEndoCoagKademe <= 5U)) {
+    if ((gEndoCoagKademe >= ENDO_COAG_KADEME_MIN) && (gEndoCoagKademe <= ENDO_COAG_KADEME_MAX)) {
         
         if (MONOPOLAR_CUTMODE_POLYPECTOMY == mode) {
             
-            gEndoCoagWattPol = (float)(gEndoCoagKademe * 20U);
+            gEndoCoagWattPol = (float)(gEndoCoagKademe * POWER_POLYPECTOMY_COAG_MULTIPLIER);
         }
 
         if (MONOPOLAR_CUTMODE_PAPILLOTOMES == mode) {
             
-            gEndoCoagWattPol = (float)(gEndoCoagKademe * 10U);
+            gEndoCoagWattPol = (float)(gEndoCoagKademe * POWER_PAPILLOTOMES_COAG_MULTIPLIER);
         }
     }
 
-    if (gEndoCutSure < 3U) {
+    if (gEndoCutSure < ENDO_CUT_TICKS_MIN) {
         
-        gEndoCutSure = 3U;
-    }
+        gEndoCutSure = ENDO_CUT_TICKS_MIN;
+    } 
 
-    if (gEndoCutSure > 5U) {
+    else if (gEndoCutSure > ENDO_CUT_TICKS_MAX) {
         
-        gEndoCutSure = 5U;
+        gEndoCutSure = ENDO_CUT_TICKS_MAX;
     }
 
     gEndoCutTicks = gEndoCutSure;
 
-    if ((gEndoCoagSure >= 10U) && (gEndoCoagSure <= 150U)) {
+    if ((gEndoCoagSure >= ENDO_COAG_TICKS_MIN) && (gEndoCoagSure <= ENDO_COAG_TICKS_MAX)) {
         
         gEndoCoagTimer = (uint16_t)(gEndoCoagSure);
     }
@@ -492,10 +500,10 @@ void monopolar_endoHesap(const Monopolar_Handle_t *pH) {
 
 
 /**
-  * @brief Kayıtlı mod bu kanalda kapalıysa geri dönüş moduna çevirir
-  * @param pH Kanal handle'ı
-  * @retval true mod düzeltildi, false değişiklik yok
-  */
+ * @brief Kayıtlı mod bu kanalda kapalıysa geri dönüş moduna çevirir
+ * @param pH Kanal handle'ı
+ * @retval true mod düzeltildi, false değişiklik yok
+ */
 bool monopolar_modKontrol(Monopolar_Handle_t *pH) {
 
     bool varsayilan = false;
@@ -516,15 +524,15 @@ bool monopolar_modKontrol(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_CUT_MASK) || (0 != MONO2_CUT_MASK)
 /**
-  * @brief Start bayrağına göre mod fonksiyonunu veya durdurmayı çağırır
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Start bayrağına göre mod fonksiyonunu veya durdurmayı çağırır
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
 
     Monopolar_Runtime_t *pRuntime = &pH->runtime;
 
-    if (1U == pRuntime->genel.start) {
+    if (1U == pRuntime->op.start) {
 
         bool pwrOkundu = false;
 
@@ -588,18 +596,13 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
                     
                     break;
                 }
-
-                default: {
-                    
-                    break;
-                }
             }
         }
 
         // Güç kaynağı kontrolü
         if ((true == pwrOkundu) && (true == gPwrYeni)) {
 
-            if ((pRuntime->user_watt >= 10U) && (pRuntime->user_watt <= 400U) && (gHighVolt <= 2U)) {
+            if (gHighVolt <= 2U) {
                 
                 gPwrKoruma = 1U;
             }
@@ -620,10 +623,10 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_CUT_EN_CUT) || (0 != MONO2_CUT_EN_CUT)
 /**
-  * @brief CUT/RESECTION1/RESECTION2 başlatma ve çıkış gücü izleme
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief CUT/RESECTION1/RESECTION2 başlatma ve çıkış gücü izleme
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_cutCut(Monopolar_Handle_t *pH) {
 
     Monopolar_Runtime_t *pRt = &pH->runtime;
@@ -647,7 +650,7 @@ static void monopolar_cutCut(Monopolar_Handle_t *pH) {
 
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == gMonopolarCutSes)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->op.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -678,17 +681,17 @@ static void monopolar_cutCut(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_CUT_MASK) || (0 != MONO1_COAG_MASK) || (0 != MONO2_CUT_MASK) || (0 != MONO2_COAG_MASK)
 /**
-  * @brief Çıkış sahipliğini alır ve kanalı donanımsal olarak açar
-  * @param pH Kanal handle'ı
-  * @param pwmCCR TIM2 CCR değeri. 0 ise TIM2 durdurulur
-  * @retval true çıkış açıldı, false başka kanal sahip
-  */
+ * @brief Çıkış sahipliğini alır ve kanalı donanımsal olarak açar
+ * @param pH Kanal handle'ı
+ * @param pwmCCR TIM2 CCR değeri. 0 ise TIM2 durdurulur
+ * @retval true çıkış açıldı, false başka kanal sahip
+ */
 static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
 
     const Monopolar_Config_t *pCfg = pH->pCfg;
     bool basladiMi = false;
 
-    if (GENX_ERROR != genx_sahiplendir(&pH->runtime.genel)) {
+    if (GENX_ERROR != genx_sahiplendir(&pH->runtime.op)) {
         
         (void)genx_sendCmd("tsw 255,0");
 
@@ -725,7 +728,7 @@ static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
 
     } else {
         
-        pH->runtime.genel.start = 0U;
+        pH->runtime.op.start = 0U;
     }
 
     return basladiMi;
@@ -733,10 +736,10 @@ static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
 #endif /* (0 != MONO1_CUT_MASK) || (0 != MONO1_COAG_MASK) || (0 != MONO2_CUT_MASK) || (0 != MONO2_COAG_MASK) */
 
 /**
-  * @brief Kanalı aktif duruma geçirir ve LED'lerini yakar
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Kanalı aktif duruma geçirir ve LED'lerini yakar
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_aktiflestir(Monopolar_Handle_t *pH) {
 
     pH->runtime.durum = MONOPOLAR_DURUM_AKTIF;
@@ -744,11 +747,11 @@ static void monopolar_aktiflestir(Monopolar_Handle_t *pH) {
 }
 
 /**
-  * @brief Kanal LED'lerini ayarlar
-  * @param pCfg Kanal yapısı
-  * @param aktifMi true aktif, false boşta
-  * @retval None
-  */
+ * @brief Kanal LED'lerini ayarlar
+ * @param pCfg Kanal yapısı
+ * @param aktifMi true aktif, false boşta
+ * @retval None
+ */
 static void monopolar_ledAc(const Monopolar_Config_t *pCfg, bool aktifMi) {
 
     HAL_GPIO_WritePin(pCfg->led_aktif.pPort, pCfg->led_aktif.pin, (true == aktifMi) ? GPIO_PIN_SET : GPIO_PIN_RESET);
@@ -758,10 +761,10 @@ static void monopolar_ledAc(const Monopolar_Config_t *pCfg, bool aktifMi) {
 
 #if (0 != MONO1_CUT_MASK) || (0 != MONO2_CUT_MASK)
 /**
-  * @brief CUT çıkışını kapatır ve çıkış sahipliğini bırakır
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief CUT çıkışını kapatır ve çıkış sahipliğini bırakır
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_stopCut(Monopolar_Handle_t *pH) {
 
     const Monopolar_Config_t *pCfg = pH->pCfg;
@@ -791,7 +794,7 @@ static void monopolar_stopCut(Monopolar_Handle_t *pH) {
 
     monopolar_ledAc(pCfg, false);
     
-    genx_serbestBirak(&pH->runtime.genel);
+    genx_serbestBirak(&pH->runtime.op);
     genx_delay(300U);
 
     (void)genx_sendCmd("tsw 255,1");
@@ -801,10 +804,10 @@ static void monopolar_stopCut(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_CUT_EN_BLEND1) || (0 != MONO2_CUT_EN_BLEND1)
 /**
-  * @brief BLEND1 başlatma ve çıkış gücü izleme
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief BLEND1 başlatma ve çıkış gücü izleme
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_cutBlend1(Monopolar_Handle_t *pH) {
 
     Monopolar_Runtime_t *pRt = &pH->runtime;
@@ -828,7 +831,7 @@ static void monopolar_cutBlend1(Monopolar_Handle_t *pH) {
         }
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == gMonopolarCutSes)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->op.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -859,10 +862,10 @@ static void monopolar_cutBlend1(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_CUT_EN_BLEND2) || (0 != MONO2_CUT_EN_BLEND2)
 /**
-  * @brief BLEND2 başlatma ve çıkış gücü izleme
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief BLEND2 başlatma ve çıkış gücü izleme
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_cutBlend2(Monopolar_Handle_t *pH) {
 
     Monopolar_Runtime_t *pRt = &pH->runtime;
@@ -887,7 +890,7 @@ static void monopolar_cutBlend2(Monopolar_Handle_t *pH) {
 
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == gMonopolarCutSes)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->op.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -918,10 +921,10 @@ static void monopolar_cutBlend2(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_CUT_EN_BLEND3) || (0 != MONO2_CUT_EN_BLEND3)
 /**
-  * @brief BLEND3 başlatma ve çıkış gücü izleme
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief BLEND3 başlatma ve çıkış gücü izleme
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_cutBlend3(Monopolar_Handle_t *pH) {
 
     Monopolar_Runtime_t *pRt = &pH->runtime;
@@ -945,7 +948,7 @@ static void monopolar_cutBlend3(Monopolar_Handle_t *pH) {
         }
     } else {
 
-        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == gMonopolarCutSes)) {
+        if (((HAL_GetTick() - pRt->guc_tick) >= 100U) && (1U == pRt->op.start)) {
 
             uint32_t guc = gAdc1DmaBuff[ADC_CH_MONO_PWR];
 
@@ -975,10 +978,10 @@ static void monopolar_cutBlend3(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO1_CUT_EN_PAPILLOTOMES) || (0 != MONO2_CUT_EN_POLYPECTOMY) || (0 != MONO2_CUT_EN_PAPILLOTOMES)
 /**
-  * @brief Endocut başlatma
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Endocut başlatma
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_cutEndo(Monopolar_Handle_t *pH) {
     
     if ((MONOPOLAR_DURUM_BOSTA == pH->runtime.durum) && (0U == gPlate100Overresistance)) {
@@ -996,15 +999,15 @@ static void monopolar_cutEndo(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_COAG_MASK) || (0 != MONO2_COAG_MASK)
 /**
-  * @brief Start bayrağına göre mod fonksiyonunu veya durdurmayı çağırır
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief Start bayrağına göre mod fonksiyonunu veya durdurmayı çağırır
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
 
     Monopolar_Runtime_t *pRt = &pH->runtime;
 
-    if (1U == pRt->genel.start) {
+    if (1U == pRt->op.start) {
 
         if (true == monopolar_modEtkinMi(pH, pRt->user_mode)) {
             
@@ -1046,10 +1049,6 @@ static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
                     
                     break;
                 }
-
-                default: {
-                    break;
-                }
             }
         }
 
@@ -1073,10 +1072,10 @@ static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_COAG_EN_CONTACT) || (0 != MONO2_COAG_EN_CONTACT)
 /**
-  * @brief COAG CONTACT başlatma
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief COAG CONTACT başlatma
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_coagContact(Monopolar_Handle_t *pH) {
 
     if ((MONOPOLAR_DURUM_BOSTA == pH->runtime.durum) && (0U == gPlate100Overresistance)) {
@@ -1097,10 +1096,10 @@ static void monopolar_coagContact(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_COAG_EN_SPRAY1) || (0 != MONO2_COAG_EN_SPRAY1)
 /**
-  * @brief COAG SPRAY1 başlatma
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief COAG SPRAY1 başlatma
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_coagSpray1(Monopolar_Handle_t *pH) {
 
     if ((MONOPOLAR_DURUM_BOSTA == pH->runtime.durum) && (0U == gPlate100Overresistance)) {
@@ -1121,10 +1120,10 @@ static void monopolar_coagSpray1(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_COAG_EN_SPRAY2) || (0 != MONO2_COAG_EN_SPRAY2)
 /**
-  * @brief COAG SPRAY2 başlatma
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief COAG SPRAY2 başlatma
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_coagSpray2(Monopolar_Handle_t *pH) {
 
     if ((MONOPOLAR_DURUM_BOSTA == pH->runtime.durum) && (0U == gPlate100Overresistance)) {
@@ -1144,10 +1143,10 @@ static void monopolar_coagSpray2(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_COAG_EN_SPRAY3) || (0 != MONO2_COAG_EN_SPRAY3) || (0 != MONO1_COAG_EN_FULGURATION) || (0 != MONO2_COAG_EN_FULGURATION)
 /**
-  * @brief COAG SPRAY3 ve FULGURATION başlatma
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief COAG SPRAY3 ve FULGURATION başlatma
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_coagSpray3(Monopolar_Handle_t *pH) {
 
     if ((MONOPOLAR_DURUM_BOSTA == pH->runtime.durum) && (0U == gPlate100Overresistance)) {
@@ -1167,10 +1166,10 @@ static void monopolar_coagSpray3(Monopolar_Handle_t *pH) {
 
 #if (0 != MONO1_COAG_MASK) || (0 != MONO2_COAG_MASK)
 /**
-  * @brief COAG çıkışını kapatır ve çıkış sahipliğini bırakır
-  * @param pH Kanal handle'ı
-  * @retval None
-  */
+ * @brief COAG çıkışını kapatır ve çıkış sahipliğini bırakır
+ * @param pH Kanal handle'ı
+ * @retval None
+ */
 static void monopolar_stopCoag(Monopolar_Handle_t *pH) {
 
     const Monopolar_Config_t *pCfg = pH->pCfg;
@@ -1195,7 +1194,7 @@ static void monopolar_stopCoag(Monopolar_Handle_t *pH) {
     HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
     pH->runtime.durum = MONOPOLAR_DURUM_BOSTA;
     monopolar_ledAc(pCfg, false);
-    genx_serbestBirak(&pH->runtime.genel);
+    genx_serbestBirak(&pH->runtime.op);
     genx_delay(300U);
     (void)genx_sendCmd("tsw 255,1");
 }

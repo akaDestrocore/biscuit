@@ -115,7 +115,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *pHtim) {
             gBeepTick = 0U;
         }
 
-        if ((gBeepTick < 25U) || ((gBeepTick >= 50U) && (gBeepTick < 75U)) || ((gBeepTick >= 100U) && (gBeepTick < 125U))) {
+        if (gBeepTick < 25U) {
             HAL_GPIO_WritePin(ALARM_PWM_S_GPIO_Port, ALARM_PWM_S_Pin, GPIO_PIN_SET);
         }
         else {
@@ -128,7 +128,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *pHtim) {
 
         Monopolar_Handle_t *pH = gEndoMutex;
 
-        if ((NULL != pH) && (1U == pH->runtime.genel.start)) {
+        if ((NULL != pH) && (1U == pH->runtime.op.start)) {
 
             float cutWatt = gEndoCutWattPol;
             float coagWatt = gEndoCoagWattPol;
@@ -265,7 +265,7 @@ int main(void)
         error_yonet();
         touch_yonet();
         input_yonet();
-        genx_PwrDegeriniOku();
+        genx_pwrDegeriniOku();
         monopolar_yonet();
         bipolar_yonet();
     /* USER CODE END WHILE */
@@ -870,10 +870,12 @@ void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
   /* User can add his own implementation to report the HAL error return state */
+  // GCOVR_EXCL_START
   __disable_irq();
   while (1)
   {
   }
+  // GCOVR_EXCL_STOP
   /* USER CODE END Error_Handler_Debug */
 }
 #ifdef USE_FULL_ASSERT

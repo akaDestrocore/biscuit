@@ -22,7 +22,7 @@ extern "C" {
  * Model ayarları
  * ========================================================================= */
 
-#if defined (GENX_400HF_L)
+#if defined (REF_203)
 // -- MONO1 CUT ------------------------------------------------
 #define MONO1_CUT_EN_CUT            1U
 #define MONO1_CUT_EN_BLEND1         1U
@@ -87,7 +87,7 @@ extern "C" {
 #define BIPOLAR2_COAG_EN_SEALSURE   1U
 #define BIPOLAR2_COAG_EN_TISSUELOCK 1U
 
-#elif defined (GENX_400HF)
+#elif defined (REF_201)
 // -- MONO1 CUT ------------------------------------------------
 #define MONO1_CUT_EN_CUT            1U
 #define MONO1_CUT_EN_BLEND1         1U
@@ -151,6 +151,62 @@ extern "C" {
 #define BIPOLAR2_COAG_EN_LIGATION   0U
 #define BIPOLAR2_COAG_EN_SEALSURE   0U
 #define BIPOLAR2_COAG_EN_TISSUELOCK 0U
+
+#endif
+
+
+/* =========================================================================
+ * Güç ayarları
+ * ========================================================================= */
+
+#if defined (POWER_400W)
+#define POWER_MAX_LIMIT                     385.0f
+#define POWER_MONO_CUT_CUT_MAX              385.0f
+#define POWER_MONO_CUT_BLEND1_MAX           240.0f
+#define POWER_MONO_CUT_BLEND2_MAX           200.0f
+#define POWER_MONO_CUT_BLEND3_MAX           150.0f
+#define POWER_MONO_CUT_POLYPECTOMY_MAX      350.0f
+#define POWER_MONO_CUT_PAPILLOTOMES_MAX     150.0f
+#define POWER_MONO_COAG_POLYPECTOMY_MAX     100.0f
+#define POWER_MONO_COAG_PAPILLOTOMES_MAX    50.0f
+#define POWER_MONO_CUT_RESECTION1_MAX       350.0f
+#define POWER_MONO_CUT_RESECTION2_MAX       350.0f
+#define POWER_MONO_COAG_CONTACT_MAX         120.0f
+#define POWER_MONO_COAG_SPRAY_MAX           100.0f
+#define POWER_MONO_COAG_FULGURATION_MAX     100.0f
+
+#define POWER_POLYPECTOMY_CUT_MULTIPLIER    50.0f
+#define POWER_PAPILLOTOMES_CUT_MULTIPLIER   22.0f
+#define POWER_POLYPECTOMY_COAG_MULTIPLIER   20.0f
+#define POWER_PAPILLOTOMES_COAG_MULTIPLIER  10.0f
+
+#define ENDO_CUT_KADEME_MAX                 (POWER_MONO_CUT_POLYPECTOMY_MAX / POWER_POLYPECTOMY_CUT_MULTIPLIER)
+#define ENDO_CUT_KADEME_MIN                 1U
+#define ENDO_COAG_KADEME_MAX                (POWER_MONO_COAG_POLYPECTOMY_MAX / POWER_POLYPECTOMY_COAG_MULTIPLIER)
+#define ENDO_COAG_KADEME_MIN                1U
+#define ENDO_CUT_TICKS_MAX                  5U
+#define ENDO_CUT_TICKS_MIN                  3U
+#define ENDO_COAG_TICKS_MAX                 150U
+#define ENDO_COAG_TICKS_MIN                 10U
+
+#elif defined (POWER_300W)
+#define POWER_MAX_LIMIT                     300.0f
+#define POWER_MONO_CUT_CUT_MAX              300.0f
+#define POWER_MONO_CUT_BLEND1_MAX           240.0f
+#define POWER_MONO_CUT_BLEND2_MAX           200.0f
+#define POWER_MONO_CUT_BLEND3_MAX           150.0f
+#define POWER_MONO_CUT_POLYPECTOMY_MAX      350.0f
+#define POWER_MONO_CUT_PAPILLOTOMES_MAX     150.0f
+#define POWER_MONO_CUT_RESECTION1_MAX       300.0f
+#define POWER_MONO_CUT_RESECTION2_MAX       300.0f
+#define POWER_MONO_COAG_CONTACT_MAX         120.0f
+#define POWER_MONO_COAG_SPRAY_MAX           100.0f
+#define POWER_MONO_COAG_FULGURATION_MAX     100.0f
+
+#define POWER_POLYPECTOMY_CUT_MULTIPLIER    50.0f
+#define POWER_PAPILLOTOMES_CUT_MULTIPLIER   22.0f
+#define POWER_POLYPECTOMY_COAG_MULTIPLIER   20.0f
+#define POWER_PAPILLOTOMES_COAG_MULTIPLIER  10.0f
 
 #endif
 
