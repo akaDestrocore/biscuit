@@ -44,6 +44,8 @@ typedef enum {
  * ============================================================*/
 static void rcc_init(void);
 static void NEXTION_Init(void);
+static bool bl_waitRefCodeOk(void);
+static void bl_initializeFirmware(void);
 bool bl_isImageInitialized(uint32_t imageAddr);
 bool bl_isImageValid(uint32_t imageAddr, uint32_t imageMagic);
 static bl_bootTarget_e bl_getBootTarget(void);
@@ -70,65 +72,15 @@ void USART3_IRQHandler(void) {
  */
 int main(void) {
 
+    HAL_Init();
     rcc_init();
-    
     NEXTION_Init();
 
     const bl_bootTarget_e target = bl_getBootTarget();
 
-    Nextion_Status_e status = NEXTION_STATUS_TIMEOUT;
-    char numBuff[32];
-    uint32_t val = 0;
-
-    if ((BL_BOOTTARGET_APP == target) && (true != bl_isImageInitialized(APP_ADDR))) {
-
-        do {
-            status = nextion_sendNum(numBuff, sizeof(numBuff), "page ", 34);
-        } while (NEXTION_STATUS_OK != status);
-
-        uint8_t model[3];
-        memset(&model, 0x00, sizeof(model));
-        uint16_t series = 0;
-
-        // sys1
-        do {
-            status = nextion_getVarBlocking(&val, "get sys1", sizeof(val));
-        } while ((NEXTION_STATUS_OK != status) && (1 != val));
-
-        // series
-        do {
-            status = nextion_getVarBlocking(&series, "get S34_model_ref.series.val", sizeof(series));
-        } while (NEXTION_STATUS_OK != status);
-
-        // submodel
-        do {
-            status = nextion_getVarBlocking(numBuff, "get S34_model_ref.submodel.val", sizeof(numBuff));
-        } while (NEXTION_STATUS_OK != status);
-
-        model[0] = (uint8_t)(series & 0xFFU);
-        model[1] = (uint8_t)(series >> 8U);
-
-        flash_Status_e res = flash_write(APP_ADDR + offsetof(Image_Hdr_t, series), model, sizeof(model));
-
-        do {
-            status = nextion_sendCmd("wepo 1,450");
-        } while (NEXTION_STATUS_OK != status);
-    } 
-
-    else {
-        do {
-            status = nextion_getVarBlocking(numBuff, "get S0_acilma.isInitialized.val", sizeof(numBuff));
-        } while (NEXTION_STATUS_OK != status);
-
-        if (1 != numBuff[0]) {
-            do {
-                status = nextion_sendCmd("wepo 1,450");
-            } while (NEXTION_STATUS_OK != status);
-        }
-    }
-
     switch(target) {
         case BL_BOOTTARGET_APP: {
+            bl_initializeFirmware();
             deinit_system();
             boot_to_image(APP_ADDR + IMAGE_HDR_SIZE);
             break;
@@ -197,8 +149,97 @@ static void NEXTION_Init(void) {
     nextion.baud_rate = 115200U;
     nextion.irqn = USART3_IRQn;
     nextion.nvic_priority = 8U;
-    nextion.ack_timeout_ms = NEXTION_TIMEOUT_MS;
+    nextion.ack_timeout_ms = NEXTION_TIMEOUT_MS/10;
     (void)nextion_init(&nextion);
+}
+
+/**
+ * @brief Sayfa 34'teki OK butonun basılıp basılmadığını döndürür
+ * @retval Eğer buton basıldıysa true, aksi halde false
+ */
+static bool bl_waitRefCodeOk(void) {
+
+    Nextion_Frame_t frame;
+    const uint32_t startTick = HAL_GetTick();
+
+    while (1) {
+        nextion_process();
+
+        // Sahte okumayla alakası olmayan paketler aradan çıkarılır
+        while (NEXTION_STATUS_OK == nextion_readFrame(&frame)) {
+            
+            if ((NEXTION_FRAME_TOUCH == frame.type) && (0x65U == frame.code) && (3U <= frame.length) &&
+                (0x22U == frame.data[0U]) && (0x0FU == frame.data[1U]) && (0x01U == frame.data[2U])) {
+                
+                return true;
+            }
+        }
+
+        if (((HAL_GetTick() - startTick) >= NEXTION_TIMEOUT_MS/10)) {
+            return false;
+        }
+    }
+}
+
+/**
+ * @brief İlkendirilmemiş firmware'i ilklendirir
+ * @retval None
+ */
+static void bl_initializeFirmware(void) {
+    
+    Nextion_Status_e status = NEXTION_STATUS_TIMEOUT;
+    uint32_t val = 0;
+
+    if (true != bl_isImageInitialized(APP_ADDR)) {
+        
+        do {
+            status = nextion_sendCmdBlocking("page 34", NEXTION_TIMEOUT_MS);
+        } while (NEXTION_STATUS_OK != status);
+
+        uint16_t model[2];
+        memset(&model, 0x00, sizeof(model));
+
+        while (true != bl_waitRefCodeOk()) {
+            // OK'ye tıklanmasını bekler
+        }
+
+        // series
+        do {
+            status = nextion_getVarBlocking(&val, "get S34_model_ref.series.val", sizeof(val));
+        } while ((NEXTION_STATUS_OK != status) || (0 == val));
+
+        model[0] = (uint16_t)(val & 0xFFFFU);
+
+        // submodel
+        do {
+            status = nextion_getVarBlocking(&val, "get S34_model_ref.submodel.val", sizeof(val));
+        } while ((NEXTION_STATUS_OK != status) || (0 == val));
+
+        model[1] = (uint16_t)(val & 0xFFFFU);
+
+        (void)flash_write(APP_ADDR + offsetof(Image_Hdr_t, series), (uint8_t *)model, sizeof(model));
+    }
+
+    do {
+        status = nextion_sendCmdBlocking("page 0", NEXTION_TIMEOUT_MS);
+    } while (NEXTION_STATUS_OK != status);
+
+    do {
+        status = nextion_getVarBlocking(&val, "get S0_acilma.modelRef.val", sizeof(val));
+    } while (NEXTION_STATUS_OK != status);
+
+    uint32_t modelRef = (*(const Image_Hdr_t *)APP_ADDR).series * 1000U + (*(const Image_Hdr_t *)APP_ADDR).submodel;
+
+    if (modelRef != val) {
+
+        uint8_t numBuff;
+        memset(&numBuff, 0x00, sizeof(numBuff));
+
+        do {
+            status = nextion_sendNum(&numBuff, sizeof(numBuff), "sys0=", modelRef);
+            status = nextion_sendCmdBlocking("wepo sys0,450", NEXTION_TIMEOUT_MS);
+        } while (NEXTION_STATUS_OK != status);
+    }
 }
 
 /**
@@ -227,7 +268,7 @@ bool bl_isImageInitialized(uint32_t imageAddr) {
 
     const Image_Hdr_t *pHdr = (const Image_Hdr_t *)imageAddr;
 
-    bool res = ((0xFFFFU != pHdr->series) && (0xFFU != pHdr->submodel)) ? true : false;
+    bool res = ((0xFFFFU != pHdr->series) && (0xFFFFU != pHdr->submodel)) ? true : false;
 
     return res;
 }

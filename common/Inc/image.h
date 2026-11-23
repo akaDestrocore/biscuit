@@ -27,7 +27,7 @@ extern "C" {
 #define IMAGE_HDR_OFF_VECTOR    0x10U
 #define IMAGE_HDR_OFF_DATASIZE  0x14U
 
-#define IMAGE_HDR_RESERVED_SIZE (IMAGE_HDR_SIZE - 167U)
+#define IMAGE_HDR_RESERVED_SIZE (IMAGE_HDR_SIZE - 168U)
 
 typedef struct {
     uint32_t image_magic;                           // IMAGE_MAGIC_APP
@@ -47,7 +47,7 @@ typedef struct {
     uint8_t ecdsa_signature[IMAGE_ECDSA_SIG_LEN];   // ECDSA imza
     char    git_sha[IMAGE_GIT_SHA_LEN];             // 8 karakterlik hexadecimal SHA + NUL
     uint16_t series;                                // ilk açılışta ilklendirildi mi
-    uint8_t submodel;                               // ilk açılışta ilklendirildi mi
+    uint16_t submodel;                              // ilk açılışta ilklendirildi mi
     uint8_t  reserved[IMAGE_HDR_RESERVED_SIZE];     // Tam olarak IMAGE_HDR_SIZE byte olacak şekilde doldurma
 } __attribute__((packed)) Image_Hdr_t;
 

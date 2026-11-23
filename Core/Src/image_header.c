@@ -38,6 +38,6 @@ const Image_Hdr_t gImageHdr = {
     .ecdsa_signature    = {0},
     .git_sha            = GIT_COMMIT_HASH,
     .series             = 0xFFFFU,
-    .submodel           = 0xFFU
+    .submodel           = 0xFFFFU
     /* .reserved */
 };
