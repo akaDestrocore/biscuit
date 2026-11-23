@@ -9,6 +9,7 @@ extern "C" {
 #include "image.h"
 #include <stdbool.h>
 #include "nextion.h"
+#include "flash.h"
 
 #ifdef __cplusplus
 }

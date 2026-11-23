@@ -288,8 +288,14 @@ void monopolar_yonet(void) {
  */
 bool monopolar_modEtkinMi(const Monopolar_Handle_t *pH, uint32_t modeId) {
 
-    return (0U != (pH->pCfg->etkin_maske & (1U << modeId)));
+    if (modeId >= 32U) {
+        return false;
+    }
+
+    return (0U != (pH->pCfg->etkin_maske & (1UL << modeId)));
 }
+
+
 
 /**
  * @brief Kalem/pedal sinyalini kanalın Start bayrağına dönüştürür

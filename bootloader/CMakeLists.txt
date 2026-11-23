@@ -7,20 +7,25 @@ if(NOT DEFINED BOOT_BL_BIN)
 endif()
 set(BOOT_BL_MAP ${CMAKE_BINARY_DIR}/bootloader.map)
 
-# -DBOOT_OPT=-Og
-set(BOOT_OPT "-Os" CACHE STRING "Bootloader optimization level")
+# -DBOOT_OPT=-O0
+set(BOOT_OPT "" CACHE STRING "Bootloader optimization level override")
 
-# nextion: yol netleşene kadar dosya yoksa derlemeye girmez
-set(BOOT_NEXTION_SRC "${CMAKE_SOURCE_DIR}/common/Src/nextion.c")
+if(BOOT_OPT STREQUAL "")
+    set(_boot_opt_flag "$<IF:$<CONFIG:Debug>,-Og,-Os>")
+else()
+    set(_boot_opt_flag "${BOOT_OPT}")
+endif()
+
+set(BOOT_COMMON_SRC 
+    "${CMAKE_SOURCE_DIR}/common/Src/nextion.c"
+    "${CMAKE_SOURCE_DIR}/common/Src/flash.c"
+)
 set(BOOT_NEXTION_INC "${CMAKE_SOURCE_DIR}/common/Inc")
 
 set(_boot_extra_src)
-if(EXISTS "${BOOT_NEXTION_SRC}")
-    list(APPEND _boot_extra_src ${BOOT_NEXTION_SRC})
-    message(STATUS "Bootloader: nextion = ${BOOT_NEXTION_SRC}")
-else()
-    message(STATUS "Bootloader: nextion source not found (${BOOT_NEXTION_SRC}), skipped")
-endif()
+list(APPEND _boot_extra_src 
+    ${BOOT_COMMON_SRC}
+)
 
 # ----------------------------------------------------------------------------
 # HAL
@@ -36,6 +41,8 @@ add_library(boot_hal STATIC
     ${BOOT_HAL_DIR}/Src/stm32f4xx_hal_pwr.c
     ${BOOT_HAL_DIR}/Src/stm32f4xx_hal_pwr_ex.c
     ${BOOT_HAL_DIR}/Src/stm32f4xx_hal_uart.c
+    ${BOOT_HAL_DIR}/Src/stm32f4xx_hal_flash.c
+    ${BOOT_HAL_DIR}/Src/stm32f4xx_hal_flash_ex.c
 )
 
 target_include_directories(boot_hal PUBLIC
@@ -51,7 +58,7 @@ target_compile_definitions(boot_hal PUBLIC
     STM32F407xx
 )
 
-target_compile_options(boot_hal PRIVATE ${BOOT_OPT})
+target_compile_options(boot_hal PRIVATE ${_boot_opt_flag})
 
 # ----------------------------------------------------------------------------
 # ELF/BIN
@@ -67,7 +74,7 @@ target_include_directories(bootloader PRIVATE
     ${BOOT_NEXTION_INC}
 )
 
-target_compile_options(bootloader PRIVATE ${BOOT_OPT})
+target_compile_options(bootloader PRIVATE ${_boot_opt_flag})
 
 target_link_options(bootloader PRIVATE
     -T${CMAKE_SOURCE_DIR}/linker/bootloader.ld

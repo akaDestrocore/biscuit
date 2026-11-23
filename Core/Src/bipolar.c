@@ -240,8 +240,14 @@ void bipolar_yonet(void) {
  */
 bool bipolar_modEtkinMi(const Bipolar_Handle_t *pH, uint32_t modeId) {
 
-    return (0U != (pH->pCfg->etkin_maske & (1U << modeId)));
+    if (modeId >= 32U) {
+        return false;
+    }
+
+    return (0U != (pH->pCfg->etkin_maske & (1UL << modeId)));
 }
+
+
 
 /**
  * @brief Kullanıcı watt ve mod değerinden kanalın işlenmiş watt değerini hesaplar

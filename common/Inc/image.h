@@ -27,7 +27,7 @@ extern "C" {
 #define IMAGE_HDR_OFF_VECTOR    0x10U
 #define IMAGE_HDR_OFF_DATASIZE  0x14U
 
-#define IMAGE_HDR_RESERVED_SIZE (IMAGE_HDR_SIZE - 165U)
+#define IMAGE_HDR_RESERVED_SIZE (IMAGE_HDR_SIZE - 167U)
 
 typedef struct {
     uint32_t image_magic;                           // IMAGE_MAGIC_APP
@@ -46,7 +46,8 @@ typedef struct {
     uint8_t sha256[IMAGE_SHA256_LEN];               // Text halindeki aygıt yazılımı verileri üzerinde SHA-256
     uint8_t ecdsa_signature[IMAGE_ECDSA_SIG_LEN];   // ECDSA imza
     char    git_sha[IMAGE_GIT_SHA_LEN];             // 8 karakterlik hexadecimal SHA + NUL
-    uint8_t  init_complete;                         // ilk açılışta ilklendirildi mi
+    uint16_t series;                                // ilk açılışta ilklendirildi mi
+    uint8_t submodel;                               // ilk açılışta ilklendirildi mi
     uint8_t  reserved[IMAGE_HDR_RESERVED_SIZE];     // Tam olarak IMAGE_HDR_SIZE byte olacak şekilde doldurma
 } __attribute__((packed)) Image_Hdr_t;
 
@@ -56,8 +57,7 @@ typedef struct {
 #define IMAGE_STATIC_ASSERT(c, m) _Static_assert(c, m)
 #endif
 
-IMAGE_STATIC_ASSERT(sizeof(Image_Hdr_t) == IMAGE_HDR_SIZE,
-                    "Image_Hdr_t must be exactly IMAGE_HDR_SIZE bytes");
+IMAGE_STATIC_ASSERT(sizeof(Image_Hdr_t) == IMAGE_HDR_SIZE, "Image_Hdr_t must be exactly IMAGE_HDR_SIZE bytes");
 
 extern const Image_Hdr_t gImageHdr;
 

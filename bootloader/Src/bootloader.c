@@ -44,6 +44,7 @@ typedef enum {
  * ============================================================*/
 static void rcc_init(void);
 static void NEXTION_Init(void);
+bool bl_isImageInitialized(uint32_t imageAddr);
 bool bl_isImageValid(uint32_t imageAddr, uint32_t imageMagic);
 static bl_bootTarget_e bl_getBootTarget(void);
 static void deinit_system(void);
@@ -51,16 +52,80 @@ static __attribute__((noreturn)) void boot_to_image(uint32_t vectorAddr);
 void HardFault_Handler(void);
 
 /**
+ * @brief This function handles System tick timer.
+ */
+void SysTick_Handler(void) {
+
+  HAL_IncTick();
+}
+
+void USART3_IRQHandler(void) {
+    
+	nextion_irqHandler();
+}
+
+/**
  * @brief  Önyükleyicinin ana giriş noktası
  * @retval int Normal çalışmada asla geri dönmez
  */
 int main(void) {
-    
-    rcc_init();
 
+    rcc_init();
+    
     NEXTION_Init();
 
     const bl_bootTarget_e target = bl_getBootTarget();
+
+    Nextion_Status_e status = NEXTION_STATUS_TIMEOUT;
+    char numBuff[32];
+    uint32_t val = 0;
+
+    if ((BL_BOOTTARGET_APP == target) && (true != bl_isImageInitialized(APP_ADDR))) {
+
+        do {
+            status = nextion_sendNum(numBuff, sizeof(numBuff), "page ", 34);
+        } while (NEXTION_STATUS_OK != status);
+
+        uint8_t model[3];
+        memset(&model, 0x00, sizeof(model));
+        uint16_t series = 0;
+
+        // sys1
+        do {
+            status = nextion_getVarBlocking(&val, "get sys1", sizeof(val));
+        } while ((NEXTION_STATUS_OK != status) && (1 != val));
+
+        // series
+        do {
+            status = nextion_getVarBlocking(&series, "get S34_model_ref.series.val", sizeof(series));
+        } while (NEXTION_STATUS_OK != status);
+
+        // submodel
+        do {
+            status = nextion_getVarBlocking(numBuff, "get S34_model_ref.submodel.val", sizeof(numBuff));
+        } while (NEXTION_STATUS_OK != status);
+
+        model[0] = (uint8_t)(series & 0xFFU);
+        model[1] = (uint8_t)(series >> 8U);
+
+        flash_Status_e res = flash_write(APP_ADDR + offsetof(Image_Hdr_t, series), model, sizeof(model));
+
+        do {
+            status = nextion_sendCmd("wepo 1,450");
+        } while (NEXTION_STATUS_OK != status);
+    } 
+
+    else {
+        do {
+            status = nextion_getVarBlocking(numBuff, "get S0_acilma.isInitialized.val", sizeof(numBuff));
+        } while (NEXTION_STATUS_OK != status);
+
+        if (1 != numBuff[0]) {
+            do {
+                status = nextion_sendCmd("wepo 1,450");
+            } while (NEXTION_STATUS_OK != status);
+        }
+    }
 
     switch(target) {
         case BL_BOOTTARGET_APP: {
@@ -83,7 +148,6 @@ int main(void) {
     while (1) {
         __NOP();
     }
-
 }
 
 /**
@@ -102,6 +166,8 @@ static void rcc_init(void) {
     while (RCC_CFGR_SWS_HSI != (RCC->CFGR & RCC_CFGR_SWS)) {
         // HSI bitinin ayarlanmasını bekle
     }
+
+    RCC->CFGR &= ~(RCC_CFGR_HPRE | RCC_CFGR_PPRE1 | RCC_CFGR_PPRE2);
 
     // Çevre birimlerinin saatlerini etkinleştirin
     RCC->AHB1ENR |= RCC_AHB1ENR_CRCEN | RCC_AHB1ENR_GPIODEN;
@@ -145,12 +211,25 @@ static bl_bootTarget_e bl_getBootTarget(void) {
     if (true == bl_isImageValid(APP_ADDR, IMAGE_MAGIC_APP)) {
         return BL_BOOTTARGET_APP;
     }
-
+    
     // if (true == bl_isImageValid(UPDATER_ADDR, IMAGE_MAGIC_UPDATER)) {
     //     return BL_BOOTTARGET_UPDATER;
     // }
 
     return BL_BOOTTARGET_NONE;
+}
+
+/**
+ * @brief Firmware İn ilklendirilip ilklendirilmemiş olduğunu döndürür
+ * @retval ilklendirildi ise true, aksi halde false
+ */
+bool bl_isImageInitialized(uint32_t imageAddr) {
+
+    const Image_Hdr_t *pHdr = (const Image_Hdr_t *)imageAddr;
+
+    bool res = ((0xFFFFU != pHdr->series) && (0xFFU != pHdr->submodel)) ? true : false;
+
+    return res;
 }
 
 /**
@@ -163,7 +242,8 @@ bool bl_isImageValid(uint32_t imageAddr, uint32_t imageMagic) {
 
     const Image_Hdr_t *pHdr = (const Image_Hdr_t *)imageAddr;
     
-    if (pHdr->image_magic != imageMagic) {
+    if (imageMagic != pHdr->image_magic) {
+        
         return false;
     }
 
