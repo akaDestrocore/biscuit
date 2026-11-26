@@ -22,7 +22,6 @@ extern "C" {
 #include "main.h"
 #include "nextion.h"
 #include "core.h"
-#include "channels_cfg.h"
 #include "monopolar.h"
 #include "bipolar.h"
 

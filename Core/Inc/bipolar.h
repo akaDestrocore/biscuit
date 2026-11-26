@@ -73,7 +73,6 @@ typedef enum {
 typedef struct {
     Bipolar_Function_e function;
     Bipolar_Category_e category;
-    uint32_t etkin_maske;
     uint32_t varsayilan_mod;
     const char *pWattGetCmd;
     const char *pModeGetCmd;
@@ -84,6 +83,7 @@ typedef struct {
  * @brief Yolun çalışma anı durumu
  */
 typedef struct {
+    uint32_t etkin_maske;
     Core_Channel_t op;
     Bipolar_State_e durum;
     uint32_t basma;
@@ -125,33 +125,15 @@ typedef struct {
 /* =========================================================================
  * Mod açma/kapama maskeleri
  * ========================================================================= */
-#define BIPOLAR1_CUT_MASK ( MODE_BIT(BIPOLAR_CUTMODE_CUTTING,   BIPOLAR1_CUT_EN_CUTTING) \
-                            | MODE_BIT(BIPOLAR_CUTMODE_SCISSORS,  BIPOLAR1_CUT_EN_SCISSORS) \
-                            | MODE_BIT(BIPOLAR_CUTMODE_BIVAPO,    BIPOLAR1_CUT_EN_BIVAPO) \
-                            | MODE_BIT(BIPOLAR_CUTMODE_BIREZO,    BIPOLAR1_CUT_EN_BIREZO) )
+extern uint32_t gBipolar1CutMask;
+extern uint32_t gBipolar2CutMask;
+extern uint32_t gBipolar1CoagMask;
+extern uint32_t gBipolar2CoagMask;
 
-
-#define BIPOLAR2_CUT_MASK ( MODE_BIT(BIPOLAR_CUTMODE_CUTTING,   BIPOLAR2_CUT_EN_CUTTING) \
-                            | MODE_BIT(BIPOLAR_CUTMODE_SCISSORS,  BIPOLAR2_CUT_EN_SCISSORS) \
-                            | MODE_BIT(BIPOLAR_CUTMODE_BIVAPO,    BIPOLAR2_CUT_EN_BIVAPO) \
-                            | MODE_BIT(BIPOLAR_CUTMODE_BIREZO,    BIPOLAR2_CUT_EN_BIREZO) )
-
-
-#define BIPOLAR1_COAG_MASK ( MODE_BIT(BIPOLAR_STD_COAGMODE_STANDARD,  BIPOLAR1_COAG_EN_STANDARD) \
-                            | MODE_BIT(BIPOLAR_STD_COAGMODE_FORCED,    BIPOLAR1_COAG_EN_FORCED) \
-                            | MODE_BIT(BIPOLAR_STD_COAGMODE_STOP,      BIPOLAR1_COAG_EN_STOP) \
-                            | MODE_BIT(BIPOLAR_STD_COAGMODE_START,     BIPOLAR1_COAG_EN_START) \
-                            | MODE_BIT(BIPOLAR_SEAL_COAGMODE_LIGATION,  BIPOLAR1_COAG_EN_LIGATION) \
-                            | MODE_BIT(BIPOLAR_SEAL_COAGMODE_SEALSURE,  BIPOLAR1_COAG_EN_SEALSURE) \
-                            | MODE_BIT(BIPOLAR_SEAL_COAGMODE_TISSUELOCK, BIPOLAR1_COAG_EN_TISSUELOCK))
-
-#define BIPOLAR2_COAG_MASK ( MODE_BIT(BIPOLAR_STD_COAGMODE_STANDARD,  BIPOLAR2_COAG_EN_STANDARD) \
-                            | MODE_BIT(BIPOLAR_STD_COAGMODE_FORCED,    BIPOLAR2_COAG_EN_FORCED) \
-                            | MODE_BIT(BIPOLAR_STD_COAGMODE_STOP,      BIPOLAR2_COAG_EN_STOP) \
-                            | MODE_BIT(BIPOLAR_STD_COAGMODE_START,     BIPOLAR2_COAG_EN_START) \
-                            | MODE_BIT(BIPOLAR_SEAL_COAGMODE_LIGATION,     BIPOLAR2_COAG_EN_LIGATION) \
-                            | MODE_BIT(BIPOLAR_SEAL_COAGMODE_SEALSURE,     BIPOLAR2_COAG_EN_SEALSURE) \
-                            | MODE_BIT(BIPOLAR_SEAL_COAGMODE_TISSUELOCK,   BIPOLAR2_COAG_EN_TISSUELOCK) )
+#define BIPOLAR1_CUT_MASK   gBipolar1CutMask
+#define BIPOLAR2_CUT_MASK   gBipolar2CutMask
+#define BIPOLAR1_COAG_MASK  gBipolar1CoagMask
+#define BIPOLAR2_COAG_MASK  gBipolar2CoagMask
 
 
 /* ================================================================
@@ -187,6 +169,7 @@ extern Bipolar_Handle_t *gBipolarHandSahibi;
 /* =========================================================================
  * Genel API
  * ========================================================================= */
+void bipolar_maskInit(void);
 void bipolar_init(void);
 bool bipolar_modEtkinMi(const Bipolar_Handle_t *hbip, uint32_t modeId);
 void bipolar_polHesap(Bipolar_Handle_t *hbip);

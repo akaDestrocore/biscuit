@@ -25,8 +25,8 @@ const Image_Hdr_t gImageHdr = {
     .image_hdr_version  = IMAGE_HDR_VERSION,
     .image_type         = IMAGE_TYPE_APP,
     .flags              = 0U,
-    .version_major      = 1U,
-    .version_minor      = 0U,
+    .version_major      = 0U,
+    .version_minor      = 1U,
     .version_patch      = 0U,
     .key_id             = 0U,
     .security_version   = 1U,
@@ -38,6 +38,6 @@ const Image_Hdr_t gImageHdr = {
     .ecdsa_signature    = {0},
     .git_sha            = GIT_COMMIT_HASH,
     .series             = 0xFFFFU,
-    .submodel           = 0xFFFFU
-    /* .reserved */
+    .submodel           = 0xFFFFU,
+    .reserved = { [0 ... IMAGE_HDR_RESERVED_SIZE - 1U] = 0xFFU }
 };

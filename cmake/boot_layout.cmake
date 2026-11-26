@@ -12,6 +12,7 @@ set(BOOT_FLASH_END  0x08100000)
 set(BOOT_BL_BASE    0x08000000)
 set(BOOT_BL_SIZE    0x4000)
 set(BOOT_APP_BASE   0x08004000)
+set(APP_OFFSET      0x4000)
 
 # ----------------------------------------------------------------------------
 # Tools
@@ -81,6 +82,7 @@ target_link_options(${APP_TARGET} PRIVATE
     -T${CMAKE_SOURCE_DIR}/linker/app.ld
     -Wl,-Map=${BOOT_APP_MAP}
 )
+
 set_property(TARGET ${APP_TARGET} APPEND PROPERTY
     LINK_DEPENDS ${CMAKE_SOURCE_DIR}/linker/app.ld)
 
@@ -90,7 +92,6 @@ add_custom_command(TARGET ${APP_TARGET} POST_BUILD
     COMMAND ${BOOT_PYTHON} ${CMAKE_SOURCE_DIR}/scripts/patch_image_header.py
             ${BOOT_APP_BIN_RAW} ${BOOT_APP_BIN}
             --base-addr ${BOOT_APP_BASE}
-            --flash-end ${BOOT_FLASH_END}
     BYPRODUCTS ${BOOT_APP_BIN_RAW} ${BOOT_APP_BIN}
     COMMENT "Generating app.bin and patching image header"
     VERBATIM
@@ -106,10 +107,7 @@ add_custom_command(
     OUTPUT ${BOOT_FIRMWARE_BIN}
     COMMAND ${BOOT_PYTHON} ${BOOT_MERGE_SCRIPT}
             ${BOOT_BL_BIN} ${BOOT_APP_BIN} ${BOOT_FIRMWARE_BIN}
-            --flash-base ${BOOT_FLASH_BASE}
-            --app-addr   ${BOOT_APP_BASE}
-            --bl-size    ${BOOT_BL_SIZE}
-            --flash-end  ${BOOT_FLASH_END}
+            --app-offset ${APP_OFFSET}
     DEPENDS ${BOOT_BL_BIN} ${BOOT_APP_BIN} ${BOOT_MERGE_SCRIPT}
     COMMENT "Merging bootloader  app > firmware.bin"
     VERBATIM

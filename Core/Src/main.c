@@ -24,6 +24,7 @@
 #include "bipolar.h"
 #include "genx.h"
 #include "nextion.h"
+#include "image.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -122,48 +123,46 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *pHtim) {
             HAL_GPIO_WritePin( ALARM_PWM_S_GPIO_Port, ALARM_PWM_S_Pin, GPIO_PIN_RESET);
         }
     }
+		
+	if ((TIM5 == pHtim->Instance) && ((DISABLE != gFeatures.mono1_cut_polypectomy) || (DISABLE != gFeatures.mono1_cut_papillotomes))) {
 
-#if (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO1_CUT_EN_PAPILLOTOMES)
-    if (TIM5 == pHtim->Instance) {
+		Monopolar_Handle_t *pH = gEndoMutex;
 
-        Monopolar_Handle_t *pH = gEndoMutex;
+		if ((NULL != pH) && (1U == pH->runtime.op.start)) {
 
-        if ((NULL != pH) && (1U == pH->runtime.op.start)) {
+			float cutWatt = gEndoCutWattPol;
+			float coagWatt = gEndoCoagWattPol;
+			uint32_t cutTicks = gEndoCutTicks;
+			uint8_t say = gEndoCutSay;
+			float dacVal;
 
-            float cutWatt = gEndoCutWattPol;
-            float coagWatt = gEndoCoagWattPol;
-            uint32_t cutTicks = gEndoCutTicks;
-            uint8_t say = gEndoCutSay;
-            float dacVal;
+			say++;
+			if (say <= cutTicks) {
 
-            say++;
-            if (say <= cutTicks) {
+				dacVal = ((0.000022f * cutWatt * cutWatt * cutWatt) - (0.0205f * cutWatt * cutWatt) + (10.25f * cutWatt) + 287.0f);
+				dacVal /= 10.0f;
 
-                dacVal = ((0.000022f * cutWatt * cutWatt * cutWatt) - (0.0205f * cutWatt * cutWatt) + (10.25f * cutWatt) + 287.0f);
-                dacVal /= 10.0f;
+				genx_dacUygula(dacVal);
+			}
 
-                genx_dacUygula(dacVal);
-            }
+			if (say > cutTicks) {
+				__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 108U);
+				HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
 
-            if (say > cutTicks) {
-                __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 108U);
-                HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
+				dacVal = ((0.000075f * coagWatt * coagWatt * coagWatt) - (0.0212f * coagWatt * coagWatt) + (3.2617f * coagWatt) + 34.4f);
 
-                dacVal = ((0.000075f * coagWatt * coagWatt * coagWatt) - (0.0212f * coagWatt * coagWatt) + (3.2617f * coagWatt) + 34.4f);
+				genx_dacUygula(dacVal);
+			}
 
-                genx_dacUygula(dacVal);
-            }
+			if (say >= (gEndoCoagTimer + cutTicks)) {
+				
+				say = 0U;
+				HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
+			}
 
-            if (say >= (gEndoCoagTimer + cutTicks)) {
-                
-                say = 0U;
-                HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
-            }
-
-            gEndoCutSay = say;
-        }
-    }
-#endif /* (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO1_CUT_EN_PAPILLOTOMES) */
+			gEndoCutSay = say;
+		}
+	}
 }
 /* USER CODE END 0 */
 
@@ -206,7 +205,9 @@ int main(void)
   MX_TIM14_Init();
   MX_TIM5_Init();
   /* USER CODE BEGIN 2 */
-      HAL_TIM_PWM_Stop(&htim13, TIM_CHANNEL_1);
+	genx_initConfig();
+
+    HAL_TIM_PWM_Stop(&htim13, TIM_CHANNEL_1);
     __HAL_TIM_SET_COMPARE(&htim13, TIM_CHANNEL_1,5U);    // 400Khz
     //
     HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
@@ -248,14 +249,10 @@ int main(void)
 
     (void)HAL_ADC_Start_DMA(&hadc1, (uint32_t *)gAdc1DmaBuff, ADC_CH_COUNT);
 
-	  selftest();
+	selftest();
 
     monopolar_init();
     bipolar_init();
-
-#if (0U != BIPOLAR2_COAG_EN_LIGATION) || (0U != BIPOLAR2_COAG_EN_SEALSURE) || (0U != BIPOLAR2_COAG_EN_TISSUELOCK)
-	genx_sendCmd("S0_acilma.sealOn.val=1");
-#endif /* (0U != BIPOLAR2_COAG_EN_LIGATION) || (0U != BIPOLAR2_COAG_EN_SEALSURE) || (0U != BIPOLAR2_COAG_EN_TISSUELOCK) */
 
     while (1)
     {

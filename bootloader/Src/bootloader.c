@@ -194,7 +194,13 @@ static void bl_initializeFirmware(void) {
         
         do {
             status = nextion_sendCmdBlocking("page 34", NEXTION_TIMEOUT_MS);
-        } while (NEXTION_STATUS_OK != status);
+        } while (NEXTION_STATUS_TIMEOUT == status);
+
+        status = NEXTION_STATUS_TIMEOUT;
+
+        do {
+            status = nextion_sendCmdBlocking("wepo 0,450", NEXTION_TIMEOUT_MS);
+        } while (NEXTION_STATUS_TIMEOUT == status);
 
         uint16_t model[2];
         memset(&model, 0x00, sizeof(model));
@@ -202,44 +208,96 @@ static void bl_initializeFirmware(void) {
         while (true != bl_waitRefCodeOk()) {
             // OK'ye tıklanmasını bekler
         }
+        
+        status = NEXTION_STATUS_TIMEOUT;
 
         // series
         do {
             status = nextion_getVarBlocking(&val, "get S34_model_ref.series.val", sizeof(val));
-        } while ((NEXTION_STATUS_OK != status) || (0 == val));
+        } while (NEXTION_STATUS_TIMEOUT == status);
 
         model[0] = (uint16_t)(val & 0xFFFFU);
+        status = NEXTION_STATUS_TIMEOUT;
 
         // submodel
         do {
             status = nextion_getVarBlocking(&val, "get S34_model_ref.submodel.val", sizeof(val));
-        } while ((NEXTION_STATUS_OK != status) || (0 == val));
+        } while (NEXTION_STATUS_TIMEOUT == status);
 
         model[1] = (uint16_t)(val & 0xFFFFU);
 
         (void)flash_write(APP_ADDR + offsetof(Image_Hdr_t, series), (uint8_t *)model, sizeof(model));
     }
 
-    do {
-        status = nextion_sendCmdBlocking("page 0", NEXTION_TIMEOUT_MS);
-    } while (NEXTION_STATUS_OK != status);
-
+    // ekrandaki model ref doğru mu
     do {
         status = nextion_getVarBlocking(&val, "get S0_acilma.modelRef.val", sizeof(val));
-    } while (NEXTION_STATUS_OK != status);
+    } while (NEXTION_STATUS_TIMEOUT == status);
 
     uint32_t modelRef = (*(const Image_Hdr_t *)APP_ADDR).series * 1000U + (*(const Image_Hdr_t *)APP_ADDR).submodel;
 
+    char numBuff[48];
+
     if (modelRef != val) {
 
-        uint8_t numBuff;
+        char tmp[10];
+        uint32_t n = 0U;
+        uint32_t p = (uint32_t)strlen("sys0=");
+
+        do { 
+            tmp[n++] = (char)('0' + (modelRef % 10U));
+            modelRef /= 10U; 
+        } while (0U != modelRef);
+
+        memcpy(numBuff, "sys0=", p);
+        while (0U != n) { 
+            numBuff[p++] = tmp[--n]; 
+        }
+        numBuff[p] = '\0';
+
+        status = NEXTION_STATUS_TIMEOUT;
+
+        do {
+            status = nextion_sendCmdBlocking(numBuff, NEXTION_TIMEOUT_MS);
+            if (NEXTION_STATUS_OK == status) {
+                status = nextion_sendCmdBlocking("wepo sys0,450", NEXTION_TIMEOUT_MS);
+            }
+        } while (NEXTION_STATUS_TIMEOUT == status);
+    }
+
+    // version major
+    do {
+        status = nextion_getVarBlocking(&val, "get S0_acilma.ver_major.val", sizeof(val));
+    } while (NEXTION_STATUS_TIMEOUT == status);
+
+    if (val != (*(const Image_Hdr_t *)APP_ADDR).version_major) {
+        
         memset(&numBuff, 0x00, sizeof(numBuff));
 
         do {
-            status = nextion_sendNum(&numBuff, sizeof(numBuff), "sys0=", modelRef);
-            status = nextion_sendCmdBlocking("wepo sys0,450", NEXTION_TIMEOUT_MS);
-        } while (NEXTION_STATUS_OK != status);
+            status = nextion_sendNum(numBuff, sizeof(numBuff), "S0_acilma.ver_major.val=", (*(const Image_Hdr_t *)APP_ADDR).version_major);
+        } while (NEXTION_STATUS_TIMEOUT == status);
     }
+
+    val = 0U;
+
+    // version minor
+    do {
+        status = nextion_getVarBlocking(&val, "get S0_acilma.ver_minor.val", sizeof(val));
+    } while (NEXTION_STATUS_TIMEOUT == status);
+
+    if (val != (*(const Image_Hdr_t *)APP_ADDR).version_minor) {
+        
+        memset(&numBuff, 0x00, sizeof(numBuff));
+
+        do {
+            status = nextion_sendNum(numBuff, sizeof(numBuff), "S0_acilma.ver_minor.val=", (*(const Image_Hdr_t *)APP_ADDR).version_minor);
+        } while (NEXTION_STATUS_TIMEOUT == status);
+    }
+
+    do {
+        status = nextion_sendCmdBlocking("page 0", NEXTION_TIMEOUT_MS);
+    } while (NEXTION_STATUS_TIMEOUT == status);
 }
 
 /**

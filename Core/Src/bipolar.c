@@ -12,20 +12,11 @@
 
 #include "genx.h"
 
-// Varsayılan modların kapatılması halinde
-#if (0U == BIPOLAR1_CUT_EN_CUTTING) || ((0U == BIPOLAR2_CUT_EN_CUTTING) && (0U != BIPOLAR2_COAG_EN_LIGATION))
-#error "BIPOLAR CUT: CUTTING modu kapatildi"
-#endif
-
-#if (0U == BIPOLAR1_COAG_EN_STANDARD)
-#error "BIPOLAR1 COAG: STANDARD modu kapatildi"
-#endif
-
-#if defined(REF_203) && (0U == BIPOLAR2_COAG_EN_LIGATION)
-#warning "BIPOLAR2 COAG: LIGATION modu kapatildi"
-#endif
-
 Bipolar_Handle_t *gBipolarHandSahibi = NULL;
+uint32_t gBipolar1CutMask = 0U;
+uint32_t gBipolar2CutMask = 0U;
+uint32_t gBipolar1CoagMask = 0U;
+uint32_t gBipolar2CoagMask = 0U;
 
 /* ============================================================
  * Mod tablosu
@@ -50,69 +41,46 @@ static const Bipolar_ModeInfo_t gBipolarModeTable[] = {
 /* ============================================================
  * Kanal yapılandırmaları
  * ============================================================*/
-#if (0 != BIPOLAR1_CUT_MASK)
-
 static const Bipolar_Config_t gBipolar1CutCfg = {
     .function           = BIPOLAR_ISLEV_CUT,
     .category           = BIPOLAR_CATEGORY_STANDARD,
-    .etkin_maske        = BIPOLAR1_CUT_MASK,
     .varsayilan_mod     = BIPOLAR_CUTMODE_CUTTING,
     .pWattGetCmd        = "S10_b1_cut_wat.USER_VALUE.val",
     .pModeGetCmd        = "S12_b1_cut_mod.USER_MODE.val",
     .pMainSetCmd        = "S1_anasayfa.n6.val=S10_b1_cut_wat.USER_VALUE.val"
 };
 
-#endif /* (0 != BIPOLAR1_CUT_MASK) */
-
-
-#if (0 != BIPOLAR1_COAG_MASK)
-
 static const Bipolar_Config_t gBipolar1CoagCfg = {
     .function           = BIPOLAR_ISLEV_COAG,
     .category           = BIPOLAR_CATEGORY_STANDARD,
-    .etkin_maske        = BIPOLAR1_COAG_MASK,
     .varsayilan_mod     = BIPOLAR_STD_COAGMODE_STANDARD,
     .pWattGetCmd        = "S11_b1_cog_wat.USER_VALUE.val",
     .pModeGetCmd        = "S13_b1_cog_mod.USER_MODE.val",
     .pMainSetCmd        = "S1_anasayfa.n7.val=S11_b1_cog_wat.USER_VALUE.val"
 };
 
-#endif /* (0 != BIPOLAR1_COAG_MASK) */
-
-
-#if (0 != BIPOLAR2_CUT_MASK)
-
 static const Bipolar_Config_t gBipolar2CutCfg = {
     .function           = BIPOLAR_ISLEV_CUT,
     .category           = BIPOLAR_CATEGORY_SEAL,
-    .etkin_maske        = BIPOLAR2_CUT_MASK,
     .varsayilan_mod     = BIPOLAR_CUTMODE_CUTTING,
     .pWattGetCmd        = "S14_b2_cut_wat.USER_VALUE.val",
     .pModeGetCmd        = "S16_b2_cut_mod.USER_MODE.val",
     .pMainSetCmd        = "S1_anasayfa.n4.val=S14_b2_cut_wat.USER_VALUE.val"
 };
 
-#endif /* (0 != BIPOLAR2_CUT_MASK) */
-
-
-#if (0 != BIPOLAR2_COAG_MASK)
 
 static const Bipolar_Config_t gBipolar2CoagCfg = {
     .function           = BIPOLAR_ISLEV_COAG,
     .category           = BIPOLAR_CATEGORY_SEAL,
-    .etkin_maske        = BIPOLAR2_COAG_MASK,
     .varsayilan_mod     = BIPOLAR_SEAL_COAGMODE_LIGATION,
     .pWattGetCmd        = "S15_b2_cog_wat.USER_VALUE.val",
     .pModeGetCmd        = "S17_b2_cog_mod.USER_MODE.val",
     .pMainSetCmd        = "S1_anasayfa.n5.val=S15_b2_cog_wat.USER_VALUE.val"
 };
 
-#endif /* (0 != BIPOLAR2_COAG_MASK) */
-
 /* ============================================================
  * Handle'lar
  * ============================================================*/
-#if (0 != BIPOLAR1_CUT_MASK)
 
 Bipolar_Handle_t gBipolar1Cut = {
     .pCfg = &gBipolar1CutCfg,
@@ -124,11 +92,6 @@ Bipolar_Handle_t gBipolar1Cut = {
     }
 };
 
-#endif /* (0 != BIPOLAR1_CUT_MASK) */
-
-
-#if (0 != BIPOLAR1_COAG_MASK)
-
 Bipolar_Handle_t gBipolar1Coag = {
     .pCfg = &gBipolar1CoagCfg,
     .runtime = { 
@@ -138,11 +101,6 @@ Bipolar_Handle_t gBipolar1Coag = {
         .pol = 10.0f 
     }
 };
-
-#endif /* (0 != BIPOLAR1_COAG_MASK) */
-
-
-#if (0 != BIPOLAR2_CUT_MASK)
 
 Bipolar_Handle_t gBipolar2Cut = {
     .pCfg = &gBipolar2CutCfg,
@@ -154,11 +112,6 @@ Bipolar_Handle_t gBipolar2Cut = {
     }
 };
 
-#endif /* (0 != BIPOLAR2_CUT_MASK) */
-
-
-#if (0 != BIPOLAR2_COAG_MASK)
-
 Bipolar_Handle_t gBipolar2Coag = {
     .pCfg = &gBipolar2CoagCfg,
     .runtime = { 
@@ -168,8 +121,6 @@ Bipolar_Handle_t gBipolar2Coag = {
         .pol = 10.0f 
     }
 };
-
-#endif /* (0 != BIPOLAR2_COAG_MASK) */
 
 
 /* ================================================================
@@ -185,26 +136,66 @@ static void bipolar_pwrKontrol(const Bipolar_Handle_t *pH);
  * ================================================================*/
 
 /**
+ * @brief gFeatures alanlarından bipolar mod maskelerini hesaplar
+ * @retval None
+ */
+void bipolar_maskInit(void) {
+
+    gBipolar1CutMask = MODE_BIT(BIPOLAR_CUTMODE_CUTTING,  gFeatures.bipolar1_cut_cutting)
+                     | MODE_BIT(BIPOLAR_CUTMODE_SCISSORS, gFeatures.bipolar1_cut_scissors)
+                     | MODE_BIT(BIPOLAR_CUTMODE_BIVAPO,   gFeatures.bipolar1_cut_bivapo)
+                     | MODE_BIT(BIPOLAR_CUTMODE_BIREZO,   gFeatures.bipolar1_cut_birezo);
+
+    gBipolar2CutMask = MODE_BIT(BIPOLAR_CUTMODE_CUTTING,  gFeatures.bipolar2_cut_cutting)
+                     | MODE_BIT(BIPOLAR_CUTMODE_SCISSORS, gFeatures.bipolar2_cut_scissors)
+                     | MODE_BIT(BIPOLAR_CUTMODE_BIVAPO,   gFeatures.bipolar2_cut_bivapo)
+                     | MODE_BIT(BIPOLAR_CUTMODE_BIREZO,   gFeatures.bipolar2_cut_birezo);
+
+    gBipolar1CoagMask = MODE_BIT(BIPOLAR_STD_COAGMODE_STANDARD,     gFeatures.bipolar1_coag_standard)
+                      | MODE_BIT(BIPOLAR_STD_COAGMODE_FORCED,       gFeatures.bipolar1_coag_forced)
+                      | MODE_BIT(BIPOLAR_STD_COAGMODE_STOP,         gFeatures.bipolar1_coag_stop)
+                      | MODE_BIT(BIPOLAR_STD_COAGMODE_START,        gFeatures.bipolar1_coag_start)
+                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_LIGATION,    gFeatures.bipolar1_coag_ligation)
+                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_SEALSURE,    gFeatures.bipolar1_coag_sealsure)
+                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_TISSUELOCK,  gFeatures.bipolar1_coag_tissuelock);
+
+    gBipolar2CoagMask = MODE_BIT(BIPOLAR_STD_COAGMODE_STANDARD,     gFeatures.bipolar2_coag_standard)
+                      | MODE_BIT(BIPOLAR_STD_COAGMODE_FORCED,       gFeatures.bipolar2_coag_forced)
+                      | MODE_BIT(BIPOLAR_STD_COAGMODE_STOP,         gFeatures.bipolar2_coag_stop)
+                      | MODE_BIT(BIPOLAR_STD_COAGMODE_START,        gFeatures.bipolar2_coag_start)
+                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_LIGATION,    gFeatures.bipolar2_coag_ligation)
+                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_SEALSURE,    gFeatures.bipolar2_coag_sealsure)
+                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_TISSUELOCK,  gFeatures.bipolar2_coag_tissuelock);
+
+    gBipolar1Cut.runtime.etkin_maske  = gBipolar1CutMask;
+    gBipolar1Coag.runtime.etkin_maske = gBipolar1CoagMask;
+    gBipolar2Cut.runtime.etkin_maske = gBipolar2CutMask;
+    gBipolar2Coag.runtime.etkin_maske = gBipolar2CoagMask;
+}
+
+/**
  * @brief Bütün bipolar kanallarını kanal kaydına ekler
  * @retval None
  */
 void bipolar_init(void) {
-    
-#if (0 != BIPOLAR1_CUT_MASK)
-    genx_kanalUygula(&gBipolar1Cut.runtime.op);
-#endif
 
-#if (0 != BIPOLAR1_COAG_MASK)
-    genx_kanalUygula(&gBipolar1Coag.runtime.op);
-#endif
+    bipolar_maskInit();
 
-#if (0 != BIPOLAR2_CUT_MASK)
-    genx_kanalUygula(&gBipolar2Cut.runtime.op);
-#endif
+    if (0 != BIPOLAR1_CUT_MASK) {
+        genx_kanalUygula(&gBipolar1Cut.runtime.op);
+    }
 
-#if (0 != BIPOLAR2_COAG_MASK)
-    genx_kanalUygula(&gBipolar2Coag.runtime.op);
-#endif
+    if (0 != BIPOLAR1_COAG_MASK) {
+        genx_kanalUygula(&gBipolar1Coag.runtime.op);
+    }
+
+    if (0 != BIPOLAR2_CUT_MASK) {
+        genx_kanalUygula(&gBipolar2Cut.runtime.op);
+    }
+
+    if (0 != BIPOLAR2_COAG_MASK) {
+        genx_kanalUygula(&gBipolar2Coag.runtime.op);
+    }
 
 }
 
@@ -214,21 +205,21 @@ void bipolar_init(void) {
  */
 void bipolar_yonet(void) {
 
-#if (0 != BIPOLAR1_CUT_MASK)
-    bipolar_yonetCut(&gBipolar1Cut);
-#endif
+    if (0 != BIPOLAR1_CUT_MASK) {
+        bipolar_yonetCut(&gBipolar1Cut);
+    }
 
-#if (0 != BIPOLAR1_COAG_MASK)
-    bipolar_yonetCoag(&gBipolar1Coag);
-#endif
+    if (0 != BIPOLAR1_COAG_MASK) {
+        bipolar_yonetCoag(&gBipolar1Coag);
+    }
 
-#if (0 != BIPOLAR2_CUT_MASK)
-    bipolar_yonetCut(&gBipolar2Cut);
-#endif
+    if (0 != BIPOLAR2_CUT_MASK) {
+        bipolar_yonetCut(&gBipolar2Cut);
+    }
 
-#if (0 != BIPOLAR2_COAG_MASK)
-    bipolar_yonetCoag(&gBipolar2Coag);
-#endif
+    if (0 != BIPOLAR2_COAG_MASK) {
+        bipolar_yonetCoag(&gBipolar2Coag);
+    }
 
 }
 
@@ -244,7 +235,7 @@ bool bipolar_modEtkinMi(const Bipolar_Handle_t *pH, uint32_t modeId) {
         return false;
     }
 
-    return (0U != (pH->pCfg->etkin_maske & (1UL << modeId)));
+    return (0U != (pH->runtime.etkin_maske & (1UL << modeId)));
 }
 
 
@@ -307,7 +298,6 @@ static void bipolar_ledAc(Bipolar_Function_e func, bool aktifMi) {
     HAL_GPIO_WritePin(BIPOLAR_LED_BEYAZ_GPIO_Port, BIPOLAR_LED_BEYAZ_Pin, (true == aktifMi) ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
-#if (0 != BIPOLAR1_CUT_MASK) || (0 != BIPOLAR2_CUT_MASK)
 /**
  * @brief Bipolar CUT çıkış gücü ölçümü, koruma, başlatma ve durdurma
  * @param pH Kanal handle'ı
@@ -430,10 +420,7 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
         (void)genx_sendCmd("tsw 255,1");
     }
 }
-#endif /* (0 != BIPOLAR1_CUT_MASK) || (0 != BIPOLAR2_CUT_MASK) */
 
-
-#if (0 != BIPOLAR1_COAG_MASK) || (0 != BIPOLAR2_COAG_MASK)
 /**
  * @brief Bipolar COAG çıkış gücü ölçümü, koruma, başlatma, durdurma, autostop
  * @param pH Kanal handle'ı
@@ -585,7 +572,6 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != BIPOLAR1_COAG_MASK) || (0 != BIPOLAR2_COAG_MASK) */
 
 /**
  * @brief Mod tablosunda (function, modeId) kombinasyonunu arar

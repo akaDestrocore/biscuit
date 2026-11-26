@@ -1,0 +1,7 @@
+name: STM32 Sidekick KB MCP
+version: 0.0.1
+schema: v1
+mcpServers:
+  - name: stm32-sidekick-kb
+    url: https://stm32-sidekick.mcp.st.com/mcp/
+    env: {}

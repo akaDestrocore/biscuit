@@ -14,32 +14,24 @@
 
 #include "genx.h"
 
-// Varsayılan modların kapatılması halinde
-#if (0U == MONO1_CUT_EN_CUT) || (0U == MONO2_CUT_EN_CUT)
-#error "MONO CUT: CUT kapatildi"
-#endif
-
-#if (0U == MONO1_COAG_EN_CONTACT) || (0U == MONO2_COAG_EN_CONTACT)
-#error "MONO COAG: CONTACT kapatildi"
-#endif
+uint32_t gMono1CutMask = 0U;
+uint32_t gMono2CutMask = 0U;
+uint32_t gMono1CoagMask = 0U;
+uint32_t gMono2CoagMask = 0U;
 
 /* ============================================================
  * Kanal yapılandırmaları
  * ============================================================*/
-
-#if (0 != MONO1_CUT_MASK)
-
 static const Monopolar_Config_t gMono1CutCfg = {
     .function = MONOPOLAR_ISLEV_CUT,
     .relay_pin = MONO1_RELAY_Pin,
     .mux_ch = MUX_MONO_CUT,
-    .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin   },
-    .led_aktif = { MONO1_LED_SARI_GPIO_Port, MONO1_LED_SARI_Pin     },
-    .kalem = { MONO1_KALEM_CUT_GPIO_Port, MONO1_KALEM_CUT_Pin   },
-    .pedal = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
+    .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin },
+    .led_aktif = { MONO1_LED_SARI_GPIO_Port, MONO1_LED_SARI_Pin },
+    .kalem = { MONO1_KALEM_CUT_GPIO_Port, MONO1_KALEM_CUT_Pin },
+    .pedal = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin },
     .pedal_id = PEDAL_MONO1,
     .pHataBayrak = &gMono1Koruma,
-    .etkin_maske = MONO1_CUT_MASK,
     .varsayilan_mod = MONOPOLAR_CUTMODE_CUT,
     .max_watt = 400U,
     .pWattGetCmd = "S2_m1_cut_watt.USER_VALUE.val",
@@ -47,22 +39,16 @@ static const Monopolar_Config_t gMono1CutCfg = {
     .pMainSetCmd = "S1_anasayfa.n0.val=S2_m1_cut_watt.USER_VALUE.val"
 };
 
-#endif /* (0 != MONO1_CUT_MASK) */
-
-
-#if (0 != MONO1_COAG_MASK)
-
 static const Monopolar_Config_t gMono1CoagCfg = {
     .function = MONOPOLAR_ISLEV_COAG,
     .relay_pin = MONO1_RELAY_Pin,
     .mux_ch = MUX_MONO_COAG,
-    .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin   },
-    .led_aktif = { MONO1_LED_MAVI_GPIO_Port, MONO1_LED_MAVI_Pin     },
+    .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin },
+    .led_aktif = { MONO1_LED_MAVI_GPIO_Port, MONO1_LED_MAVI_Pin },
     .kalem = { MONO1_KALEM_COAG_GPIO_Port, MONO1_KALEM_COAG_Pin },
     .pedal = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
     .pedal_id = PEDAL_MONO1,
     .pHataBayrak = &gMono1Koruma,
-    .etkin_maske = MONO1_COAG_MASK,
     .varsayilan_mod = MONOPOLAR_COAGMODE_CONTACT,
     .max_watt = 120U,
     .pWattGetCmd = "S4_m1_cog_watt.USER_VALUE.val",
@@ -70,22 +56,16 @@ static const Monopolar_Config_t gMono1CoagCfg = {
     .pMainSetCmd = "S1_anasayfa.n1.val=S4_m1_cog_watt.USER_VALUE.val"
 };
 
-#endif /* (0 != MONO1_CUT_MASK) */
-
-
-#if (0 != MONO2_CUT_MASK)
-
 static const Monopolar_Config_t gMono2CutCfg = {
     .function = MONOPOLAR_ISLEV_CUT,
     .relay_pin = MONO2_RELAY_Pin,
     .mux_ch = MUX_MONO_CUT,
-    .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin   },
-    .led_aktif = { MONO2_LED_SARI_GPIO_Port, MONO2_LED_SARI_Pin     },
-    .kalem = { MONO2_KALEM_CUT_GPIO_Port, MONO2_KALEM_CUT_Pin   },
-    .pedal = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin     },
+    .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin },
+    .led_aktif = { MONO2_LED_SARI_GPIO_Port, MONO2_LED_SARI_Pin },
+    .kalem = { MONO2_KALEM_CUT_GPIO_Port, MONO2_KALEM_CUT_Pin },
+    .pedal = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin },
     .pedal_id = PEDAL_MONO2,
     .pHataBayrak = &gMono2Koruma,
-    .etkin_maske = MONO2_CUT_MASK,
     .varsayilan_mod = MONOPOLAR_CUTMODE_CUT,
     .max_watt = 400U,
     .pWattGetCmd = "S6_m2_cut_watt.USER_VALUE.val",
@@ -93,30 +73,22 @@ static const Monopolar_Config_t gMono2CutCfg = {
     .pMainSetCmd = "S1_anasayfa.n2.val=S6_m2_cut_watt.USER_VALUE.val"
 };
 
-#endif /* (0 != MONO2_CUT_MASK) */
-
-
-#if (0 != MONO2_COAG_MASK)
-
 static const Monopolar_Config_t gMono2CoagCfg = {
     .function = MONOPOLAR_ISLEV_COAG,
     .relay_pin = MONO2_RELAY_Pin,
     .mux_ch = MUX_MONO_COAG,
-    .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin   },
-    .led_aktif = { MONO2_LED_MAVI_GPIO_Port, MONO2_LED_MAVI_Pin     },
+    .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin },
+    .led_aktif = { MONO2_LED_MAVI_GPIO_Port, MONO2_LED_MAVI_Pin },
     .kalem = { MONO2_KALEM_COAG_GPIO_Port, MONO2_KALEM_COAG_Pin },
-    .pedal = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin   },
+    .pedal = { CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin },
     .pedal_id = PEDAL_MONO2,
     .pHataBayrak = &gMono2Koruma,
-    .etkin_maske = MONO2_COAG_MASK,
     .varsayilan_mod = MONOPOLAR_COAGMODE_CONTACT,
     .max_watt = 120U,
     .pWattGetCmd = "S8_m2_cog_watt.USER_VALUE.val",
     .pModeGetCmd = "S9_m2_cog_mod.USER_MODE.val",
     .pMainSetCmd = "S1_anasayfa.n3.val=S8_m2_cog_watt.USER_VALUE.val"
 };
-
-#endif /* (0 != MONO2_COAG_MASK) */
 
 /* ============================================================
  * TIM5 (endocut)
@@ -131,7 +103,6 @@ volatile uint16_t gEndoCoagTimer = 1U;
 /* ============================================================
  * Handle'lar
  * ============================================================*/
-#if (0 != MONO1_CUT_MASK)
 
 Monopolar_Handle_t gMono1Cut = {
     .pCfg = &gMono1CutCfg,
@@ -142,11 +113,6 @@ Monopolar_Handle_t gMono1Cut = {
     }
 };
 
-#endif /* (0 != MONO1_CUT_MASK) */
-
-
-#if (0 != MONO1_COAG_MASK)
-
 Monopolar_Handle_t gMono1Coag = {
     .pCfg = &gMono1CoagCfg,
     .runtime = {
@@ -155,11 +121,6 @@ Monopolar_Handle_t gMono1Coag = {
         .pol = 10.0f
     }
 };
-
-#endif /* (0 != MONO1_COAG_MASK) */
-
-
-#if (0 != MONO2_CUT_MASK)
 
 Monopolar_Handle_t gMono2Cut = {
     .pCfg = &gMono2CutCfg,
@@ -170,11 +131,6 @@ Monopolar_Handle_t gMono2Cut = {
     }
 };
 
-#endif /* (0 != MONO2_CUT_MASK) */
-
-
-#if (0 != MONO2_COAG_MASK)
-
 Monopolar_Handle_t gMono2Coag = {
     .pCfg = &gMono2CoagCfg,
     .runtime = {
@@ -183,8 +139,6 @@ Monopolar_Handle_t gMono2Coag = {
         .pol = 10.0f
     }
 };
-
-#endif /* (0 != MONO1_COAG_MASK) */
 
 /* ============================================================
  * Özel fonksiyon prototipleri
@@ -199,38 +153,59 @@ static void monopolar_stopCut(Monopolar_Handle_t *pH);
 static void monopolar_yonetCoag(Monopolar_Handle_t *pH);
 static void monopolar_coagContact(Monopolar_Handle_t *pH);
 static void monopolar_stopCoag(Monopolar_Handle_t *pH);
-
-#if (0 != MONO1_CUT_EN_BLEND1) || (0 != MONO2_CUT_EN_BLEND1)
-    static void monopolar_cutBlend1(Monopolar_Handle_t *pH);
-#endif
-
-#if (0 != MONO1_CUT_EN_BLEND2) || (0 != MONO2_CUT_EN_BLEND2)
-    static void monopolar_cutBlend2(Monopolar_Handle_t *pH);
-#endif
-
-#if (0 != MONO1_CUT_EN_BLEND3) || (0 != MONO2_CUT_EN_BLEND3)
-    static void monopolar_cutBlend3(Monopolar_Handle_t *pH);
-#endif
-
-#if (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO1_CUT_EN_PAPILLOTOMES) || (0 != MONO2_CUT_EN_POLYPECTOMY) || (0 != MONO2_CUT_EN_PAPILLOTOMES)
-    static void monopolar_cutEndo(Monopolar_Handle_t *pH);
-#endif
-
-#if (0 != MONO1_COAG_EN_SPRAY1) || (0 != MONO2_COAG_EN_SPRAY1)
-    static void monopolar_coagSpray1(Monopolar_Handle_t *pH);
-#endif
-
-#if (0 != MONO1_COAG_EN_SPRAY2) || (0 != MONO2_COAG_EN_SPRAY2)
-    static void monopolar_coagSpray2(Monopolar_Handle_t *pH);
-#endif
-
-#if (0 != MONO1_COAG_EN_SPRAY3) || (0 != MONO2_COAG_EN_SPRAY3) || (0 != MONO1_COAG_EN_FULGURATION) || (0 != MONO2_COAG_EN_FULGURATION)
-    static void monopolar_coagSpray3(Monopolar_Handle_t *pH);
-#endif
+static void monopolar_cutBlend1(Monopolar_Handle_t *pH);
+static void monopolar_cutBlend2(Monopolar_Handle_t *pH);
+static void monopolar_cutBlend3(Monopolar_Handle_t *pH);
+static void monopolar_cutEndo(Monopolar_Handle_t *pH);
+static void monopolar_coagSpray1(Monopolar_Handle_t *pH);
+static void monopolar_coagSpray2(Monopolar_Handle_t *pH);
+static void monopolar_coagSpray3(Monopolar_Handle_t *pH);
 
 /* ============================================================
  * Genel API
  * ============================================================*/
+
+/**
+ * @brief gFeatures alanlarından monopolar mod maskelerini hesaplar
+ * @retval None
+ */
+void monopolar_maskInit(void) {
+
+    gMono1CutMask = MODE_BIT(MONOPOLAR_CUTMODE_CUT,         gFeatures.mono1_cut_cut)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_BLEND1,      gFeatures.mono1_cut_blend1)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_BLEND2,      gFeatures.mono1_cut_blend2)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_BLEND3,      gFeatures.mono1_cut_blend3)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_POLYPECTOMY, gFeatures.mono1_cut_polypectomy)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_PAPILLOTOMES,gFeatures.mono1_cut_papillotomes)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_RESECTION1,  gFeatures.mono1_cut_resection1)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_RESECTION2,  gFeatures.mono1_cut_resection2);
+
+    gMono2CutMask = MODE_BIT(MONOPOLAR_CUTMODE_CUT,         gFeatures.mono2_cut_cut)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_BLEND1,      gFeatures.mono2_cut_blend1)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_BLEND2,      gFeatures.mono2_cut_blend2)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_BLEND3,      gFeatures.mono2_cut_blend3)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_POLYPECTOMY, gFeatures.mono2_cut_polypectomy)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_PAPILLOTOMES,gFeatures.mono2_cut_papillotomes)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_RESECTION1,  gFeatures.mono2_cut_resection1)
+                  | MODE_BIT(MONOPOLAR_CUTMODE_RESECTION2,  gFeatures.mono2_cut_resection2);
+
+    gMono1CoagMask = MODE_BIT(MONOPOLAR_COAGMODE_CONTACT,     gFeatures.mono1_coag_contact)
+                   | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY1,      gFeatures.mono1_coag_spray1)
+                   | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY2,      gFeatures.mono1_coag_spray2)
+                   | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY3,      gFeatures.mono1_coag_spray3)
+                   | MODE_BIT(MONOPOLAR_COAGMODE_FULGURATION, gFeatures.mono1_coag_fulguration);
+
+    gMono2CoagMask = MODE_BIT(MONOPOLAR_COAGMODE_CONTACT,     gFeatures.mono2_coag_contact)
+                   | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY1,      gFeatures.mono2_coag_spray1)
+                   | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY2,      gFeatures.mono2_coag_spray2)
+                   | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY3,      gFeatures.mono2_coag_spray3)
+                   | MODE_BIT(MONOPOLAR_COAGMODE_FULGURATION, gFeatures.mono2_coag_fulguration);
+
+    gMono1Cut.runtime.etkin_maske = gMono1CutMask;
+    gMono2Cut.runtime.etkin_maske  = gMono2CutMask;
+    gMono1Coag.runtime.etkin_maske = gMono1CoagMask;
+    gMono2Coag.runtime.etkin_maske = gMono2CoagMask;
+}
 
 /**
  * @brief Monopolar kanalları kanal kaydına ekler
@@ -238,21 +213,23 @@ static void monopolar_stopCoag(Monopolar_Handle_t *pH);
  */
 void monopolar_init(void) {
 
-#if (0 != MONO1_CUT_MASK)
-    genx_kanalUygula(&gMono1Cut.runtime.op);
-#endif
+    monopolar_maskInit();
 
-#if (0 != MONO1_COAG_MASK)
-    genx_kanalUygula(&gMono1Coag.runtime.op);
-#endif
+    if (0 != MONO1_CUT_MASK) {
+        genx_kanalUygula(&gMono1Cut.runtime.op);
+    }
 
-#if (0 != MONO2_CUT_MASK)
-    genx_kanalUygula(&gMono2Cut.runtime.op);
-#endif
+    if (0 != MONO1_COAG_MASK) {
+        genx_kanalUygula(&gMono1Coag.runtime.op);
+    }
 
-#if (0 != MONO2_COAG_MASK)
-    genx_kanalUygula(&gMono2Coag.runtime.op);
-#endif
+    if (0 != MONO2_CUT_MASK) {
+        genx_kanalUygula(&gMono2Cut.runtime.op);
+    }
+
+    if (0 != MONO2_COAG_MASK) {
+        genx_kanalUygula(&gMono2Coag.runtime.op);
+    }
 
 }
 
@@ -262,22 +239,10 @@ void monopolar_init(void) {
  */
 void monopolar_yonet(void) {
 
-#if (0 != MONO1_CUT_MASK)
     monopolar_yonetCut(&gMono1Cut);
-#endif
-
-#if (0 != MONO1_COAG_MASK)
     monopolar_yonetCoag(&gMono1Coag);
-#endif
-
-#if (0 != MONO2_CUT_MASK)
     monopolar_yonetCut(&gMono2Cut);
-#endif
-
-#if (0 != MONO2_COAG_MASK)
     monopolar_yonetCoag(&gMono2Coag);
-#endif
-
 }
 
 /**
@@ -292,7 +257,7 @@ bool monopolar_modEtkinMi(const Monopolar_Handle_t *pH, uint32_t modeId) {
         return false;
     }
 
-    return (0U != (pH->pCfg->etkin_maske & (1UL << modeId)));
+    return (0U != (pH->runtime.etkin_maske & (1UL << modeId)));
 }
 
 
@@ -448,8 +413,6 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
     pRt->pol = pol;
 }
 
-
-#if (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO1_CUT_EN_PAPILLOTOMES)
 /**
  * @brief Endo ayarlarını TIM5 kesmesinin kullandığı değerlere çevirir
  * @param pH Kanal handle'ı
@@ -502,7 +465,6 @@ void monopolar_endoHesap(const Monopolar_Handle_t *pH) {
         gEndoCoagTimer = (uint16_t)(gEndoCoagSure);
     }
 }
-#endif /* (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO1_CUT_EN_PAPILLOTOMES) */
 
 
 /**
@@ -528,7 +490,6 @@ bool monopolar_modKontrol(Monopolar_Handle_t *pH) {
  * Yardımcı fonksiyonlar
  * ================================================================*/
 
-#if (0 != MONO1_CUT_MASK) || (0 != MONO2_CUT_MASK)
 /**
  * @brief Start bayrağına göre mod fonksiyonunu veya durdurmayı çağırır
  * @param pH Kanal handle'ı
@@ -557,36 +518,33 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
 
                 case MONOPOLAR_CUTMODE_BLEND1: {
                     
-                    #if (0 != MONO1_CUT_EN_BLEND1) || (0 != MONO2_CUT_EN_BLEND1)
+                    if ((DISABLE != gFeatures.mono1_cut_blend1) || (DISABLE != gFeatures.mono2_cut_blend1)) {
 
-                    monopolar_cutBlend1(pH);
-                    pwrOkundu = true;
-
-                    #endif
+                        monopolar_cutBlend1(pH);
+                        pwrOkundu = true;
+                    }
 
                     break;
                 }
 
                 case MONOPOLAR_CUTMODE_BLEND2: {
                     
-                    #if (0 != MONO1_CUT_EN_BLEND2) || (0 != MONO2_CUT_EN_BLEND2)
+                    if ((DISABLE != gFeatures.mono1_cut_blend2) || (DISABLE != gFeatures.mono2_cut_blend2)) {
                     
-                    monopolar_cutBlend2(pH);
-                    pwrOkundu = true;
-                    
-                    #endif
+                        monopolar_cutBlend2(pH);
+                        pwrOkundu = true;
+                    }
 
                     break;
                 }
 
                 case MONOPOLAR_CUTMODE_BLEND3: {
 
-                    #if (0 != MONO1_CUT_EN_BLEND3) || (0 != MONO2_CUT_EN_BLEND3)
+                    if ((DISABLE != gFeatures.mono1_cut_blend3) || (DISABLE != gFeatures.mono2_cut_blend3)) {
                     
-                    monopolar_cutBlend3(pH);
-                    pwrOkundu = true;
-                    
-                    #endif
+                        monopolar_cutBlend3(pH);
+                        pwrOkundu = true;
+                    }
                     
                     break;
                 }
@@ -594,11 +552,11 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
                 case MONOPOLAR_CUTMODE_POLYPECTOMY:
                 case MONOPOLAR_CUTMODE_PAPILLOTOMES: {
 
-                    #if (0 != MONO1_CUT_EN_PAPILLOTOMES) || (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO2_CUT_EN_PAPILLOTOMES) || (0 != MONO2_CUT_EN_POLYPECTOMY)
+                    if ((DISABLE != gFeatures.mono1_cut_papillotomes) || (DISABLE != gFeatures.mono1_cut_polypectomy) 
+                    || (DISABLE != gFeatures.mono2_cut_papillotomes) || (DISABLE != gFeatures.mono2_cut_polypectomy)) {
                     
-                    monopolar_cutEndo(pH);
-                    
-                    #endif
+                        monopolar_cutEndo(pH);
+                    }
                     
                     break;
                 }
@@ -624,10 +582,7 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
         monopolar_stopCut(pH);
     }
 }
-#endif /* (0 != MONO1_CUT_MASK) || (0 != MONO2_CUT_MASK) */
 
-
-#if (0 != MONO1_CUT_EN_CUT) || (0 != MONO2_CUT_EN_CUT)
 /**
  * @brief CUT/RESECTION1/RESECTION2 başlatma ve çıkış gücü izleme
  * @param pH Kanal handle'ı
@@ -682,10 +637,7 @@ static void monopolar_cutCut(Monopolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != MONO1_CUT_EN_CUT) || (0 != MONO2_CUT_EN_CUT) */
 
-
-#if (0 != MONO1_CUT_MASK) || (0 != MONO1_COAG_MASK) || (0 != MONO2_CUT_MASK) || (0 != MONO2_COAG_MASK)
 /**
  * @brief Çıkış sahipliğini alır ve kanalı donanımsal olarak açar
  * @param pH Kanal handle'ı
@@ -739,7 +691,6 @@ static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
 
     return basladiMi;
 }
-#endif /* (0 != MONO1_CUT_MASK) || (0 != MONO1_COAG_MASK) || (0 != MONO2_CUT_MASK) || (0 != MONO2_COAG_MASK) */
 
 /**
  * @brief Kanalı aktif duruma geçirir ve LED'lerini yakar
@@ -764,8 +715,6 @@ static void monopolar_ledAc(const Monopolar_Config_t *pCfg, bool aktifMi) {
     HAL_GPIO_WritePin(pCfg->led_beyaz.pPort, pCfg->led_beyaz.pin, (true == aktifMi) ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
-
-#if (0 != MONO1_CUT_MASK) || (0 != MONO2_CUT_MASK)
 /**
  * @brief CUT çıkışını kapatır ve çıkış sahipliğini bırakır
  * @param pH Kanal handle'ı
@@ -805,10 +754,7 @@ static void monopolar_stopCut(Monopolar_Handle_t *pH) {
 
     (void)genx_sendCmd("tsw 255,1");
 }
-#endif /* (0 != MONO1_CUT_MASK) || (0 != MONO2_CUT_MASK) */
 
-
-#if (0 != MONO1_CUT_EN_BLEND1) || (0 != MONO2_CUT_EN_BLEND1)
 /**
  * @brief BLEND1 başlatma ve çıkış gücü izleme
  * @param pH Kanal handle'ı
@@ -863,10 +809,7 @@ static void monopolar_cutBlend1(Monopolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != MONO1_CUT_EN_BLEND1) || (0 != MONO2_CUT_EN_BLEND1) */
 
-
-#if (0 != MONO1_CUT_EN_BLEND2) || (0 != MONO2_CUT_EN_BLEND2)
 /**
  * @brief BLEND2 başlatma ve çıkış gücü izleme
  * @param pH Kanal handle'ı
@@ -922,10 +865,7 @@ static void monopolar_cutBlend2(Monopolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != MONO1_CUT_EN_BLEND2) || (0 != MONO2_CUT_EN_BLEND2) */
 
-
-#if (0 != MONO1_CUT_EN_BLEND3) || (0 != MONO2_CUT_EN_BLEND3)
 /**
  * @brief BLEND3 başlatma ve çıkış gücü izleme
  * @param pH Kanal handle'ı
@@ -979,10 +919,7 @@ static void monopolar_cutBlend3(Monopolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != MONO1_CUT_EN_BLEND3) || (0 != MONO2_CUT_EN_BLEND3) */
 
-
-#if (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO1_CUT_EN_PAPILLOTOMES) || (0 != MONO2_CUT_EN_POLYPECTOMY) || (0 != MONO2_CUT_EN_PAPILLOTOMES)
 /**
  * @brief Endocut başlatma
  * @param pH Kanal handle'ı
@@ -1000,10 +937,7 @@ static void monopolar_cutEndo(Monopolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != MONO1_CUT_EN_POLYPECTOMY) || (0 != MONO1_CUT_EN_PAPILLOTOMES) || (0 != MONO2_CUT_EN_POLYPECTOMY) || (0 != MONO2_CUT_EN_PAPILLOTOMES) */
 
-
-#if (0 != MONO1_COAG_MASK) || (0 != MONO2_COAG_MASK)
 /**
  * @brief Start bayrağına göre mod fonksiyonunu veya durdurmayı çağırır
  * @param pH Kanal handle'ı
@@ -1026,20 +960,19 @@ static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
 
                 case MONOPOLAR_COAGMODE_SPRAY1: {
 
-                    #if (0 != MONO1_COAG_EN_SPRAY1) || (0 != MONO2_COAG_EN_SPRAY1)
+                    if ((DISABLE != gFeatures.mono1_coag_spray1) || (DISABLE != gFeatures.mono2_coag_spray1)) {
                         monopolar_coagSpray1(pH);
-                    #endif
+                    }
 
                     break;
                 }
 
                 case MONOPOLAR_COAGMODE_SPRAY2: {
 
-                    #if (0 != MONO1_COAG_EN_SPRAY2) || (0 != MONO2_COAG_EN_SPRAY2)
+                    if ((DISABLE != gFeatures.mono1_coag_spray2) || (DISABLE != gFeatures.mono2_coag_spray2)) {
                     
-                    monopolar_coagSpray2(pH);
-                    
-                    #endif
+                        monopolar_coagSpray2(pH);
+                    }
                     
                     break;
                 }
@@ -1047,11 +980,11 @@ static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
                 case MONOPOLAR_COAGMODE_SPRAY3:
                 case MONOPOLAR_COAGMODE_FULGURATION: {
                     
-                    #if (0 != MONO1_COAG_EN_SPRAY3) || (0 != MONO2_COAG_EN_SPRAY3) || (0 != MONO1_COAG_EN_FULGURATION) || (0 != MONO2_COAG_EN_FULGURATION)
+                    if ((DISABLE != gFeatures.mono1_coag_spray3) || (DISABLE != gFeatures.mono2_coag_spray3) 
+                    || (DISABLE != gFeatures.mono1_coag_fulguration) || (DISABLE != gFeatures.mono2_coag_fulguration)) {
                     
-                    monopolar_coagSpray3(pH);
-                    
-                    #endif
+                        monopolar_coagSpray3(pH);
+                    }
                     
                     break;
                 }
@@ -1073,10 +1006,7 @@ static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
         monopolar_stopCoag(pH);
     }
 }
-#endif /* (0 != MONO1_COAG_MASK) || (0 != MONO2_COAG_MASK) */
 
-
-#if (0 != MONO1_COAG_EN_CONTACT) || (0 != MONO2_COAG_EN_CONTACT)
 /**
  * @brief COAG CONTACT başlatma
  * @param pH Kanal handle'ı
@@ -1097,10 +1027,7 @@ static void monopolar_coagContact(Monopolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != MONO1_COAG_EN_CONTACT) || (0 != MONO2_COAG_EN_CONTACT) */
 
-
-#if (0 != MONO1_COAG_EN_SPRAY1) || (0 != MONO2_COAG_EN_SPRAY1)
 /**
  * @brief COAG SPRAY1 başlatma
  * @param pH Kanal handle'ı
@@ -1121,10 +1048,7 @@ static void monopolar_coagSpray1(Monopolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != MONO1_COAG_EN_SPRAY1) || (0 != MONO2_COAG_EN_SPRAY1) */
 
-
-#if (0 != MONO1_COAG_EN_SPRAY2) || (0 != MONO2_COAG_EN_SPRAY2)
 /**
  * @brief COAG SPRAY2 başlatma
  * @param pH Kanal handle'ı
@@ -1144,10 +1068,7 @@ static void monopolar_coagSpray2(Monopolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != MONO1_COAG_EN_SPRAY2) || (0 != MONO2_COAG_EN_SPRAY2) */
 
-
-#if (0 != MONO1_COAG_EN_SPRAY3) || (0 != MONO2_COAG_EN_SPRAY3) || (0 != MONO1_COAG_EN_FULGURATION) || (0 != MONO2_COAG_EN_FULGURATION)
 /**
  * @brief COAG SPRAY3 ve FULGURATION başlatma
  * @param pH Kanal handle'ı
@@ -1167,10 +1088,7 @@ static void monopolar_coagSpray3(Monopolar_Handle_t *pH) {
         }
     }
 }
-#endif /* (0 != MONO1_COAG_EN_SPRAY3) || (0 != MONO2_COAG_EN_SPRAY3) || (0 != MONO1_COAG_EN_FULGURATION) || (0 != MONO2_COAG_EN_FULGURATION) */
 
-
-#if (0 != MONO1_COAG_MASK) || (0 != MONO2_COAG_MASK)
 /**
  * @brief COAG çıkışını kapatır ve çıkış sahipliğini bırakır
  * @param pH Kanal handle'ı
@@ -1204,4 +1122,3 @@ static void monopolar_stopCoag(Monopolar_Handle_t *pH) {
     genx_delay(300U);
     (void)genx_sendCmd("tsw 255,1");
 }
-#endif /* (0 != MONO1_COAG_MASK) || (0 != MONO2_COAG_MASK) */

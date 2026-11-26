@@ -58,38 +58,15 @@ typedef enum {
  * Mod açma/kapama maskeleri
  * ============================================================*/
 
-#define MONO1_CUT_MASK ( MODE_BIT(MONOPOLAR_CUTMODE_CUT, MONO1_CUT_EN_CUT) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_BLEND1, MONO1_CUT_EN_BLEND1) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_BLEND2, MONO1_CUT_EN_BLEND2) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_BLEND3, MONO1_CUT_EN_BLEND3) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_POLYPECTOMY, MONO1_CUT_EN_POLYPECTOMY) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_PAPILLOTOMES, MONO1_CUT_EN_PAPILLOTOMES) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_RESECTION1, MONO1_CUT_EN_RESECTION1) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_RESECTION2, MONO1_CUT_EN_RESECTION2) )
+extern uint32_t gMono1CutMask;
+extern uint32_t gMono2CutMask;
+extern uint32_t gMono1CoagMask;
+extern uint32_t gMono2CoagMask;
 
-
-#define MONO2_CUT_MASK ( MODE_BIT(MONOPOLAR_CUTMODE_CUT, MONO2_CUT_EN_CUT) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_BLEND1, MONO2_CUT_EN_BLEND1) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_BLEND2, MONO2_CUT_EN_BLEND2) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_BLEND3, MONO2_CUT_EN_BLEND3) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_POLYPECTOMY, MONO2_CUT_EN_POLYPECTOMY) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_PAPILLOTOMES, MONO2_CUT_EN_PAPILLOTOMES) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_RESECTION1, MONO2_CUT_EN_RESECTION1) \
-                        | MODE_BIT(MONOPOLAR_CUTMODE_RESECTION2, MONO2_CUT_EN_RESECTION2) )
-
-
-#define MONO1_COAG_MASK ( MODE_BIT(MONOPOLAR_COAGMODE_CONTACT, MONO1_COAG_EN_CONTACT) \
-                        | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY1, MONO1_COAG_EN_SPRAY1) \
-                        | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY2, MONO1_COAG_EN_SPRAY2) \
-                        | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY3, MONO1_COAG_EN_SPRAY3) \
-                        | MODE_BIT(MONOPOLAR_COAGMODE_FULGURATION, MONO1_COAG_EN_FULGURATION) )
-
-
-#define MONO2_COAG_MASK ( MODE_BIT(MONOPOLAR_COAGMODE_CONTACT, MONO2_COAG_EN_CONTACT) \
-                        | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY1, MONO2_COAG_EN_SPRAY1) \
-                        | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY2, MONO2_COAG_EN_SPRAY2) \
-                        | MODE_BIT(MONOPOLAR_COAGMODE_SPRAY3, MONO2_COAG_EN_SPRAY3) \
-                        | MODE_BIT(MONOPOLAR_COAGMODE_FULGURATION, MONO2_COAG_EN_FULGURATION) )
+#define MONO1_CUT_MASK   gMono1CutMask
+#define MONO2_CUT_MASK   gMono2CutMask
+#define MONO1_COAG_MASK  gMono1CoagMask
+#define MONO2_COAG_MASK  gMono2CoagMask
 
 /* =========================================================================
  * Handle yapıları
@@ -112,7 +89,6 @@ typedef struct {
     Monopolar_Pin_t pedal;
     Pedal_e pedal_id;               // bu kanalın bağlı olduğu pedal
     uint8_t *pHataBayrak;           // kanal bazlı koruma hatası bayrağı
-    uint32_t etkin_maske;
     uint32_t varsayilan_mod;        // kayıtlı mod kapalıysa dönülecek mod
     uint32_t max_watt;
     const char *pWattGetCmd;
@@ -124,6 +100,7 @@ typedef struct {
  * @brief Kanalın çalışma anı durumu
  */
 typedef struct {
+    uint32_t etkin_maske;
     Core_Channel_t op;
     volatile Monopolar_State_e durum;   // TIM5 kesmesi okur
     uint32_t basma;

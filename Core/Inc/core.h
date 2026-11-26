@@ -23,6 +23,7 @@ extern "C" {
 #include <math.h>
 #include "main.h"
 #include "nextion.h"
+#include "image.h"
 
 /* =========================================================================
  * Tanımlar ve Makrolar
@@ -110,7 +111,7 @@ extern volatile uint8_t gDacVeri;
 extern bool gPwrYeni;
 extern uint32_t gHighVolt;
 
-#define MODE_BIT(modeId, AcikMi)     ((1U == (AcikMi)) ? (1UL << (modeId)) : 0UL)
+#define MODE_BIT(modeId, AcikMi)     ((0 != (AcikMi)) ? (1UL << (modeId)) : 0UL)
 
 typedef enum {
     MUX_MONO_CUT      = 1U,
@@ -328,6 +329,93 @@ extern uint32_t gEndoCutSure;		// Ekrandaki Endo CUT süre seçim durumu
 extern uint32_t gEndoCoagSure;		// Ekrandaki Endo COAG süre seçim durumu
 extern uint32_t gSesVeri;
 
+// -- Canlı konfigürasyon --------------------------------------
+typedef struct {
+    uint8_t mono1_cut_cut;
+	uint8_t mono1_cut_blend1;
+	uint8_t mono1_cut_blend2;
+	uint8_t mono1_cut_blend3;
+	uint8_t mono1_cut_polypectomy;
+	uint8_t mono1_cut_papillotomes;
+	uint8_t mono1_cut_resection1;
+	uint8_t mono1_cut_resection2;
+	uint8_t mono1_coag_contact;
+	uint8_t mono1_coag_spray1;
+	uint8_t mono1_coag_spray2;
+	uint8_t mono1_coag_spray3;
+	uint8_t mono1_coag_fulguration;
+	uint8_t mono2_cut_cut;
+	uint8_t mono2_cut_blend1;
+	uint8_t mono2_cut_blend2;
+	uint8_t mono2_cut_blend3;
+	uint8_t mono2_cut_polypectomy;
+	uint8_t mono2_cut_papillotomes;
+	uint8_t mono2_cut_resection1;
+	uint8_t mono2_cut_resection2;
+	uint8_t mono2_coag_contact;
+	uint8_t mono2_coag_spray1;
+	uint8_t mono2_coag_spray2;
+	uint8_t mono2_coag_spray3;
+	uint8_t mono2_coag_fulguration;
+	uint8_t bipolar1_cut_cutting;
+	uint8_t bipolar1_cut_scissors;
+	uint8_t bipolar1_cut_bivapo;
+	uint8_t bipolar1_cut_birezo;
+	uint8_t bipolar1_coag_standard;
+	uint8_t bipolar1_coag_forced;
+	uint8_t bipolar1_coag_stop;
+	uint8_t bipolar1_coag_start;
+	uint8_t bipolar1_coag_ligation;
+	uint8_t bipolar1_coag_sealsure;
+	uint8_t bipolar1_coag_tissuelock;
+	uint8_t bipolar2_cut_cutting;
+	uint8_t bipolar2_cut_scissors;
+	uint8_t bipolar2_cut_bivapo;
+	uint8_t bipolar2_cut_birezo;
+	uint8_t bipolar2_coag_standard;
+	uint8_t bipolar2_coag_forced;
+	uint8_t bipolar2_coag_stop;
+	uint8_t bipolar2_coag_start;
+	uint8_t bipolar2_coag_ligation;
+	uint8_t bipolar2_coag_sealsure;
+	uint8_t bipolar2_coag_tissuelock;
+} Device_Feat_t;
+
+extern uint16_t gSeri;
+extern uint16_t gRefNo;
+extern Device_Feat_t gFeatures;
+
+extern float POWER_MAX_LIMIT;
+extern float POWER_MONO_CUT_CUT_MAX;
+extern float POWER_MONO_CUT_BLEND1_MAX;
+extern float POWER_MONO_CUT_BLEND2_MAX;
+extern float POWER_MONO_CUT_BLEND3_MAX;
+extern float POWER_MONO_CUT_POLYPECTOMY_MAX;
+extern float POWER_MONO_CUT_PAPILLOTOMES_MAX;
+extern float POWER_MONO_COAG_POLYPECTOMY_MAX;
+extern float POWER_MONO_COAG_PAPILLOTOMES_MAX;
+extern float POWER_MONO_CUT_RESECTION1_MAX;
+extern float POWER_MONO_CUT_RESECTION2_MAX;
+extern float POWER_MONO_CUT_RF_MAX;
+extern float POWER_MONO_COAG_CONTACT_MAX;
+extern float POWER_MONO_COAG_SPRAY_MAX;
+extern float POWER_MONO_COAG_FULGURATION_MAX;
+extern float POWER_MONO_COAG_RF_MAX;
+
+extern float POWER_POLYPECTOMY_CUT_MULTIPLIER;
+extern float POWER_PAPILLOTOMES_CUT_MULTIPLIER;
+extern float POWER_POLYPECTOMY_COAG_MULTIPLIER;
+extern float POWER_PAPILLOTOMES_COAG_MULTIPLIER;
+
+extern uint8_t ENDO_CUT_KADEME_MAX;
+extern uint8_t ENDO_CUT_KADEME_MIN;
+extern uint8_t ENDO_COAG_KADEME_MAX;
+extern uint8_t ENDO_COAG_KADEME_MIN;
+extern uint8_t ENDO_CUT_TICKS_MAX;
+extern uint8_t ENDO_CUT_TICKS_MIN;
+extern uint8_t ENDO_COAG_TICKS_MAX;
+extern uint8_t ENDO_COAG_TICKS_MIN;
+
 /* =========================================================================
  * Genel API
  * ========================================================================= */
@@ -345,12 +433,16 @@ bool genx_baskaAktifVarMi(const Core_Channel_t *pSelf);
 void genx_hepsiniDurdur(void);
 void genx_pwrDegeriniOku(void);
 
-// -- Nextion yardımcıları
+// -- Nextion yardımcıları -------------------------------------
 Genx_Status_t genx_sendCmd(const char *pCmd);
 Genx_Status_t genx_sendNum(char *pBuf, uint32_t bufSize, const char *pPrefix, int16_t num);
 Genx_Status_t genx_getVarRetry(void *pDst, const char *pCmd, uint16_t size);
 Genx_Status_t genx_setPage(uint16_t page);
 void genx_delay(uint32_t ms);
+
+// -- Canlı zamanda konfigürasyon ------------------------------
+bool genx_initConfig(void);
+bool genx_endoAktifMi(void);
 
 #ifdef __cplusplus
 }
