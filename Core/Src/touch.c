@@ -154,8 +154,8 @@ static void touch_basmaOlayi(uint16_t objName) {
         // -- Ana sayfadan ayar sayfalarına geçiş -------------------
         case S1__MONO1_CUT_WATT_BUTTON: {
             
-            if (( (MONOPOLAR_CUTMODE_POLYPECTOMY == gMono1Cut.runtime.user_mode) && (true == monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY)) ) \
-                || ((MONOPOLAR_CUTMODE_PAPILLOTOMES == gMono1Cut.runtime.user_mode) && (true == monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES))) ) {
+            if (( (MONOPOLAR_CUTMODE_POLYPECTOMY == gMono1Cut.runtime.user_mode) && (true == genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY)) ) \
+                || ((MONOPOLAR_CUTMODE_PAPILLOTOMES == gMono1Cut.runtime.user_mode) && (true == genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES))) ) {
                 
                 (void)genx_setPage(UI_PAGE_MONO1_ENDO);
 
@@ -186,8 +186,8 @@ static void touch_basmaOlayi(uint16_t objName) {
 
         case S1__MONO2_CUT_WATT_BUTTON: {
 
-            if (( (MONOPOLAR_CUTMODE_POLYPECTOMY == gMono2Cut.runtime.user_mode) && (true == monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_POLYPECTOMY)) ) \
-                || ((MONOPOLAR_CUTMODE_PAPILLOTOMES == gMono2Cut.runtime.user_mode) && (true == monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES))) ) {
+            if (( (MONOPOLAR_CUTMODE_POLYPECTOMY == gMono2Cut.runtime.user_mode) && (true == genx_modEtkinMi(&gMono2Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY)) ) \
+                || ((MONOPOLAR_CUTMODE_PAPILLOTOMES == gMono2Cut.runtime.user_mode) && (true == genx_modEtkinMi(&gMono2Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES))) ) {
                  
                 // (void)genx_setPage(UI_PAGE_MONO2_ENDO);
             } else {
@@ -443,7 +443,7 @@ static void touch_basmaOlayi(uint16_t objName) {
         // -- Mod sayfaları ----------------------------------------
         case S3__POLYPECTOMY_BUTTON: {
             
-            if (true == monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY)) {
+            if (true == genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY)) {
                 gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_POLYPECTOMY;
                 (void)genx_setPage(UI_PAGE_MONO1_ENDO);
             }
@@ -452,7 +452,7 @@ static void touch_basmaOlayi(uint16_t objName) {
 
         case S3__PAPILLOTOMES_BUTTON: {
             
-            if (true == monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES)) {
+            if (true == genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES)) {
                 gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_PAPILLOTOMES;
                 (void)genx_setPage(UI_PAGE_MONO1_ENDO);
             }
@@ -548,8 +548,8 @@ static void touch_basmaOlayi(uint16_t objName) {
 
         case S31__OK_BUTTON: {
             // Mono2'nin endocut sayfası bu değil
-            if ( ((MONOPOLAR_CUTMODE_POLYPECTOMY == gMono1Cut.runtime.user_mode) && (true == monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY))) \
-                || ((MONOPOLAR_CUTMODE_PAPILLOTOMES == gMono1Cut.runtime.user_mode) && (true == monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES))) ) {
+            if ( ((MONOPOLAR_CUTMODE_POLYPECTOMY == gMono1Cut.runtime.user_mode) && (true == genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY))) \
+                || ((MONOPOLAR_CUTMODE_PAPILLOTOMES == gMono1Cut.runtime.user_mode) && (true == genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES))) ) {
                 
                 (void)genx_getVarRetry(&gEndoCutKademe, "get S31_endo_ayar.CUT_KADEME.val", sizeof(gEndoCutKademe));
                 (void)genx_getVarRetry(&gEndoCoagKademe, "get S31_endo_ayar.COAG_KADEME.val", sizeof(gEndoCoagKademe));
@@ -742,7 +742,7 @@ static void touch_monoModOk(Monopolar_Handle_t *pH) {
     
     touch_polGuncelle();
 
-    if ((pH->runtime.user_watt > 0U) && (pH->runtime.user_watt <= pH->pCfg->max_watt)) {
+    if ((pH->runtime.user_watt > 0U) && (pH->runtime.user_watt <= genx_modeMaxWatt(&pH->runtime.op, pH->runtime.user_mode))) {
         (void)genx_setPage(UI_PAGE_MAIN);
     }
 }
@@ -809,8 +809,7 @@ static void touch_veriKayitOku(void) {
         touch_sesUygula(gVolumeData);
     }
 
-    if ((DISABLE != gFeatures.mono1_cut_papillotomes) || (DISABLE != gFeatures.mono1_cut_polypectomy) 
-    || (DISABLE != gFeatures.mono2_cut_papillotomes) || (DISABLE != gFeatures.mono2_cut_polypectomy)) {
+    if (true == genx_endoAktifMi()) {
         monopolar_endoHesap(&gMono1Cut);
         monopolar_endoHesap(&gMono2Cut);
     }
@@ -885,13 +884,7 @@ static void touch_bipolarSayfaDonus(const Bipolar_Handle_t *pH) {
         return;
     }
 
-    const Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(pH->pCfg->function, pH->runtime.user_mode);
-
-    if (NULL == pModBilgi) {
-        return;
-    }
-
-    if ((pH->runtime.user_watt > 0U) && (pH->runtime.user_watt <= pModBilgi->max_watt)) {
+    if ((pH->runtime.user_watt > 0U) && (pH->runtime.user_watt <= genx_modeMaxWatt(&pH->runtime.op, pH->runtime.user_mode))) {
         (void)genx_setPage(UI_PAGE_MAIN);
     }
 }
@@ -903,18 +896,15 @@ static void touch_bipolarSayfaDonus(const Bipolar_Handle_t *pH) {
  */
 static bool touch_bipolarWattKontrol(const Bipolar_Handle_t *pH) {
 
-    if (NULL == pH) {
-        return false;
+    bool isValid = false;
+
+    if (NULL != pH) {
+        isValid = ((pH->runtime.user_watt > 0U) && (pH->runtime.user_watt <= genx_modeMaxWatt(&pH->runtime.op, pH->runtime.user_mode)));
     }
 
-    const Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(pH->pCfg->function, pH->runtime.user_mode);
-    
-    if (NULL == pModBilgi) {
-        return false;
-    }
-
-    return ((pH->runtime.user_watt > 0U) && (pH->runtime.user_watt <= pModBilgi->max_watt));
+    return isValid;
 }
+
 
 /**
  * @brief Aktif bipolar kanalı (hand sahibi, yoksa seçili pedal) bulur ve bayrakları ona göre ayarlar

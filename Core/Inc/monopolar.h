@@ -58,15 +58,10 @@ typedef enum {
  * Mod açma/kapama maskeleri
  * ============================================================*/
 
-extern uint32_t gMono1CutMask;
-extern uint32_t gMono2CutMask;
-extern uint32_t gMono1CoagMask;
-extern uint32_t gMono2CoagMask;
-
-#define MONO1_CUT_MASK   gMono1CutMask
-#define MONO2_CUT_MASK   gMono2CutMask
-#define MONO1_COAG_MASK  gMono1CoagMask
-#define MONO2_COAG_MASK  gMono2CoagMask
+#define MONO1_CUT_MASK   (gMono1Cut.runtime.op.mode_mask)
+#define MONO2_CUT_MASK   (gMono2Cut.runtime.op.mode_mask)
+#define MONO1_COAG_MASK  (gMono1Coag.runtime.op.mode_mask)
+#define MONO2_COAG_MASK  (gMono2Coag.runtime.op.mode_mask)
 
 /* =========================================================================
  * Handle yapıları
@@ -90,7 +85,6 @@ typedef struct {
     Pedal_e pedal_id;               // bu kanalın bağlı olduğu pedal
     uint8_t *pHataBayrak;           // kanal bazlı koruma hatası bayrağı
     uint32_t varsayilan_mod;        // kayıtlı mod kapalıysa dönülecek mod
-    uint32_t max_watt;
     const char *pWattGetCmd;
     const char *pModeGetCmd;
     const char *pMainSetCmd;
@@ -100,7 +94,6 @@ typedef struct {
  * @brief Kanalın çalışma anı durumu
  */
 typedef struct {
-    uint32_t etkin_maske;
     Core_Channel_t op;
     volatile Monopolar_State_e durum;   // TIM5 kesmesi okur
     uint32_t basma;
@@ -140,7 +133,6 @@ extern Monopolar_Handle_t gMono2Coag;
  * Genel API
  * ========================================================================= */
 void monopolar_init(void);
-bool monopolar_modEtkinMi(const Monopolar_Handle_t *pH, uint32_t modeId);
 void monopolar_girisTara(Monopolar_Handle_t *pH);
 void monopolar_polHesap(Monopolar_Handle_t *pH);
 void monopolar_endoHesap(const Monopolar_Handle_t *pH);

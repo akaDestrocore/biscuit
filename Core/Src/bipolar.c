@@ -13,27 +13,24 @@
 #include "genx.h"
 
 Bipolar_Handle_t *gBipolarHandSahibi = NULL;
-uint32_t gBipolar1CutMask = 0U;
-uint32_t gBipolar2CutMask = 0U;
-uint32_t gBipolar1CoagMask = 0U;
-uint32_t gBipolar2CoagMask = 0U;
 
 /* ============================================================
  * Mod tablosu
  * ============================================================*/
 
 static const Bipolar_ModeInfo_t gBipolarModeTable[] = {
-{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_CUTTING,            BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_SCISSORS,           BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_BIVAPO,             BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_BIREZO,             BIPOLAR_TRIGGER_PEDAL,  200U,   185U,   10U,    200U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_STANDARD,      BIPOLAR_TRIGGER_PEDAL,  150U,   150U,   10U,    150U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_FORCED,        BIPOLAR_TRIGGER_PEDAL,  150U,   150U,   10U,    150U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_STOP,          BIPOLAR_TRIGGER_PEDAL,  150U,   120U,   10U,    150U,   500U,   400U, false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_START,         BIPOLAR_TRIGGER_HAND,   150U,   120U,   10U,    150U,   0U,     0U,   false },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_LIGATION,     BIPOLAR_TRIGGER_HAND,   350U,   310U,   0U,     0U,     550U,   450U, true  },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_SEALSURE,     BIPOLAR_TRIGGER_HAND,   350U,   310U,   0U,     0U,     550U,   450U, true  },
-{ BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_TISSUELOCK,   BIPOLAR_TRIGGER_PEDAL,  350U,   310U,   0U,     0U,     550U,   450U, true  }
+//  function            mode_id                             trigger                 hvMin   hvMax   stopH   stopL ligature
+{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_CUTTING,            BIPOLAR_TRIGGER_PEDAL,  10U,    200U,   0U,     0U,   false },
+{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_SCISSORS,           BIPOLAR_TRIGGER_PEDAL,  10U,    200U,   0U,     0U,   false },
+{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_BIVAPO,             BIPOLAR_TRIGGER_PEDAL,  10U,    200U,   0U,     0U,   false },
+{ BIPOLAR_ISLEV_CUT,    BIPOLAR_CUTMODE_BIREZO,             BIPOLAR_TRIGGER_PEDAL,  10U,    200U,   0U,     0U,   false },
+{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_STANDARD,      BIPOLAR_TRIGGER_PEDAL,  10U,    150U,   0U,     0U,   false },
+{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_FORCED,        BIPOLAR_TRIGGER_PEDAL,  10U,    150U,   0U,     0U,   false },
+{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_STOP,          BIPOLAR_TRIGGER_PEDAL,  10U,    150U,   500U,   400U, false },
+{ BIPOLAR_ISLEV_COAG,   BIPOLAR_STD_COAGMODE_START,         BIPOLAR_TRIGGER_HAND,   10U,    150U,   0U,     0U,   false },
+{ BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_LIGATION,     BIPOLAR_TRIGGER_HAND,   0U,     0U,     550U,   450U, true  },
+{ BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_SEALSURE,     BIPOLAR_TRIGGER_HAND,   0U,     0U,     550U,   450U, true  },
+{ BIPOLAR_ISLEV_COAG,   BIPOLAR_SEAL_COAGMODE_TISSUELOCK,   BIPOLAR_TRIGGER_PEDAL,  0U,     0U,     550U,   450U, true  }
 };
 
 #define BIPOLAR_MODE_COUNT ((uint32_t)(sizeof(gBipolarModeTable) / sizeof(gBipolarModeTable[0])))
@@ -136,67 +133,15 @@ static void bipolar_pwrKontrol(const Bipolar_Handle_t *pH);
  * ================================================================*/
 
 /**
- * @brief gFeatures alanlarından bipolar mod maskelerini hesaplar
- * @retval None
- */
-void bipolar_maskInit(void) {
-
-    gBipolar1CutMask = MODE_BIT(BIPOLAR_CUTMODE_CUTTING,  gFeatures.bipolar1_cut_cutting)
-                     | MODE_BIT(BIPOLAR_CUTMODE_SCISSORS, gFeatures.bipolar1_cut_scissors)
-                     | MODE_BIT(BIPOLAR_CUTMODE_BIVAPO,   gFeatures.bipolar1_cut_bivapo)
-                     | MODE_BIT(BIPOLAR_CUTMODE_BIREZO,   gFeatures.bipolar1_cut_birezo);
-
-    gBipolar2CutMask = MODE_BIT(BIPOLAR_CUTMODE_CUTTING,  gFeatures.bipolar2_cut_cutting)
-                     | MODE_BIT(BIPOLAR_CUTMODE_SCISSORS, gFeatures.bipolar2_cut_scissors)
-                     | MODE_BIT(BIPOLAR_CUTMODE_BIVAPO,   gFeatures.bipolar2_cut_bivapo)
-                     | MODE_BIT(BIPOLAR_CUTMODE_BIREZO,   gFeatures.bipolar2_cut_birezo);
-
-    gBipolar1CoagMask = MODE_BIT(BIPOLAR_STD_COAGMODE_STANDARD,     gFeatures.bipolar1_coag_standard)
-                      | MODE_BIT(BIPOLAR_STD_COAGMODE_FORCED,       gFeatures.bipolar1_coag_forced)
-                      | MODE_BIT(BIPOLAR_STD_COAGMODE_STOP,         gFeatures.bipolar1_coag_stop)
-                      | MODE_BIT(BIPOLAR_STD_COAGMODE_START,        gFeatures.bipolar1_coag_start)
-                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_LIGATION,    gFeatures.bipolar1_coag_ligation)
-                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_SEALSURE,    gFeatures.bipolar1_coag_sealsure)
-                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_TISSUELOCK,  gFeatures.bipolar1_coag_tissuelock);
-
-    gBipolar2CoagMask = MODE_BIT(BIPOLAR_STD_COAGMODE_STANDARD,     gFeatures.bipolar2_coag_standard)
-                      | MODE_BIT(BIPOLAR_STD_COAGMODE_FORCED,       gFeatures.bipolar2_coag_forced)
-                      | MODE_BIT(BIPOLAR_STD_COAGMODE_STOP,         gFeatures.bipolar2_coag_stop)
-                      | MODE_BIT(BIPOLAR_STD_COAGMODE_START,        gFeatures.bipolar2_coag_start)
-                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_LIGATION,    gFeatures.bipolar2_coag_ligation)
-                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_SEALSURE,    gFeatures.bipolar2_coag_sealsure)
-                      | MODE_BIT(BIPOLAR_SEAL_COAGMODE_TISSUELOCK,  gFeatures.bipolar2_coag_tissuelock);
-
-    gBipolar1Cut.runtime.etkin_maske  = gBipolar1CutMask;
-    gBipolar1Coag.runtime.etkin_maske = gBipolar1CoagMask;
-    gBipolar2Cut.runtime.etkin_maske = gBipolar2CutMask;
-    gBipolar2Coag.runtime.etkin_maske = gBipolar2CoagMask;
-}
-
-/**
  * @brief Bütün bipolar kanallarını kanal kaydına ekler
  * @retval None
  */
 void bipolar_init(void) {
 
-    bipolar_maskInit();
-
-    if (0 != BIPOLAR1_CUT_MASK) {
-        genx_kanalUygula(&gBipolar1Cut.runtime.op);
-    }
-
-    if (0 != BIPOLAR1_COAG_MASK) {
-        genx_kanalUygula(&gBipolar1Coag.runtime.op);
-    }
-
-    if (0 != BIPOLAR2_CUT_MASK) {
-        genx_kanalUygula(&gBipolar2Cut.runtime.op);
-    }
-
-    if (0 != BIPOLAR2_COAG_MASK) {
-        genx_kanalUygula(&gBipolar2Coag.runtime.op);
-    }
-
+    (void)genx_kanalUygula(&gBipolar1Cut.runtime.op, BUS_BIPOLAR1_CUT);
+    (void)genx_kanalUygula(&gBipolar1Coag.runtime.op, BUS_BIPOLAR1_COAG);
+    (void)genx_kanalUygula(&gBipolar2Cut.runtime.op, BUS_BIPOLAR2_CUT);
+    (void)genx_kanalUygula(&gBipolar2Coag.runtime.op, BUS_BIPOLAR2_COAG);
 }
 
 /**
@@ -224,23 +169,6 @@ void bipolar_yonet(void) {
 }
 
 /**
- * @brief Modun bu kanalda açık olup olmadığını döndürür
- * @param pH Kanal handle'ı
- * @param modeId Nextion'da saklanan mod değeri
- * @retval true mod açık, false kapalı yada tanımsız
- */
-bool bipolar_modEtkinMi(const Bipolar_Handle_t *pH, uint32_t modeId) {
-
-    if (modeId >= 32U) {
-        return false;
-    }
-
-    return (0U != (pH->runtime.etkin_maske & (1UL << modeId)));
-}
-
-
-
-/**
  * @brief Kullanıcı watt ve mod değerinden kanalın işlenmiş watt değerini hesaplar
  * @param pH Kanal handle'ı
  * @retval None
@@ -248,20 +176,17 @@ bool bipolar_modEtkinMi(const Bipolar_Handle_t *pH, uint32_t modeId) {
 void bipolar_polHesap(Bipolar_Handle_t *pH) {
 
     Bipolar_Runtime_t *pBip = &pH->runtime;
-    const Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(pH->pCfg->function, pH->runtime.user_mode);
     float pol = (float)pBip->user_watt;
-    float limit = (BIPOLAR_ISLEV_CUT == pH->pCfg->function) ? 185.0f : 130.0f;
-
-    if (NULL != pModBilgi) {
-        limit = (float)pModBilgi->pol_limit;
-    }
+    float limit = (float)genx_modePolLimit(&pBip->op, pBip->user_mode);
 
     if (pol > limit) {
+
         pol = limit;
     }
 
     pBip->pol = pol;
 }
+
 
 /**
  * @brief Kayıtlı mod bu kanalda kapalıysa geri dönüş moduna çevirir
@@ -272,7 +197,7 @@ bool bipolar_modKontrol(Bipolar_Handle_t *pH) {
 
     bool varsayilan = false;
 
-    if (false == bipolar_modEtkinMi(pH, pH->runtime.user_mode)) {
+    if (false == genx_modEtkinMi(&pH->runtime.op, pH->runtime.user_mode)) {
         pH->runtime.user_mode = pH->pCfg->varsayilan_mod;
         varsayilan = true;
     }
@@ -584,7 +509,7 @@ const Bipolar_ModeInfo_t *bipolar_modBul(Bipolar_Function_e func, uint32_t modeI
     const Bipolar_ModeInfo_t *pMod = NULL;
 
     for (uint32_t i = 0U; (i < BIPOLAR_MODE_COUNT) && (NULL == pMod); i++) {
-        if ((func == gBipolarModeTable[i].function) && (modeId == gBipolarModeTable[i].modeId)) {
+        if ((func == gBipolarModeTable[i].function) && (modeId == gBipolarModeTable[i].mode_id)) {
             pMod = &gBipolarModeTable[i];
         }
     }

@@ -90,11 +90,47 @@ extern TIM_HandleTypeDef htim9;
 extern TIM_HandleTypeDef htim13;
 
 /**
+ * @brief Her kanal için kimlik
+ */
+typedef enum {
+    BUS_MONO1_CUT    	= 0U,
+    BUS_MONO1_COAG   	= 1U,
+    BUS_MONO2_CUT    	= 2U,
+    BUS_MONO2_COAG   	= 3U,
+    BUS_BIPOLAR1_CUT 	= 4U,
+    BUS_BIPOLAR1_COAG 	= 5U,
+    BUS_BIPOLAR2_CUT 	= 6U,
+    BUS_BIPOLAR2_COAG	= 7U,
+    BUS_COUNT
+} Core_Bus_e;
+
+/**
+ * @brief Her kanal için sınır değerleri
+ */
+typedef enum {
+    GENX100 = 0U,
+    GENX200 = 1U,
+    GENX300 = 2U,
+    GENX400 = 3U,
+    GENX_COUNT
+} Core_Series_e;
+
+typedef struct {
+    uint32_t mode_id;
+    uint16_t watt[GENX_COUNT];		// UI üst sınırı
+    uint16_t pol_limit[GENX_COUNT];	// işlenmiş watt üst sınırı
+} Core_ModeLimit_t;
+
+/**
  * @brief Her kanalın ilk alanı olan ortak değişken. Start bayrağı ve sahiplik bu değişken üzerinden yönetilir
  */
 typedef struct {
     volatile uint8_t start;
-} Core_Channel_t;
+    uint32_t mode_mask;					// modele göre
+	const Core_ModeLimit_t *max;  		// kanal tipine göre
+	uint8_t seri_idx;					// seri
+ } Core_Channel_t;
+
 
 // -- Ölçüm / DAC ----------------------------------------------
 typedef enum {
@@ -111,7 +147,7 @@ extern volatile uint8_t gDacVeri;
 extern bool gPwrYeni;
 extern uint32_t gHighVolt;
 
-#define MODE_BIT(modeId, AcikMi)     ((0 != (AcikMi)) ? (1UL << (modeId)) : 0UL)
+#define CORE_BIT(modeId)	(1UL << (modeId))
 
 typedef enum {
     MUX_MONO_CUT      = 1U,
@@ -330,77 +366,8 @@ extern uint32_t gEndoCoagSure;		// Ekrandaki Endo COAG süre seçim durumu
 extern uint32_t gSesVeri;
 
 // -- Canlı konfigürasyon --------------------------------------
-typedef struct {
-    uint8_t mono1_cut_cut;
-	uint8_t mono1_cut_blend1;
-	uint8_t mono1_cut_blend2;
-	uint8_t mono1_cut_blend3;
-	uint8_t mono1_cut_polypectomy;
-	uint8_t mono1_cut_papillotomes;
-	uint8_t mono1_cut_resection1;
-	uint8_t mono1_cut_resection2;
-	uint8_t mono1_coag_contact;
-	uint8_t mono1_coag_spray1;
-	uint8_t mono1_coag_spray2;
-	uint8_t mono1_coag_spray3;
-	uint8_t mono1_coag_fulguration;
-	uint8_t mono2_cut_cut;
-	uint8_t mono2_cut_blend1;
-	uint8_t mono2_cut_blend2;
-	uint8_t mono2_cut_blend3;
-	uint8_t mono2_cut_polypectomy;
-	uint8_t mono2_cut_papillotomes;
-	uint8_t mono2_cut_resection1;
-	uint8_t mono2_cut_resection2;
-	uint8_t mono2_coag_contact;
-	uint8_t mono2_coag_spray1;
-	uint8_t mono2_coag_spray2;
-	uint8_t mono2_coag_spray3;
-	uint8_t mono2_coag_fulguration;
-	uint8_t bipolar1_cut_cutting;
-	uint8_t bipolar1_cut_scissors;
-	uint8_t bipolar1_cut_bivapo;
-	uint8_t bipolar1_cut_birezo;
-	uint8_t bipolar1_coag_standard;
-	uint8_t bipolar1_coag_forced;
-	uint8_t bipolar1_coag_stop;
-	uint8_t bipolar1_coag_start;
-	uint8_t bipolar1_coag_ligation;
-	uint8_t bipolar1_coag_sealsure;
-	uint8_t bipolar1_coag_tissuelock;
-	uint8_t bipolar2_cut_cutting;
-	uint8_t bipolar2_cut_scissors;
-	uint8_t bipolar2_cut_bivapo;
-	uint8_t bipolar2_cut_birezo;
-	uint8_t bipolar2_coag_standard;
-	uint8_t bipolar2_coag_forced;
-	uint8_t bipolar2_coag_stop;
-	uint8_t bipolar2_coag_start;
-	uint8_t bipolar2_coag_ligation;
-	uint8_t bipolar2_coag_sealsure;
-	uint8_t bipolar2_coag_tissuelock;
-} Device_Feat_t;
-
 extern uint16_t gSeri;
 extern uint16_t gRefNo;
-extern Device_Feat_t gFeatures;
-
-extern float POWER_MAX_LIMIT;
-extern float POWER_MONO_CUT_CUT_MAX;
-extern float POWER_MONO_CUT_BLEND1_MAX;
-extern float POWER_MONO_CUT_BLEND2_MAX;
-extern float POWER_MONO_CUT_BLEND3_MAX;
-extern float POWER_MONO_CUT_POLYPECTOMY_MAX;
-extern float POWER_MONO_CUT_PAPILLOTOMES_MAX;
-extern float POWER_MONO_COAG_POLYPECTOMY_MAX;
-extern float POWER_MONO_COAG_PAPILLOTOMES_MAX;
-extern float POWER_MONO_CUT_RESECTION1_MAX;
-extern float POWER_MONO_CUT_RESECTION2_MAX;
-extern float POWER_MONO_CUT_RF_MAX;
-extern float POWER_MONO_COAG_CONTACT_MAX;
-extern float POWER_MONO_COAG_SPRAY_MAX;
-extern float POWER_MONO_COAG_FULGURATION_MAX;
-extern float POWER_MONO_COAG_RF_MAX;
 
 extern float POWER_POLYPECTOMY_CUT_MULTIPLIER;
 extern float POWER_PAPILLOTOMES_CUT_MULTIPLIER;
@@ -421,7 +388,10 @@ extern uint8_t ENDO_COAG_TICKS_MIN;
  * ========================================================================= */
 
 void genx_dacUygula(float val);
-void genx_kanalUygula(Core_Channel_t *pCh);
+Genx_Status_t genx_kanalUygula(Core_Channel_t *pCh, Core_Bus_e bus);
+bool genx_modEtkinMi(const Core_Channel_t *pCh, uint32_t modeId);
+uint32_t genx_modeMaxWatt(const Core_Channel_t *pCh, uint32_t modeId);
+uint32_t genx_modePolLimit(const Core_Channel_t *pCh, uint32_t modeId);
 Genx_Status_t genx_sahiplendir(const Core_Channel_t *pSahip);
 void genx_muxSecimi(uint8_t ch);
 void genx_monoAc(uint16_t relayPin, uint8_t muxCh);

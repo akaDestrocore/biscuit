@@ -40,7 +40,7 @@ set(CMAKE_EXE_LINKER_FLAGS "${_ldflags}")
 # Git hash
 # ----------------------------------------------------------------------------
 execute_process(
-    COMMAND git rev-parse --short=8 HEAD
+    COMMAND git rev-parse --short=16 HEAD
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     OUTPUT_VARIABLE BOOT_GIT_HASH
     RESULT_VARIABLE _git_rc
@@ -50,7 +50,7 @@ execute_process(
 if(NOT _git_rc EQUAL 0 OR "${BOOT_GIT_HASH}" STREQUAL "")
     set(BOOT_GIT_HASH "00000000")
 endif()
-string(SUBSTRING "${BOOT_GIT_HASH}" 0 8 BOOT_GIT_HASH)
+string(SUBSTRING "${BOOT_GIT_HASH}" 0 16 BOOT_GIT_HASH)
 message(STATUS "Boot layout: git hash ${BOOT_GIT_HASH}")
 
 # ----------------------------------------------------------------------------

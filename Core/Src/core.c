@@ -74,33 +74,147 @@ uint32_t gEndoCoagSure = 1U;
 uint32_t gSesVeri = 0U;
 
 // -- Canlı konfigürasyon --------------------------------------
-typedef enum {
-    GENX100 = 100U,
-    GENX200 = 200U,
-    GENX300 = 300U,
-    GENX400 = 400U
-} Genx_Series_t;
+typedef struct {
+    uint16_t ref_no;
+    uint32_t mode_mask[BUS_COUNT];
+} Core_Model_t;
+
+#define CORE_MASK_MONO_CUT  (CORE_BIT(MONOPOLAR_CUTMODE_CUT) | CORE_BIT(MONOPOLAR_CUTMODE_BLEND1) \
+							| CORE_BIT(MONOPOLAR_CUTMODE_BLEND2) | CORE_BIT(MONOPOLAR_CUTMODE_BLEND3))
+#define CORE_MASK_MONO_ENDO (CORE_BIT(MONOPOLAR_CUTMODE_POLYPECTOMY) | CORE_BIT(MONOPOLAR_CUTMODE_PAPILLOTOMES))
+#define CORE_MASK_MONO_TURP  (CORE_BIT(MONOPOLAR_CUTMODE_RESECTION1) | CORE_BIT(MONOPOLAR_CUTMODE_RESECTION2))
+#define CORE_MASK_MONO_COAG (CORE_BIT(MONOPOLAR_COAGMODE_CONTACT) | CORE_BIT(MONOPOLAR_COAGMODE_SPRAY1) \
+                            | CORE_BIT(MONOPOLAR_COAGMODE_SPRAY2) | CORE_BIT(MONOPOLAR_COAGMODE_SPRAY3) \
+                            | CORE_BIT(MONOPOLAR_COAGMODE_FULGURATION))
+#define CORE_MASK_BIP_COAG_SEAL (CORE_BIT(BIPOLAR_SEAL_COAGMODE_LIGATION) | CORE_BIT(BIPOLAR_SEAL_COAGMODE_SEALSURE) \
+								| CORE_BIT(BIPOLAR_SEAL_COAGMODE_TISSUELOCK))
+#define CORE_MASK_BIP_COAG_STD (CORE_BIT(BIPOLAR_STD_COAGMODE_STANDARD) | CORE_BIT(BIPOLAR_STD_COAGMODE_FORCED) \
+								| CORE_BIT(BIPOLAR_STD_COAGMODE_STOP) | CORE_BIT(BIPOLAR_STD_COAGMODE_START))
+
+static const Core_Model_t gModelTable[] = {
+    { 101, {
+        [BUS_MONO1_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
+    } },
+    { 103, {
+        [BUS_MONO1_CUT] = CORE_MASK_MONO_CUT | CORE_MASK_MONO_ENDO | CORE_MASK_MONO_TURP,
+        [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT | CORE_MASK_MONO_TURP,
+        [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
+    } },
+    { 104, {
+        [BUS_MONO1_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
+        // TODO: RF
+    } },
+    { 102, {
+        [BUS_MONO1_CUT] = CORE_MASK_MONO_CUT | CORE_MASK_MONO_ENDO,
+        [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
+    } },
+    { 105, {
+        [BUS_MONO1_CUT] = CORE_MASK_MONO_CUT | CORE_MASK_MONO_ENDO | CORE_MASK_MONO_TURP,
+        [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
+    } },
+    { 201, {
+        [BUS_MONO1_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
+    } },
+    { 202, {
+        [BUS_MONO1_CUT] = CORE_MASK_MONO_CUT | CORE_MASK_MONO_ENDO | CORE_MASK_MONO_TURP,
+        [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
+    } },
+    { 203, {
+        [BUS_MONO1_CUT] = CORE_MASK_MONO_CUT | CORE_MASK_MONO_ENDO | CORE_MASK_MONO_TURP,
+        [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
+        [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING) | CORE_BIT(BIPOLAR_CUTMODE_BIREZO) \
+                            | CORE_BIT(BIPOLAR_CUTMODE_BIVAPO) | CORE_BIT(BIPOLAR_CUTMODE_SCISSORS),
+        [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD,
+        [BUS_BIPOLAR2_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING) | CORE_BIT(BIPOLAR_CUTMODE_BIREZO) \
+                            | CORE_BIT(BIPOLAR_CUTMODE_BIVAPO) | CORE_BIT(BIPOLAR_CUTMODE_SCISSORS),
+        [BUS_BIPOLAR2_COAG] = CORE_MASK_BIP_COAG_SEAL
+    } }
+};
+                                    //  GENX100 GENX200 GENX300 GENX400     GENX100 GENX200 GENX300 GENX400 
+static const Core_ModeLimit_t gMonoCutLimits[] = {
+    { MONOPOLAR_CUTMODE_CUT,            { 100U,     200U,   300U,   400U }, { 100U,     200U,   350U,   400U } },
+    { MONOPOLAR_CUTMODE_BLEND1,         { 90U,      200U,   250U,   250U }, { 90U,      200U,   250U,   250U } },
+    { MONOPOLAR_CUTMODE_BLEND2,         { 70U,      150U,   200U,   200U }, { 70U,      150U,   200U,   200U } },
+    { MONOPOLAR_CUTMODE_BLEND3,         { 50U,      100U,   150U,   150U }, { 50U,      100U,   150U,   150U } },
+    { MONOPOLAR_CUTMODE_POLYPECTOMY,    { 0U,       210U,   350U,   350U }, { 0U,       210U,   350U,   350U } },
+    { MONOPOLAR_CUTMODE_PAPILLOTOMES,   { 0U,       154U,   154U,   154U }, { 0U,       154U,   154U,   154U } },
+    { MONOPOLAR_CUTMODE_RESECTION1,     { 0U,       200U,   300U,   300U }, { 0U,       200U,   300U,   300U } },
+    { MONOPOLAR_CUTMODE_RESECTION2,     { 0U,       200U,   300U,   300U }, { 0U,       200U,   300U,   300U } }
+};
+
+static const Core_ModeLimit_t gMonoCoagLimits[] = {
+    { MONOPOLAR_COAGMODE_CONTACT,       { 100U,     120U,   120U,   120U }, { 100U,     120U,   120U,   120U } },
+    { MONOPOLAR_COAGMODE_SPRAY1,        { 100U,     100U,   100U,   100U }, { 100U,     100U,   100U,   100U } },
+    { MONOPOLAR_COAGMODE_SPRAY2,        { 100U,     100U,   100U,   100U }, { 100U,     100U,   100U,   100U } },
+    { MONOPOLAR_COAGMODE_SPRAY3,        { 100U,     100U,   100U,   100U }, { 100U,     100U,   100U,   100U } },
+    { MONOPOLAR_COAGMODE_FULGURATION,   { 100U,     100U,   100U,   100U }, { 100U,     100U,   100U,   100U } }
+};
+
+static const Core_ModeLimit_t gBipCutLimits[] = {
+    { BIPOLAR_CUTMODE_CUTTING,          { 200U,     200U,   200U,   200U }, { 185U,     185U,   185U,   185U } },
+    { BIPOLAR_CUTMODE_SCISSORS,         { 200U,     200U,   200U,   200U }, { 185U,     185U,   185U,   185U } },
+    { BIPOLAR_CUTMODE_BIVAPO,           { 200U,     200U,   200U,   200U }, { 185U,     185U,   185U,   185U } },
+    { BIPOLAR_CUTMODE_BIREZO,           { 200U,     200U,   200U,   200U }, { 185U,     185U,   185U,   185U } },
+};
+
+static const Core_ModeLimit_t gBipCoagLimits[] = {
+    { BIPOLAR_STD_COAGMODE_STANDARD,    { 100U,     150U,   150U,   150U }, { 100U,     150U,   150U,   150U } },
+    { BIPOLAR_STD_COAGMODE_FORCED,      { 100U,     150U,   150U,   150U }, { 100U,     150U,   150U,   150U } },
+    { BIPOLAR_STD_COAGMODE_STOP,        { 100U,     120U,   120U,   120U }, { 100U,     120U,   120U,   120U } },
+    { BIPOLAR_STD_COAGMODE_START,       {   0U,     120U,   120U,   120U }, {   0U,     120U,   120U,   120U } },
+    { BIPOLAR_SEAL_COAGMODE_LIGATION,   {   0U,     0U,     300U,   350U }, {   0U,     0U,     300U,   310U } },
+    { BIPOLAR_SEAL_COAGMODE_SEALSURE,   {   0U,     0U,     300U,   350U }, {   0U,     0U,     300U,   310U } },
+    { BIPOLAR_SEAL_COAGMODE_TISSUELOCK, {   0U,     0U,     300U,   350U }, {   0U,     0U,     300U,   310U } },
+};
+
+static const Core_ModeLimit_t * const gBusLimits[BUS_COUNT] = {
+    [BUS_MONO1_CUT]     = gMonoCutLimits,
+    [BUS_MONO1_COAG]    = gMonoCoagLimits,
+    [BUS_MONO2_CUT]     = gMonoCutLimits,
+    [BUS_MONO2_COAG]    = gMonoCoagLimits,
+    [BUS_BIPOLAR1_CUT]  = gBipCutLimits,
+    [BUS_BIPOLAR1_COAG] = gBipCoagLimits,
+    [BUS_BIPOLAR2_CUT]  = gBipCutLimits,
+    [BUS_BIPOLAR2_COAG] = gBipCoagLimits
+};
+
+static const Core_Model_t *gpModel = NULL;
+static uint8_t gSeriesIdx = 0U;
 
 uint16_t gSeri = 0xFFFFU;
 uint16_t gRefNo = 0xFFFFU;
-Device_Feat_t gFeatures;
-
-float POWER_MAX_LIMIT                   = 0.0f;
-float POWER_MONO_CUT_CUT_MAX            = 0.0f;
-float POWER_MONO_CUT_BLEND1_MAX         = 0.0f;
-float POWER_MONO_CUT_BLEND2_MAX         = 0.0f;
-float POWER_MONO_CUT_BLEND3_MAX         = 0.0f;
-float POWER_MONO_CUT_POLYPECTOMY_MAX    = 0.0f;
-float POWER_MONO_CUT_PAPILLOTOMES_MAX   = 0.0f;
-float POWER_MONO_COAG_POLYPECTOMY_MAX   = 0.0f;
-float POWER_MONO_COAG_PAPILLOTOMES_MAX  = 0.0f;
-float POWER_MONO_CUT_RESECTION1_MAX     = 0.0f;
-float POWER_MONO_CUT_RESECTION2_MAX     = 0.0f;
-float POWER_MONO_CUT_RF_MAX             = 0.0f;
-float POWER_MONO_COAG_CONTACT_MAX       = 0.0f;
-float POWER_MONO_COAG_SPRAY_MAX         = 0.0f;
-float POWER_MONO_COAG_FULGURATION_MAX   = 0.0f;
-float POWER_MONO_COAG_RF_MAX            = 0.0f;
 
 float POWER_POLYPECTOMY_CUT_MULTIPLIER  = 0.0f;
 float POWER_PAPILLOTOMES_CUT_MULTIPLIER = 0.0f;
@@ -115,6 +229,15 @@ uint8_t ENDO_CUT_TICKS_MAX          = 0U;
 uint8_t ENDO_CUT_TICKS_MIN          = 0U;
 uint8_t ENDO_COAG_TICKS_MAX         = 0U;
 uint8_t ENDO_COAG_TICKS_MIN         = 0U;
+
+/* ============================================================
+ * Özel fonksiyon prototipleri
+ * ============================================================*/
+static void genx_seriUygula(uint16_t seri);
+static const Core_Model_t *genx_modelBul(uint16_t refNo);
+static const Core_ModeLimit_t *genx_modSatiriBul(const Core_Channel_t *pCh, uint32_t modeId);
+uint32_t genx_modeMaxWatt(const Core_Channel_t *pCh, uint32_t modeId);
+uint32_t genx_modePolLimit(const Core_Channel_t *pCh, uint32_t modeId);
 
 /* ============================================================
  * Genel API
@@ -145,19 +268,28 @@ void genx_dacUygula(float val) {
 /**
  * @brief Bir kanalı kanal kaydına ekler
  * @param pCh Core_Channel_t tipinde kanalın ortak başlığı
- * @retval None
+ * @param bus Bulunduğu bus
+ * @retval Başarı durumunda GENX_OK, aksi halde GENX_ERROR
  */
-void genx_kanalUygula(Core_Channel_t *pCh) {
+Genx_Status_t genx_kanalUygula(Core_Channel_t *pCh, Core_Bus_e bus) {
 
-    if (NULL == pCh) {
-        return;
+    Genx_Status_t status = GENX_ERROR;
+
+    if ((NULL != pCh) && (NULL != gpModel) && (bus < BUS_COUNT)) {
+        pCh->mode_mask = gpModel->mode_mask[bus];
+        pCh->max = gBusLimits[bus];
+        pCh->seri_idx = gSeriesIdx;
+
+        if ((0U != pCh->mode_mask) && (gChannelCount < CORE_MAX_CH)) {
+            gpChannels[gChannelCount] = pCh;
+            gChannelCount++;
+            status = GENX_SUCCESS;
+        }
     }
 
-    if (gChannelCount < CORE_MAX_CH) {
-        gpChannels[gChannelCount] = pCh;
-        gChannelCount++;
-    }
+    return status;
 }
+
 
 /**
  * @brief Güç çıkışı sahipliğini almaya çalışır. Aynı sahip tekrar çağırırsa başarılıdır.
@@ -478,6 +610,45 @@ void genx_delay(uint32_t ms) {
 }
 
 /**
+ * @brief İmajın başlığından seriyi ve referans numarasını okur ve model profilini seçer
+ * @retval başarılı olursa true, aksi takdirde false (hiçbir kanal kaydedilmez)
+ */
+bool genx_initConfig(void) {
+
+    const volatile Image_Hdr_t *pHdr = (const volatile Image_Hdr_t *)APP_ADDR;
+    bool isOk = false;
+
+    if ((IMAGE_MAGIC_APP == pHdr->image_magic) && (0xFFFFU != pHdr->series) && (0xFFFFU != pHdr->submodel)) {
+
+        uint16_t series = pHdr->series;
+
+        gpModel = genx_modelBul(pHdr->submodel);
+
+        if ((NULL != gpModel) && (series >= 100U) && (series <= 400U) && (0U == (series % 100U))) {
+            gSeriesIdx = (uint8_t)((series / 100U) - 1U);
+            genx_seriUygula(series);
+            gSeri = series;
+            gRefNo = pHdr->submodel;
+            isOk = true;
+        } else {
+            gpModel = NULL;
+        }
+    }
+
+    return isOk;
+}
+
+/**
+ * @brief Endocut gerektiren herhangi bir mod açık mı
+ * @retval POLYPECTOMY veya PAPILLOTOMES mevcutsa true
+ */
+bool genx_endoAktifMi(void) {
+
+    return (genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY) 
+            || genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES));
+}
+
+/**
  * @brief Seriye bağlı ayarları uygular
  * @param seri GENX400/GENX300/GENX200/GENX100
  * @retval None
@@ -487,30 +658,14 @@ static void genx_seriUygula(uint16_t seri) {
     switch (seri) {
 
         case GENX400: {
-
-            POWER_MAX_LIMIT = 400.0f;
-            POWER_MONO_CUT_CUT_MAX = 400.0f;
-            POWER_MONO_CUT_BLEND1_MAX = 250.0f;
-            POWER_MONO_CUT_BLEND2_MAX = 200.0f;
-            POWER_MONO_CUT_BLEND3_MAX = 150.0f;
-            POWER_MONO_CUT_POLYPECTOMY_MAX = 350.0f;
-            POWER_MONO_CUT_PAPILLOTOMES_MAX = 154.0f;
-            POWER_MONO_COAG_POLYPECTOMY_MAX = 100.0f;
-            POWER_MONO_COAG_PAPILLOTOMES_MAX = 50.0f;
-            POWER_MONO_CUT_RESECTION1_MAX = 300.0f;
-            POWER_MONO_CUT_RESECTION2_MAX = 300.0f;
-            POWER_MONO_CUT_RF_MAX = 150.0f;
-            POWER_MONO_COAG_CONTACT_MAX = 120.0f;
-            POWER_MONO_COAG_SPRAY_MAX = 100.0f;
-            POWER_MONO_COAG_FULGURATION_MAX = 100.0f;
-            POWER_MONO_COAG_RF_MAX = 100.0f;
+            
             POWER_POLYPECTOMY_CUT_MULTIPLIER = 50.0f;
             POWER_PAPILLOTOMES_CUT_MULTIPLIER = 22.0f;
             POWER_POLYPECTOMY_COAG_MULTIPLIER = 20.0f;
             POWER_PAPILLOTOMES_COAG_MULTIPLIER = 10.0f;
-            ENDO_CUT_KADEME_MAX = (POWER_MONO_CUT_POLYPECTOMY_MAX / POWER_POLYPECTOMY_CUT_MULTIPLIER);
+            ENDO_CUT_KADEME_MAX = (350 / POWER_POLYPECTOMY_CUT_MULTIPLIER);
             ENDO_CUT_KADEME_MIN = 1U;
-            ENDO_COAG_KADEME_MAX = (POWER_MONO_COAG_POLYPECTOMY_MAX / POWER_POLYPECTOMY_COAG_MULTIPLIER);
+            ENDO_COAG_KADEME_MAX = (154 / POWER_POLYPECTOMY_COAG_MULTIPLIER);
             ENDO_COAG_KADEME_MIN = 1U;
             ENDO_CUT_TICKS_MAX = 5U;
             ENDO_CUT_TICKS_MIN = 3U;
@@ -522,29 +677,13 @@ static void genx_seriUygula(uint16_t seri) {
 
         case GENX300: {
 
-            POWER_MAX_LIMIT = 350.0f;
-            POWER_MONO_CUT_CUT_MAX = 300.0f;
-            POWER_MONO_CUT_BLEND1_MAX = 250.0f;
-            POWER_MONO_CUT_BLEND2_MAX = 200.0f;
-            POWER_MONO_CUT_BLEND3_MAX = 150.0f;
-            POWER_MONO_CUT_POLYPECTOMY_MAX = 350.0f;
-            POWER_MONO_CUT_PAPILLOTOMES_MAX = 154.0f;
-            POWER_MONO_COAG_POLYPECTOMY_MAX = 100.0f;
-            POWER_MONO_COAG_PAPILLOTOMES_MAX = 50.0f;
-            POWER_MONO_CUT_RESECTION1_MAX = 300.0f;
-            POWER_MONO_CUT_RESECTION2_MAX = 300.0f;
-            POWER_MONO_CUT_RF_MAX = 150.0f;
-            POWER_MONO_COAG_CONTACT_MAX = 120.0f;
-            POWER_MONO_COAG_SPRAY_MAX = 100.0f;
-            POWER_MONO_COAG_FULGURATION_MAX = 100.0f;
-            POWER_MONO_COAG_RF_MAX = 100.0f;
             POWER_POLYPECTOMY_CUT_MULTIPLIER = 50.0f;
             POWER_PAPILLOTOMES_CUT_MULTIPLIER = 22.0f;
             POWER_POLYPECTOMY_COAG_MULTIPLIER = 20.0f;
             POWER_PAPILLOTOMES_COAG_MULTIPLIER = 10.0f;
-            ENDO_CUT_KADEME_MAX = (POWER_MONO_CUT_POLYPECTOMY_MAX / POWER_POLYPECTOMY_CUT_MULTIPLIER);
+            ENDO_CUT_KADEME_MAX = (350 / POWER_POLYPECTOMY_CUT_MULTIPLIER);
             ENDO_CUT_KADEME_MIN = 1U;
-            ENDO_COAG_KADEME_MAX = (POWER_MONO_COAG_POLYPECTOMY_MAX / POWER_POLYPECTOMY_COAG_MULTIPLIER);
+            ENDO_COAG_KADEME_MAX = (154 / POWER_POLYPECTOMY_COAG_MULTIPLIER);
             ENDO_COAG_KADEME_MIN = 1U;
             ENDO_CUT_TICKS_MAX = 5U;
             ENDO_CUT_TICKS_MIN = 3U;
@@ -556,29 +695,13 @@ static void genx_seriUygula(uint16_t seri) {
 
         case GENX200: {
             
-            POWER_MAX_LIMIT = 200.0f;
-            POWER_MONO_CUT_CUT_MAX = 200.0f;
-            POWER_MONO_CUT_BLEND1_MAX = 200.0f;
-            POWER_MONO_CUT_BLEND2_MAX = 150.0f;
-            POWER_MONO_CUT_BLEND3_MAX = 100.0f;
-            POWER_MONO_CUT_POLYPECTOMY_MAX = 210.0f;
-            POWER_MONO_CUT_PAPILLOTOMES_MAX = 154.0f;
-            POWER_MONO_COAG_POLYPECTOMY_MAX = 100.0f;
-            POWER_MONO_COAG_PAPILLOTOMES_MAX = 50.0f;
-            POWER_MONO_CUT_RESECTION1_MAX = 200.0f;
-            POWER_MONO_CUT_RESECTION2_MAX = 200.0f;
-            POWER_MONO_CUT_RF_MAX = 150.0f;
-            POWER_MONO_COAG_CONTACT_MAX = 120.0f;
-            POWER_MONO_COAG_SPRAY_MAX = 100.0f;
-            POWER_MONO_COAG_FULGURATION_MAX = 100.0f;
-            POWER_MONO_COAG_RF_MAX = 100.0f;
             POWER_POLYPECTOMY_CUT_MULTIPLIER = 30.0f;
             POWER_PAPILLOTOMES_CUT_MULTIPLIER = 22.0f;
             POWER_POLYPECTOMY_COAG_MULTIPLIER = 20.0f;
             POWER_PAPILLOTOMES_COAG_MULTIPLIER = 10.0f;
-            ENDO_CUT_KADEME_MAX = (POWER_MONO_CUT_POLYPECTOMY_MAX / POWER_POLYPECTOMY_CUT_MULTIPLIER);
+            ENDO_CUT_KADEME_MAX = (350 / POWER_POLYPECTOMY_CUT_MULTIPLIER);
             ENDO_CUT_KADEME_MIN = 1U;
-            ENDO_COAG_KADEME_MAX = (POWER_MONO_COAG_POLYPECTOMY_MAX / POWER_POLYPECTOMY_COAG_MULTIPLIER);
+            ENDO_COAG_KADEME_MAX = (154 / POWER_POLYPECTOMY_COAG_MULTIPLIER);
             ENDO_COAG_KADEME_MIN = 1U;
             ENDO_CUT_TICKS_MAX = 5U;
             ENDO_CUT_TICKS_MIN = 3U;
@@ -588,20 +711,6 @@ static void genx_seriUygula(uint16_t seri) {
             break;
         }
 
-        case GENX100: {
-            
-            POWER_MAX_LIMIT = 100.0f;
-            POWER_MONO_CUT_CUT_MAX = 100.0f;
-            POWER_MONO_CUT_BLEND1_MAX = 90.0f;
-            POWER_MONO_CUT_BLEND2_MAX = 70.0f;
-            POWER_MONO_CUT_BLEND3_MAX = 50.0f;
-            POWER_MONO_COAG_CONTACT_MAX = 100.0f;
-            POWER_MONO_COAG_SPRAY_MAX = 100.0f;
-            POWER_MONO_COAG_FULGURATION_MAX = 100.0f;
-
-            break;
-        }
-
         default: {
             break;
         }
@@ -609,261 +718,80 @@ static void genx_seriUygula(uint16_t seri) {
 }
 
 /**
- * @brief Referans numarasına bağlı ayarları uygular
- * @param ref Referans numarası
- * @param fear Cihazda mevcut olan modların yapılandırması
- * @retval None
+ * @brief Bir referans numarasına karşılık gelen Core_Model_t satırını bulur
+ * @param refNo Referans numarası
+ * @retval Satıra işaret eden işaretçi. Model bilinmiyorsa NULL değerini alır
  */
-static void genx_modelUygula(uint16_t ref, Device_Feat_t *pFeat) {
+static const Core_Model_t *genx_modelBul(uint16_t refNo) {
 
-    switch (ref) {
+    const Core_Model_t *pModel = NULL;
+
+    for (uint32_t i = 0U; (i < (sizeof(gModelTable) / sizeof(gModelTable[0]))) && (NULL == pModel); i++) {
         
-        case 101: 
-        case 201: {
-
-            pFeat->mono1_cut_cut = ENABLE;
-            pFeat->mono1_cut_blend1 = ENABLE;
-            pFeat->mono1_cut_blend2 = ENABLE;
-            pFeat->mono1_cut_blend3 = ENABLE;
-            pFeat->mono1_coag_contact = ENABLE;
-            pFeat->mono1_coag_spray1 = ENABLE;
-            pFeat->mono1_coag_spray2 = ENABLE;
-            pFeat->mono1_coag_spray3 = ENABLE;
-            pFeat->mono1_coag_fulguration = ENABLE;
-            pFeat->mono2_cut_cut = ENABLE;
-            pFeat->mono2_cut_blend1 = ENABLE;
-            pFeat->mono2_cut_blend2 = ENABLE;
-            pFeat->mono2_cut_blend3 = ENABLE;
-            pFeat->mono2_coag_contact = ENABLE;
-            pFeat->mono2_coag_spray1 = ENABLE;
-            pFeat->mono2_coag_spray2 = ENABLE;
-            pFeat->mono2_coag_spray3 = ENABLE;
-            pFeat->mono2_coag_fulguration = ENABLE;
-            pFeat->bipolar1_cut_cutting = ENABLE;
-            pFeat->bipolar1_coag_standard = ENABLE;
-            pFeat->bipolar1_coag_forced = ENABLE;
-            pFeat->bipolar1_coag_stop = ENABLE;
-            pFeat->bipolar1_coag_start = ENABLE;
-
-            break;
-        }
-
-        case 102: 
-        case 202: {
-
-            pFeat->mono1_cut_cut = ENABLE;
-            pFeat->mono1_cut_blend1 = ENABLE;
-            pFeat->mono1_cut_blend2 = ENABLE;
-            pFeat->mono1_cut_blend3 = ENABLE;
-            pFeat->mono1_cut_polypectomy = ENABLE;
-            pFeat->mono1_cut_papillotomes = ENABLE;
-            pFeat->mono1_coag_contact = ENABLE;
-            pFeat->mono1_coag_spray1 = ENABLE;
-            pFeat->mono1_coag_spray2 = ENABLE;
-            pFeat->mono1_coag_spray3 = ENABLE;
-            pFeat->mono1_coag_fulguration = ENABLE;
-            pFeat->mono2_cut_cut = ENABLE;
-            pFeat->mono2_cut_blend1 = ENABLE;
-            pFeat->mono2_cut_blend2 = ENABLE;
-            pFeat->mono2_cut_blend3 = ENABLE;
-            pFeat->mono2_coag_contact = ENABLE;
-            pFeat->mono2_coag_spray1 = ENABLE;
-            pFeat->mono2_coag_spray2 = ENABLE;
-            pFeat->mono2_coag_spray3 = ENABLE;
-            pFeat->mono2_coag_fulguration = ENABLE;
-            pFeat->bipolar1_cut_cutting = ENABLE;
-            pFeat->bipolar1_coag_standard = ENABLE;
-            pFeat->bipolar1_coag_forced = ENABLE;
-            pFeat->bipolar1_coag_stop = ENABLE;
-            pFeat->bipolar1_coag_start = ENABLE;
-
-            break;
-        }
-
-        case 103: {
-
-            pFeat->mono1_cut_cut = ENABLE;
-            pFeat->mono1_cut_blend1 = ENABLE;
-            pFeat->mono1_cut_blend2 = ENABLE;
-            pFeat->mono1_cut_blend3 = ENABLE;
-            pFeat->mono1_cut_polypectomy = ENABLE;
-            pFeat->mono1_cut_papillotomes = ENABLE;
-            pFeat->mono1_cut_resection1 = ENABLE;
-            pFeat->mono1_cut_resection2 = ENABLE;
-            pFeat->mono1_coag_contact = ENABLE;
-            pFeat->mono1_coag_spray1 = ENABLE;
-            pFeat->mono1_coag_spray2 = ENABLE;
-            pFeat->mono1_coag_spray3 = ENABLE;
-            pFeat->mono1_coag_fulguration = ENABLE;
-            pFeat->mono2_cut_cut = ENABLE;
-            pFeat->mono2_cut_blend1 = ENABLE;
-            pFeat->mono2_cut_blend2 = ENABLE;
-            pFeat->mono2_cut_blend3 = ENABLE;
-            pFeat->mono2_cut_resection1 = ENABLE;
-            pFeat->mono2_cut_resection2 = ENABLE;
-            pFeat->mono2_coag_contact = ENABLE;
-            pFeat->mono2_coag_spray1 = ENABLE;
-            pFeat->mono2_coag_spray2 = ENABLE;
-            pFeat->mono2_coag_spray3 = ENABLE;
-            pFeat->mono2_coag_fulguration = ENABLE;
-            pFeat->bipolar1_cut_cutting = ENABLE;
-            pFeat->bipolar1_coag_standard = ENABLE;
-            pFeat->bipolar1_coag_forced = ENABLE;
-            pFeat->bipolar1_coag_stop = ENABLE;
-            pFeat->bipolar1_coag_start = ENABLE;
-
-            break;
-        }
-
-        case 104: {
-
-            pFeat->mono1_cut_cut = ENABLE;
-            pFeat->mono1_cut_blend1 = ENABLE;
-            pFeat->mono1_cut_blend2 = ENABLE;
-            pFeat->mono1_cut_blend3 = ENABLE;
-            pFeat->mono1_coag_contact = ENABLE;
-            pFeat->mono1_coag_spray1 = ENABLE;
-            pFeat->mono1_coag_spray2 = ENABLE;
-            pFeat->mono1_coag_spray3 = ENABLE;
-            pFeat->mono1_coag_fulguration = ENABLE;
-            pFeat->mono2_cut_cut = ENABLE;
-            pFeat->mono2_cut_blend1 = ENABLE;
-            pFeat->mono2_cut_blend2 = ENABLE;
-            pFeat->mono2_cut_blend3 = ENABLE;
-            pFeat->mono2_coag_contact = ENABLE;
-            pFeat->mono2_coag_spray1 = ENABLE;
-            pFeat->mono2_coag_spray2 = ENABLE;
-            pFeat->mono2_coag_spray3 = ENABLE;
-            pFeat->mono2_coag_fulguration = ENABLE;
-            pFeat->bipolar1_cut_cutting = ENABLE;
-            pFeat->bipolar1_coag_standard = ENABLE;
-            pFeat->bipolar1_coag_forced = ENABLE;
-            pFeat->bipolar1_coag_stop = ENABLE;
-            pFeat->bipolar1_coag_start = ENABLE;
-
-            // TODO: add RF modes
-
-            break;
-        }
-
-        case 105: {
-
-            pFeat->mono1_cut_cut = ENABLE;
-            pFeat->mono1_cut_blend1 = ENABLE;
-            pFeat->mono1_cut_blend2 = ENABLE;
-            pFeat->mono1_cut_blend3 = ENABLE;
-            pFeat->mono1_cut_polypectomy = ENABLE;
-            pFeat->mono1_cut_papillotomes = ENABLE;
-            pFeat->mono1_cut_resection1 = ENABLE;
-            pFeat->mono1_cut_resection2 = ENABLE;
-            pFeat->mono1_coag_contact = ENABLE;
-            pFeat->mono1_coag_spray1 = ENABLE;
-            pFeat->mono1_coag_spray2 = ENABLE;
-            pFeat->mono1_coag_spray3 = ENABLE;
-            pFeat->mono1_coag_fulguration = ENABLE;
-            pFeat->mono2_cut_cut = ENABLE;
-            pFeat->mono2_cut_blend1 = ENABLE;
-            pFeat->mono2_cut_blend2 = ENABLE;
-            pFeat->mono2_cut_blend3 = ENABLE;
-            pFeat->mono2_cut_resection1 = ENABLE;
-            pFeat->mono2_cut_resection2 = ENABLE;
-            pFeat->mono2_coag_contact = ENABLE;
-            pFeat->mono2_coag_spray1 = ENABLE;
-            pFeat->mono2_coag_spray2 = ENABLE;
-            pFeat->mono2_coag_spray3 = ENABLE;
-            pFeat->mono2_coag_fulguration = ENABLE;
-            pFeat->bipolar1_cut_cutting = ENABLE;
-            pFeat->bipolar1_coag_standard = ENABLE;
-            pFeat->bipolar1_coag_forced = ENABLE;
-            pFeat->bipolar1_coag_stop = ENABLE;
-            pFeat->bipolar1_coag_start = ENABLE;
-
-            // TODO: add RF modes
-
-            break;
-        }
-
-        case 203: {
-
-            pFeat->mono1_cut_cut = ENABLE;
-            pFeat->mono1_cut_blend1 = ENABLE;
-            pFeat->mono1_cut_blend2 = ENABLE;
-            pFeat->mono1_cut_blend3 = ENABLE;
-            pFeat->mono1_cut_polypectomy = ENABLE;
-            pFeat->mono1_cut_papillotomes = ENABLE;
-            pFeat->mono1_cut_resection1 = ENABLE;
-            pFeat->mono1_cut_resection2 = ENABLE;
-            pFeat->mono1_coag_contact = ENABLE;
-            pFeat->mono1_coag_spray1 = ENABLE;
-            pFeat->mono1_coag_spray2 = ENABLE;
-            pFeat->mono1_coag_spray3 = ENABLE;
-            pFeat->mono1_coag_fulguration = ENABLE;
-            pFeat->mono2_cut_cut = ENABLE;
-            pFeat->mono2_cut_blend1 = ENABLE;
-            pFeat->mono2_cut_blend2 = ENABLE;
-            pFeat->mono2_cut_blend3 = ENABLE;
-            pFeat->mono2_cut_polypectomy = ENABLE;
-            pFeat->mono2_cut_papillotomes = ENABLE;
-            pFeat->mono2_cut_resection1 = ENABLE;
-            pFeat->mono2_cut_resection2 = ENABLE;
-            pFeat->mono2_coag_contact = ENABLE;
-            pFeat->mono2_coag_spray1 = ENABLE;
-            pFeat->mono2_coag_spray2 = ENABLE;
-            pFeat->mono2_coag_spray3 = ENABLE;
-            pFeat->mono2_coag_fulguration = ENABLE;
-            pFeat->bipolar1_cut_cutting = ENABLE;
-            pFeat->bipolar1_cut_scissors = ENABLE;
-            pFeat->bipolar1_cut_bivapo = ENABLE;
-            pFeat->bipolar1_cut_birezo = ENABLE;
-            pFeat->bipolar1_coag_standard = ENABLE;
-            pFeat->bipolar1_coag_forced = ENABLE;
-            pFeat->bipolar1_coag_stop = ENABLE;
-            pFeat->bipolar1_coag_start = ENABLE;
-            pFeat->bipolar2_cut_cutting = ENABLE;
-            pFeat->bipolar2_cut_scissors = ENABLE;
-            pFeat->bipolar2_cut_bivapo = ENABLE;
-            pFeat->bipolar2_cut_birezo = ENABLE;
-            pFeat->bipolar2_coag_ligation = ENABLE;
-            pFeat->bipolar2_coag_sealsure = ENABLE;
-            pFeat->bipolar2_coag_tissuelock = ENABLE;
-
-            break;
-        }
-
-        default: {
-            break;
+        if (refNo == gModelTable[i].ref_no) {
+            pModel = &gModelTable[i];
         }
     }
+
+    return pModel;
 }
 
 /**
- * @brief Başlıktaki series/submodel alanlarını okur ve profili kurar
- * @retval true başarılı, aksi halde false (tüm özellikler kapalı kalır)
+ * @brief Kanal üzerinde etkinleştirilmiş bir modun limit satırını bulur
+ * @param pCh Ortak kanal tanımlayıcısı
+ * @param modeId Nextion'da kayıtlı Mod ID'si
+ * @retval Satıra işaret eden bir işaretçi. Mod model tarafından devre dışı bırakılmışsa NULL değerini döndürür
  */
-bool genx_initConfig(void) {
+static const Core_ModeLimit_t *genx_modSatiriBul(const Core_Channel_t *pCh, uint32_t modeId) {
 
-    const volatile Image_Hdr_t *pHdr = (const volatile Image_Hdr_t *)APP_ADDR;
-    Device_Feat_t features;
+    const Core_ModeLimit_t *pRow = NULL;
 
-    (void)memset(&features, 0x00, sizeof(features));
-
-    if ((IMAGE_MAGIC_APP != pHdr->image_magic) || (0xFFFFU == pHdr->series) || (0xFFFFU == pHdr->submodel)) {
-        return false;
+    if ((NULL != pCh) && (NULL != pCh->max) && (modeId < 32U) && (0U != (pCh->mode_mask & CORE_BIT(modeId)))) {
+        
+        for (uint32_t i = 0U; (0U != pCh->max[i].mode_id) && (NULL == pRow); i++) {
+            
+            if ((modeId == pCh->max[i].mode_id) && (0U != pCh->max[i].watt[pCh->seri_idx])) {
+                pRow = &pCh->max[i];
+            }
+        }
     }
 
-    genx_seriUygula(pHdr->series);
-    genx_modelUygula(pHdr->submodel, &features);
-
-    gSeri = pHdr->series;
-    gRefNo = pHdr->submodel;
-    gFeatures = features;
-
-    return true;
+    return pRow;
 }
 
 /**
- * @brief Endocut gerektiren herhangi bir mod açık mı
+ * @brief Bir modun kanalda etkin olup olmadığını belirtir
+ * @param pCh Ortak kanal tanımlayıcısı
+ * @param modeId Nextion'da kayıtlı Mod ID'si
+ * @retval Model tarafından etkinleştirilmişse ve bu seride mevcutsa true değerini döndürür
  */
-bool genx_endoAktifMi(void) {
-    return ((0U != gFeatures.mono1_cut_polypectomy) || (0U != gFeatures.mono1_cut_papillotomes));
+bool genx_modEtkinMi(const Core_Channel_t *pCh, uint32_t modeId) {
+
+    return (NULL != genx_modSatiriBul(pCh, modeId));
+}
+
+/**
+ * @brief Bir modun kullanıcı arayüzündeki maksimum watt değerini döndürür
+ * @param pCh Ortak kanal tanımlayıcısı
+ * @param modeId Nextion'da kayıtlı Mod ID'si
+ * @retval Maksimum watt değerini döndürür. Mod mevcut değilse 0 değerini döndürür.
+ */
+uint32_t genx_modeMaxWatt(const Core_Channel_t *pCh, uint32_t modeId) {
+
+    const Core_ModeLimit_t *pRow = genx_modSatiriBul(pCh, modeId);
+
+    return (NULL != pRow) ? (uint32_t)pRow->watt[pCh->seri_idx] : 0U;
+}
+
+/**
+  * @brief Bir modun işlenmiş watt limitini döndürür
+  * @param pCh Ortak kanal tanımlayıcısı
+  * @param modeId Nextion'da kayıtlı Mod ID'si
+  * @retval İşlenmiş watt limitini döndürür. Mod mevcut değilse 0 değerini verir.
+  */
+uint32_t genx_modePolLimit(const Core_Channel_t *pCh, uint32_t modeId) {
+
+    const Core_ModeLimit_t *pRow = genx_modSatiriBul(pCh, modeId);
+
+    return (NULL != pRow) ? (uint32_t)pRow->pol_limit[pCh->seri_idx] : 0U;
 }

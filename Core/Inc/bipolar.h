@@ -83,7 +83,6 @@ typedef struct {
  * @brief Yolun çalışma anı durumu
  */
 typedef struct {
-    uint32_t etkin_maske;
     Core_Channel_t op;
     Bipolar_State_e durum;
     uint32_t basma;
@@ -111,10 +110,8 @@ typedef struct {
  */
 typedef struct {
     Bipolar_Function_e function;
-    uint32_t modeId;
+    uint32_t mode_id;
     Bipolar_Trigger_e trigger;
-    uint32_t max_watt;
-    uint32_t pol_limit;
     uint32_t hv_min_watt;
     uint32_t hv_max_watt;
     uint32_t stop_high; // 0 = autostop yok
@@ -125,15 +122,11 @@ typedef struct {
 /* =========================================================================
  * Mod açma/kapama maskeleri
  * ========================================================================= */
-extern uint32_t gBipolar1CutMask;
-extern uint32_t gBipolar2CutMask;
-extern uint32_t gBipolar1CoagMask;
-extern uint32_t gBipolar2CoagMask;
+#define BIPOLAR1_CUT_MASK   (gBipolar1Cut.runtime.op.mode_mask)
+#define BIPOLAR2_CUT_MASK   (gBipolar2Cut.runtime.op.mode_mask)
+#define BIPOLAR1_COAG_MASK  (gBipolar1Coag.runtime.op.mode_mask)
+#define BIPOLAR2_COAG_MASK  (gBipolar2Coag.runtime.op.mode_mask)
 
-#define BIPOLAR1_CUT_MASK   gBipolar1CutMask
-#define BIPOLAR2_CUT_MASK   gBipolar2CutMask
-#define BIPOLAR1_COAG_MASK  gBipolar1CoagMask
-#define BIPOLAR2_COAG_MASK  gBipolar2CoagMask
 
 
 /* ================================================================
@@ -169,9 +162,7 @@ extern Bipolar_Handle_t *gBipolarHandSahibi;
 /* =========================================================================
  * Genel API
  * ========================================================================= */
-void bipolar_maskInit(void);
 void bipolar_init(void);
-bool bipolar_modEtkinMi(const Bipolar_Handle_t *hbip, uint32_t modeId);
 void bipolar_polHesap(Bipolar_Handle_t *hbip);
 bool bipolar_modKontrol(Bipolar_Handle_t *hbip);
 const Bipolar_ModeInfo_t *bipolar_modBul(Bipolar_Function_e func, uint32_t modeId);

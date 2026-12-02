@@ -1,7 +1,0 @@
-name: STM32 Errata Hunter MCP
-version: 0.0.1
-schema: v1
-mcpServers:
-  - name: stm32-errata-hunter
-    url: https://stm32-errata-hunter.mcp.st.com/mcp/
-    env: {}
