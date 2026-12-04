@@ -1,0 +1,193 @@
+[page]
+name = "gFeatures"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+sta = 0
+
+[[component]]
+name = "m1_cut_cut"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_cut_blend1"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_cut_blend2"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_cut_blend3"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_cut_polyp"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_cut_papil"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_cut_resec1"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_cut_resec2"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_coag_contac"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_coag_spray1"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_coag_spray2"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_coag_spray3"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m1_coag_fulgur"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m2_cut_cut"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m2_cut_blend1"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m2_cut_blend2"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m2_cut_blend3"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m2_coag_contac"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m2_coag_spray1"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m2_coag_spray2"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m2_coag_spray3"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m2_coag_fulgur"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b1_cut_cutting"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b1_cut_scissor"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b1_cut_bivapo"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b1_cut_birezo"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b1_coag_std"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b1_coag_forced"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b1_coag_stop"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b1_coag_start"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b2_cut_cutting"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b2_cut_scissor"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b2_cut_bivapo"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b2_cut_birezo"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b2_coag_ligat"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b2_coag_seal"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b2_coag_tissue"
+type = "variable"
+vscope = 1

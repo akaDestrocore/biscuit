@@ -1,0 +1,74 @@
+on S33_yardim.load:
+  if(S0_acilma.dil.val==1)//Türkçe
+  {
+    if(9!=help.val||10!=help.val)
+    {
+      b0.txt="GERİ"
+      t0.txt="Bu menüde kesim işlemi için azami çıkış gücü ayarlanır.\rÇıkış gücünü artırmak veya azaltmak için \"-\" ve \"+\" tuşlarına basınız.\rSeçilen maksimum güç değeri, ayar tuşlarının üzerinde görüntülenir.\rYapılan ayarı kaydedip ana menüye dönmek için \"TAMAM\" tuşuna basınız.\rYapılan ayarı kaydetmeden ana menüye dönmek için \"GERİ\" tuşuna basınız."
+    }
+    if(9==help.val)
+    {
+      b0.txt="GERİ"
+      t0.txt="POLYPECTOMY modunda Cut ve Coag seviyeleri ile uygulama süreleri aşağıdaki\raralıklarda ayarlanabilmektedir.\r-Cut (Kesme): Seviye 1-7 arasında ayarlanabilir. Çıkış gücü 50-350 W, uygulama\rsüresi 0,03-0,05 saniye aralığındadır.\r-Coag (Koagülasyon): Seviye 1-5 arasında ayarlanabilir. Çıkış gücü 20-100 W,\ruygulama süresi 0,1-1,5 saniye aralığındadır.\rMenüye dönmek için \"GERİ\" tuşuna basınız."
+    }
+    if(10==help.val)
+    {
+      b0.txt="GERİ"
+      t0.txt="PAPILLOTOMES modunda Cut ve Coag seviyeleri ile uygulama süreleri aşağıdaki\raralıklarda ayarlanabilmektedir.\r-Cut (Kesme): Seviye 1-7 arasında ayarlanabilir. Çıkış gücü 22-154 W, uygulama\rsüresi 0,03-0,05 saniye aralığındadır.\r-Coag (Koagülasyon): Seviye 1-5 arasında ayarlanabilir. Çıkış gücü 10-50 W,\ruygulama süresi 0,1-1,5 saniye aralığındadır.\rMenüye dönmek için \"GERİ\" tuşuna basınız."
+    }
+  }
+  if(S0_acilma.dil.val==2)//ingilizce
+  {
+    if(9!=help.val||10!=help.val)
+    {
+      b0.txt="BACK"
+      t0.txt="This menu is used to set the maximum output power for the cutting process.\rPress the \"-\" and \"+\" buttons to increase or decrease the output power.\rThe selected maximum power value is displayed above the adjustment buttons.\rTo save the setting and return to the main menu, press the \"OK\" button.\rTo return to the main menu without saving the setting, press the \"BACK\" button."
+    }
+    if(9==help.val)
+    {
+      b0.txt="BACK"
+      t0.txt="In POLYPECTOMY mode, the Cut and Coag levels and their activation times can\rbe adjusted within the following ranges.\r-Cut: Adjustable from level 1 to 7, with an output power range of 50-350 W\rand an activation time range of 0.03-0.05 seconds.\r-Coag: Adjustable from level 1 to 5, with an output power range \rof 20-100 W and an activation time range of 0.1-1.5 seconds.\rPress the \"BACK\" button to return to the menu."
+    }
+    if(10==help.val)
+    {
+      b0.txt="BACK"
+      t0.txt="In PAPILLOTOMES mode, the Cut and Coag levels and their activation times can\rbe adjusted within the following ranges.\r-Cut: Adjustable from level 1 to 7, with an output power range of 22-154 W\rand an activation time range of 0.03-0.05 seconds.\r-Coag: Adjustable from level 1 to 5, with an output power range \rof 10-50 W and an activation time range of 0.1-1.5 seconds.\rPress the \"BACK\" button to return to the menu."
+    }
+  }
+
+on S33_yardim.loadend:
+  play 0,0,0
+
+on b0.down:
+  if(help.val==1)
+  {
+    page S2_m1_cut_watt
+  }
+  if(help.val==2)
+  {
+    page S4_m1_cog_watt
+  }
+  if(help.val==3)
+  {
+    page S6_m2_cut_watt
+  }
+  if(help.val==4)
+  {
+    page S8_m2_cog_watt
+  }
+  if(help.val==5)
+  {
+    page S10_b1_cut_wat
+  }
+  if(help.val==6)
+  {
+    page S11_b1_cog_wat
+  }
+  if(help.val==7)
+  {
+    page S14_b2_cut_wat
+  }
+  if(help.val==8)
+  {
+    page S15_b2_cog_wat
+  }

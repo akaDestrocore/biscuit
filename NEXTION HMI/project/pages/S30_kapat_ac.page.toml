@@ -1,0 +1,47 @@
+[page]
+name = "S30_kapat_ac"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 41
+y = 506
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0016"
+pco = "#dedfde"
+txt = "BACK"
+
+[[component]]
+name = "t0"
+type = "text"
+vscope = 1
+x = 64
+y = 200
+w = 884
+h = 198
+font = "CONSOLAS32"
+bco = "#000000"
+pco = "#dedfde"
+txt = "YOU NEED TO RESTART THE DEVICE AFTER CHANGING THE\r\nLANGUAGE. OTHERWISE, THE NEW LANGUAGE PACK WILL NOT \r\nBE INSTALLED."
+txt_maxl = 150
+isbr = 1
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 452
+y = 90
+w = 95
+h = 84
+pic = "picture-0147"

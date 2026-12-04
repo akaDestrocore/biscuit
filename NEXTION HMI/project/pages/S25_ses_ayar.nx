@@ -1,0 +1,86 @@
+on S25_ses_ayar.load:
+  if(SES_VERI.val==0)
+  {
+    j0.val=0
+  }
+  if(SES_VERI.val==1)
+  {
+    j0.val=25
+  }
+  if(SES_VERI.val==2)
+  {
+    j0.val=50
+  }
+  if(SES_VERI.val==3)
+  {
+    j0.val=75
+  }
+  if(SES_VERI.val==4)
+  {
+    j0.val=100
+  }
+
+on S25_ses_ayar.loadend:
+  play 0,0,0
+
+on b0.down:
+  page S20_menu
+
+on b1.down:
+  if(j0.val==0)
+  {
+    SES_VERI.val=0
+  }
+  if(j0.val==25)
+  {
+    SES_VERI.val=1
+  }
+  if(j0.val==50)
+  {
+    SES_VERI.val=2
+  }
+  if(j0.val==75)
+  {
+    SES_VERI.val=3
+  }
+  if(j0.val==100)
+  {
+    SES_VERI.val=4
+  }
+  wepo SES_VERI.val,404
+  page S20_menu
+
+on b2.down:
+  printh 65 19 04 01 FF FF FF
+  if(SES_VERI.val>=1)
+  {
+    SES_VERI.val--
+  }
+  delay=200
+
+on b2.up:
+  printh 65 19 04 00 FF FF FF
+
+on b3.down:
+  printh 65 19 05 01 FF FF FF
+  if(SES_VERI.val<=3)
+  {
+    SES_VERI.val++
+  }
+  delay=200
+
+on b3.up:
+  printh 65 19 05 00 FF FF FF
+
+on bt0.down:
+  wepo bt0.val,424
+  if(bt0.val==1)
+  {
+    volume=65
+  }
+  if(bt0.val==0)
+  {
+    volume=0
+  }
+  play 0,0,0
+  delay=100

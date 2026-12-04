@@ -1,0 +1,6 @@
+using "platforms/boards/stm32f4_discovery-kit.repl"
+
+hostFileStorage: Python.PythonPeripheral @ sysbus 0x50060000
+    size: 0x300
+    initable: true
+    filename: "/home/destro/WORKSPACE/VS_Code/STM32/GENX_400HF_L/scripts/renode/peripherals/host_file_storage.py"

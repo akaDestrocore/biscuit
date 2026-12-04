@@ -1,0 +1,253 @@
+on S6_m2_cut_watt.load:
+  repo USER_VALUE.val,61
+  maxW.val=0
+  halfW.val=0
+  // ============================================================
+  //                        MONO2 CUT MOD
+  // ============================================================
+  if(1==S7_m2_cut_mod.USER_MODE.val)
+  {
+    maxW.val=gLimit.m_cut_cut_max.val
+    covx gLimit.m_cut_cut_max.val,t5.txt,0,0
+    p9.pic=@pic(picture-0023)
+    p10.pic=@pic(picture-0023)
+  }
+  if(2==S7_m2_cut_mod.USER_MODE.val)
+  {
+    maxW.val=gLimit.m_cut_bl1_max.val
+    covx gLimit.m_cut_bl1_max.val,t5.txt,0,0
+    p9.pic=@pic(picture-0024)
+    p10.pic=@pic(picture-0024)
+  }
+  if(3==S7_m2_cut_mod.USER_MODE.val)
+  {
+    maxW.val=gLimit.m_cut_bl2_max.val
+    covx gLimit.m_cut_bl2_max.val,t5.txt,0,0
+    p9.pic=@pic(picture-0026)
+    p10.pic=@pic(picture-0026)
+  }
+  if(4==S7_m2_cut_mod.USER_MODE.val)
+  {
+    maxW.val=gLimit.m_cut_bl3_max.val
+    covx gLimit.m_cut_bl3_max.val,t5.txt,0,0
+    p9.pic=@pic(picture-0025)
+    p10.pic=@pic(picture-0025)
+  }
+  if(11==S7_m2_cut_mod.USER_MODE.val)
+  {
+    maxW.val=gLimit.m_cut_res1_max.val
+    covx gLimit.m_cut_res1_max.val,t5.txt,0,0
+    p9.pic=@pic(picture-0031)
+    p10.pic=@pic(picture-0031)
+  }
+  if(12==S7_m2_cut_mod.USER_MODE.val)
+  {
+    maxW.val=gLimit.m_cut_res2_max.val
+    covx gLimit.m_cut_res2_max.val,t5.txt,0,0
+    p9.pic=@pic(picture-0027)
+    p10.pic=@pic(picture-0027)
+  }
+  if(USER_VALUE.val<0)
+  {
+    USER_VALUE.val=0
+  }
+  if(maxW.val>0)
+  {
+    halfW.val=maxW.val
+    halfW.val/=2
+    if(USER_VALUE.val>maxW.val)
+    {
+      USER_VALUE.val=maxW.val
+    }
+    n1.val=USER_VALUE.val
+    sonuc.val=USER_VALUE.val
+    sonuc.val*=100
+    sonuc.val+=halfW.val
+    sonuc.val/=maxW.val
+    if(sonuc.val>100)
+    {
+      sonuc.val=100
+    }
+    j0.val=sonuc.val
+  }else
+  {
+    n1.val=0
+    j0.val=0
+  }
+  // ============================================================
+  //                        MONO1 COAG WATT
+  // ============================================================
+  n2.val=S8_m2_cog_watt.USER_VALUE.val
+  if(1==S9_m2_cog_mod.USER_MODE.val)
+  {
+    p11.pic=@pic(picture-0036)
+  }
+  if(2==S9_m2_cog_mod.USER_MODE.val)
+  {
+    p11.pic=@pic(picture-0040)
+  }
+  if(3==S9_m2_cog_mod.USER_MODE.val)
+  {
+    p11.pic=@pic(picture-0039)
+  }
+  if(4==S9_m2_cog_mod.USER_MODE.val)
+  {
+    p11.pic=@pic(picture-0038)
+  }
+  if(5==S9_m2_cog_mod.USER_MODE.val)
+  {
+    p11.pic=@pic(picture-0035)
+  }
+
+on S6_m2_cut_watt.loadend:
+  play 0,0,0
+
+on b0.down:
+  play 0,0,0
+  if(USER_VALUE.val>10)
+  {
+    USER_VALUE.val-=5
+    if(maxW.val>0)
+    {
+      sonuc.val=USER_VALUE.val
+      sonuc.val*=100
+      sonuc.val+=halfW.val
+      sonuc.val/=maxW.val
+      if(sonuc.val>100)
+      {
+        sonuc.val=100
+      }
+      j0.val=sonuc.val
+    }
+    delay=100
+    cut2eksi.en=1
+  }
+
+on b0.up:
+  cut2eksi.en=0
+
+on b1.down:
+  play 0,0,0
+  if(USER_VALUE.val<maxW.val)
+  {
+    USER_VALUE.val+=5
+    if(USER_VALUE.val>maxW.val)
+    {
+      USER_VALUE.val=maxW.val
+    }
+    if(maxW.val>0)
+    {
+      sonuc.val=USER_VALUE.val
+      sonuc.val*=100
+      sonuc.val+=halfW.val
+      sonuc.val/=maxW.val
+      if(sonuc.val>100)
+      {
+        sonuc.val=100
+      }
+      j0.val=sonuc.val
+    }
+    delay=100
+    cut2arti.en=1
+  }
+
+on b1.up:
+  cut2arti.en=0
+
+on b2.down:
+  //page S1_anasayfa
+  play 0,0,0
+  delay=120
+  repo USER_VALUE.val,61
+  printh 65 06 07 01 FF FF FF
+
+on b3.down:
+  play 0,0,0
+  delay=120
+  n1.val=USER_VALUE.val
+  wepo USER_VALUE.val,61
+  printh 65 06 08 01 FF FF FF
+  //page S1_anasayfa
+
+on b4.down:
+  S33_yardim.help.val=3
+  page S33_yardim
+
+on j0.down:
+  if(maxW.val>0&&j0.w>0)
+  {
+    sonuc.val=tch0
+    sonuc.val-=j0.x
+    if(sonuc.val<0)
+    {
+      sonuc.val=0
+    }
+    if(sonuc.val>j0.w)
+    {
+      sonuc.val=j0.w
+    }
+    // watt = (pixel * maks) / genişlik, 5 watt adımları için yuvarlanmış
+    sonuc.val*=maxW.val
+    sonuc.val/=j0.w
+    sonuc.val+=2
+    sonuc.val/=5
+    sonuc.val*=5
+    if(sonuc.val<10)
+    {
+      sonuc.val=10
+    }
+    if(sonuc.val>maxW.val)
+    {
+      sonuc.val=maxW.val
+    }
+    USER_VALUE.val=sonuc.val
+    n1.val=USER_VALUE.val
+    sonuc.val*=100
+    sonuc.val+=halfW.val
+    sonuc.val/=maxW.val
+    if(sonuc.val>100)
+    {
+      sonuc.val=100
+    }
+    j0.val=sonuc.val
+  }
+
+on cut2arti.timer:
+  if(USER_VALUE.val<maxW.val)
+  {
+    USER_VALUE.val+=5
+    if(USER_VALUE.val>maxW.val)
+    {
+      USER_VALUE.val=maxW.val
+    }
+    if(maxW.val>0)
+    {
+      sonuc.val=USER_VALUE.val
+      sonuc.val*=100
+      sonuc.val+=halfW.val
+      sonuc.val/=maxW.val
+      if(sonuc.val>100)
+      {
+        sonuc.val=100
+      }
+      j0.val=sonuc.val
+    }
+  }
+
+on cut2eksi.timer:
+  if(USER_VALUE.val>10)
+  {
+    USER_VALUE.val-=5
+    if(maxW.val>0)
+    {
+      sonuc.val=USER_VALUE.val
+      sonuc.val*=100
+      sonuc.val+=halfW.val
+      sonuc.val/=maxW.val
+      if(sonuc.val>100)
+      {
+        sonuc.val=100
+      }
+      j0.val=sonuc.val
+    }
+  }

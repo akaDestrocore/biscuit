@@ -184,7 +184,7 @@ void bipolar_polHesap(Bipolar_Handle_t *pH) {
         pol = limit;
     }
 
-    pBip->pol = pol;
+    pBip->user_watt = pol;
 }
 
 
@@ -299,10 +299,12 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
                 
                 pBip->formul_ac = 0U;
                 if (10.0f == pBip->pol) {
+                    // Bu noktada polinom tutmadığından dolayı düzeltme yapılır
                     pBip->pol = 2.0f;
                 }
 
                 if (15.0f == pBip->pol) {
+                    // Bu noktada polinom tutmadığından dolayı düzeltme yapılır
                     pBip->pol = 9.0f;
                 }
 

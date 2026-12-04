@@ -412,7 +412,7 @@ void genx_delay(uint32_t ms);
 
 // -- Canlı zamanda konfigürasyon ------------------------------
 bool genx_initConfig(void);
-bool genx_endoAktifMi(void);
+bool genx_endoEtkinMi(void);
 
 #ifdef __cplusplus
 }

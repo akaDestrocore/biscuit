@@ -1,0 +1,137 @@
+[page]
+name = "S29_error"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 0
+y = 0
+w = 1024
+h = 600
+pic = "picture-0145"
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 451
+y = 415
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "OK"
+txt_maxl = 5
+
+[[component]]
+name = "t0"
+type = "text"
+x = 417
+y = 227
+w = 169
+h = 30
+font = "CONSOLAS32"
+bco = "#dedbde"
+pco = "#000042"
+txt = "ERROR-01"
+
+[[component]]
+name = "t1"
+type = "text"
+x = 269
+y = 271
+w = 469
+h = 107
+bco = "#dedbde"
+txt = ""
+txt_maxl = 200
+isbr = 1
+
+[[component]]
+name = "tm0"
+type = "timer"
+tim = 250
+
+[[component]]
+name = "va0"
+type = "variable"
+
+[[component]]
+name = "sayac1"
+type = "variable"
+
+[[component]]
+name = "sayac2"
+type = "variable"
+
+[[component]]
+name = "sayac3"
+type = "variable"
+
+[[component]]
+name = "sayac4"
+type = "variable"
+
+[[component]]
+name = "sayac5"
+type = "variable"
+
+[[component]]
+name = "sayac6"
+type = "variable"
+
+[[component]]
+name = "sayac7"
+type = "variable"
+
+[[component]]
+name = "sayac8"
+type = "variable"
+
+[[component]]
+name = "sayac9"
+type = "variable"
+
+[[component]]
+name = "sayac10"
+type = "variable"
+
+[[component]]
+name = "sayac11"
+type = "variable"
+
+[[component]]
+name = "sayac12"
+type = "variable"
+
+[[component]]
+name = "sayac13"
+type = "variable"
+
+[[component]]
+name = "sayac14"
+type = "variable"
+
+[[component]]
+name = "sayac15"
+type = "variable"
+
+[[component]]
+name = "eeprom"
+type = "variable"
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000

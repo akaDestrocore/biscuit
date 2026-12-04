@@ -1,0 +1,91 @@
+on S17_b2_cog_mod.load:
+  // ============================================================
+  //                        ETKİN MODLAR
+  // ============================================================
+  // ligasure
+  vis p7,gFeatures.b2_coag_ligat.val
+  vis t1,gFeatures.b2_coag_ligat.val
+  // seal
+  vis p1,gFeatures.b2_coag_seal.val
+  vis t2,gFeatures.b2_coag_seal.val
+  // tissue
+  vis p3,gFeatures.b2_coag_tissue.val
+  vis t3,gFeatures.b2_coag_tissue.val
+  // -------------------------------------
+  basilan_mod.val=USER_MODE.val
+  // ============================================================
+  //                        BIPOLAR2 COAG
+  // ============================================================
+  n1.val=S14_b2_cut_wat.USER_VALUE.val
+  if(6==USER_MODE.val)
+  {
+    p18.pic=@pic(picture-0056)
+    n2.val=gLimit.b_cg_lig_max.val
+  }
+  if(7==USER_MODE.val)
+  {
+    p18.pic=@pic(picture-0057)
+    n2.val=gLimit.b_cg_seal_max.val
+  }
+  if(8==USER_MODE.val)
+  {
+    p18.pic=@pic(picture-0058)
+    n2.val=gLimit.b_cg_tis_max.val
+  }
+  // ============================================================
+  //                        BIPOLAR2 CUT MOD
+  // ============================================================
+  if(1==S16_b2_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0048)
+  }
+  if(2==S16_b2_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0047)
+  }
+  if(3==S16_b2_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0051)
+  }
+  if(4==S16_b2_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0046)
+  }
+
+on S17_b2_cog_mod.loadend:
+  play 0,0,0
+
+on p7.down:
+  basilan_mod.val=6
+  p18.pic=@pic(picture-0056)
+  n2.val=gLimit.b_cg_lig_max.val
+  play 0,0,0
+  delay=120
+
+on p1.down:
+  basilan_mod.val=7
+  p18.pic=@pic(picture-0057)
+  n2.val=gLimit.b_cg_seal_max.val
+  play 0,0,0
+  delay=120
+
+on p3.down:
+  basilan_mod.val=8
+  p18.pic=@pic(picture-0058)
+  n2.val=gLimit.b_cg_tis_max.val
+  play 0,0,0
+  delay=120
+
+on b0.down:
+  //page S1_anasayfa
+  play 0,0,0
+  delay=120
+  printh 65 11 0E 01 FF FF FF
+
+on b1.down:
+  play 0,0,0
+  delay=120
+  USER_MODE.val=basilan_mod.val
+  wepo USER_MODE.val,101
+  printh 65 11 0F 01 FF FF FF
+  //page page1

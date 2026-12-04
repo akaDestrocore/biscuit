@@ -1,0 +1,37 @@
+mach create "genx400-host"
+machine LoadPlatformDescription @scripts/renode/platforms/host.repl
+
+sysbus LoadBinary @build/Debug/firmware.bin 0x08000000
+
+sysbus.cpu VectorTableOffset 0x08000000
+
+emulation CreateUartPtyTerminal "usart3Pty" "/tmp/genx-usart3" true
+connector Connect sysbus.usart3 usart3Pty
+
+sysbus.gpioPortB OnGPIO 8 true
+sysbus.gpioPortE OnGPIO 9 true
+sysbus.gpioPortB OnGPIO 4 true
+sysbus.gpioPortE OnGPIO 10 true
+sysbus.gpioPortB OnGPIO 7 true
+sysbus.gpioPortB OnGPIO 5 true
+sysbus.gpioPortC OnGPIO 1 true
+
+python
+"""
+nextion = self.Machine["sysbus.usart3"]
+rx_buf = bytearray()
+
+def on_char_received(char):
+    rx_buf.append(char & 0xFF)
+    
+    if rx_buf.endswith(b"bkcmd=3"):
+        for b in [0x01, 0xFF, 0xFF, 0xFF]:
+            nextion.WriteChar(b)
+        del rx_buf[:]
+    elif len(rx_buf) > 64:
+        del rx_buf[:-16]
+
+nextion.CharReceived += on_char_received
+"""
+
+machine StartGdbServer 3333

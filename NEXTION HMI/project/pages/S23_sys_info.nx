@@ -1,0 +1,49 @@
+on S23_sys_info.load:
+  // ============================================================
+  //                          Türkçe
+  // ============================================================
+  if(1==S0_acilma.dil.val)
+  {
+    t0.txt="SİSTEM BİLGİSİ"
+    t1.txt="TEKNİK ÖZELLİKLER"
+    t2.txt="VERSİYON: V"
+    t3.txt="YAZILIM KODU: A1"
+    t4.txt="REF NO: "
+    t5.txt="MODEL: GENX"
+  }else if(2==S0_acilma.dil.val)
+  {
+    // ============================================================
+    //                          İngilizce
+    // ============================================================
+    t0.txt="SYSTEM INFORMATION"
+    t1.txt="TECHNICAL SPECIFICATIONS"
+    t2.txt="VERSION: V"
+    t3.txt="SOFTWARE CODE: A1"
+    t4.txt="REF NO: "
+    t5.txt="MODEL: GENX"
+  }
+  // ============================================================
+  //                          DATA
+  // ============================================================
+  // version
+  covx S0_acilma.ver_major.val,t6.txt,2,0
+  t2.txt+=t6.txt+"."
+  covx S0_acilma.ver_minor.val,t6.txt,0,0
+  t2.txt+=t6.txt
+  // ref no
+  sys0=S0_acilma.modelRef.val/1000
+  covx sys0,t6.txt,0,0
+  t4.txt+=t6.txt+"."
+  sys0=S0_acilma.modelRef.val%1000
+  covx sys0,t6.txt,0,0
+  t4.txt+=t6.txt
+  // model
+  sys0=S0_acilma.modelRef.val/1000
+  covx sys0,t6.txt,0,0
+  t5.txt+=t6.txt
+
+on S23_sys_info.loadend:
+  play 0,0,0
+
+on b0.down:
+  page S20_menu

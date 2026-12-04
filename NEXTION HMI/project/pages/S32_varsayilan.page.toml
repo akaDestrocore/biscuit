@@ -1,0 +1,30 @@
+[page]
+name = "S32_varsayilan"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 464
+y = 83
+w = 95
+h = 84
+pic = "picture-0147"
+
+[[component]]
+name = "t0"
+type = "text"
+x = 57
+y = 218
+w = 920
+h = 181
+font = "CONSOLAS32"
+bco = "#000000"
+pco = "#dedfde"
+txt = "VARSAYILAN DEĞERLER ATANDI. CİHAZİ YENİDEN BAŞLATIN.\r\nDEFAULT VALUES HAVE BEEN ASSIGNED. RESTART THE DEVICE."
+txt_maxl = 130

@@ -1,0 +1,203 @@
+[page]
+name = "gLimit"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+sta = 0
+
+[[component]]
+name = "pwr_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cut_cut_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cut_bl1_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cut_bl2_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cut_bl3_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cut_pol_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cut_pap_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cg_pol_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cg_pap_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cut_res1_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cut_res2_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cut_rf_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cg_cont_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cg_spray_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cg_fulg_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "m_cg_rf_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "pol_cut_mul"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "pap_cut_mul"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "pol_cg_mul"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "pap_cg_mul"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "endo_cut_k_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "endo_cut_k_min"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "endo_cg_k_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "endo_cg_k_min"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "endo_cut_t_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "endo_cut_t_min"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "endo_cg_t_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "endo_cg_t_min"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cut_cut_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cut_sci_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cut_biv_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cut_bir_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cg_std_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cg_frc_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cg_stop_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cg_strt_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cg_lig_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cg_seal_max"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b_cg_tis_max"
+type = "variable"
+vscope = 1

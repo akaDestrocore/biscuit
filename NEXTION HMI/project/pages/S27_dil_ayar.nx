@@ -1,0 +1,43 @@
+on S27_dil_ayar.load:
+  repo dil.val,41
+  if(dil.val==1)
+  {
+    b2.aph=127
+    b3.aph=50
+  }
+  if(dil.val==2)
+  {
+    b2.aph=50
+    b3.aph=127
+  }
+
+on S27_dil_ayar.loadend:
+  play 0,0,0
+
+on b0.down:
+  page S20_menu
+
+on b1.down:
+  wepo dil.val,41
+  page S30_kapat_ac
+
+on b2.down:
+  dil.val=1
+  b2.aph=127
+  b3.aph=50
+  play 0,0,0
+
+on b3.down:
+  dil.val=2
+  b2.aph=50
+  b3.aph=127
+  play 0,0,0
+
+on b4.down:
+  page S26_parlaklik
+
+on b5.down:
+  play 0,0,0
+
+on b6.down:
+  page S28_zaman_ayar

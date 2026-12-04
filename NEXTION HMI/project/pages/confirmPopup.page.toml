@@ -1,0 +1,87 @@
+[page]
+name = "confirmPopup"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+sta = 0
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 231
+y = 102
+w = 609
+h = 400
+pic = "picture-0155"
+
+[[component]]
+name = "head"
+type = "text"
+vscope = 1
+x = 285
+y = 109
+w = 498
+h = 39
+sta = 3
+font = "CONSOLAS40BOLD"
+txt_maxl = 40
+
+[[component]]
+name = "content"
+type = "text"
+vscope = 1
+x = 270
+y = 175
+w = 539
+h = 227
+sta = 3
+txt_maxl = 100
+
+[[component]]
+name = "style"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "loadpageid"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "result"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 364
+y = 427
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "EVET"
+txt_maxl = 5
+
+[[component]]
+name = "b1"
+type = "button"
+vscope = 1
+x = 584
+y = 427
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "HAYIR"
+txt_maxl = 5

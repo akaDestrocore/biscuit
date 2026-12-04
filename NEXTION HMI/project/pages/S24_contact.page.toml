@@ -1,0 +1,58 @@
+[page]
+name = "S24_contact"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 40
+y = 505
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+txt_maxl = 5
+
+[[component]]
+name = "t1"
+type = "text"
+x = 35
+y = 160
+w = 500
+h = 200
+sta = 3
+pco = "#bdbebd"
+txt = "Avrasyamed Medikal Tıbbi Cih.ve Ür. Paz.\r\nSan. Dış Tic. Ltd. Şti.\r\nCihangir Mah. Güvercin Sok. No:4 İç Kapı\r\nNo: 144 Avcılar/Istanbul - Türkiye\r\nPhone: +90 212 590 42 40\r\nEmail: info@medione.com.tr\r\nWebsite: www.medione.com.tr"
+txt_maxl = 250
+
+[[component]]
+name = "t0"
+type = "text"
+vscope = 1
+x = 34
+y = 103
+w = 310
+h = 40
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "CONTACT INFORMATION"
+txt_maxl = 20
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000

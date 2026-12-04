@@ -1,0 +1,583 @@
+[page]
+name = "S22_isim_yazma"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "p12"
+type = "picture"
+x = 730
+y = 7
+w = 58
+h = 61
+pic = "picture-0011"
+
+[[component]]
+name = "t0"
+type = "text"
+vscope = 1
+x = 797
+y = 10
+w = 218
+h = 60
+bco = "#000000"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 33
+y = 525
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+txt_maxl = 5
+
+[[component]]
+name = "b1"
+type = "button"
+vscope = 1
+x = 850
+y = 525
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "OK"
+txt_maxl = 5
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 67
+y = 142
+w = 886
+h = 380
+pic = "picture-0122"
+
+[[component]]
+name = "t1"
+type = "text"
+vscope = 1
+x = 113
+y = 80
+w = 761
+h = 52
+font = "CONSOLAS32"
+bco = "#e7e3e7"
+pco = "#424142"
+txt = "PROGRAM             "
+txt_maxl = 20
+
+[[component]]
+name = "b2"
+type = "button"
+x = 116
+y = 145
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b3"
+type = "button"
+x = 193
+y = 145
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b4"
+type = "button"
+x = 271
+y = 145
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b5"
+type = "button"
+x = 348
+y = 145
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b6"
+type = "button"
+x = 425
+y = 145
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b7"
+type = "button"
+x = 502
+y = 145
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b8"
+type = "button"
+x = 579
+y = 145
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b9"
+type = "button"
+x = 657
+y = 144
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b10"
+type = "button"
+x = 734
+y = 144
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b11"
+type = "button"
+x = 812
+y = 145
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b12"
+type = "button"
+x = 71
+y = 222
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b13"
+type = "button"
+x = 148
+y = 223
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b14"
+type = "button"
+x = 225
+y = 222
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b15"
+type = "button"
+x = 302
+y = 223
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b16"
+type = "button"
+x = 379
+y = 222
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b17"
+type = "button"
+x = 457
+y = 222
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b18"
+type = "button"
+x = 533
+y = 222
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b19"
+type = "button"
+x = 611
+y = 222
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b20"
+type = "button"
+x = 688
+y = 222
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b21"
+type = "button"
+x = 765
+y = 222
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b22"
+type = "button"
+x = 844
+y = 222
+w = 100
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b23"
+type = "button"
+x = 93
+y = 301
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b24"
+type = "button"
+x = 170
+y = 301
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b25"
+type = "button"
+x = 247
+y = 301
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b26"
+type = "button"
+x = 324
+y = 301
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b27"
+type = "button"
+x = 401
+y = 301
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b28"
+type = "button"
+x = 478
+y = 301
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b29"
+type = "button"
+x = 555
+y = 301
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b30"
+type = "button"
+x = 632
+y = 300
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b31"
+type = "button"
+x = 709
+y = 301
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b32"
+type = "button"
+x = 786
+y = 301
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b33"
+type = "button"
+x = 863
+y = 302
+w = 85
+h = 136
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b34"
+type = "button"
+x = 71
+y = 378
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b35"
+type = "button"
+x = 148
+y = 379
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b36"
+type = "button"
+x = 225
+y = 379
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b37"
+type = "button"
+x = 303
+y = 379
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b38"
+type = "button"
+x = 379
+y = 379
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b39"
+type = "button"
+x = 456
+y = 379
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b40"
+type = "button"
+x = 533
+y = 379
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b41"
+type = "button"
+x = 610
+y = 379
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b42"
+type = "button"
+x = 688
+y = 379
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b43"
+type = "button"
+x = 765
+y = 379
+w = 60
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b44"
+type = "button"
+x = 204
+y = 457
+w = 600
+h = 60
+sta = 3
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "fs0"
+type = "file-stream"
+
+[[component]]
+name = "fbrowser0"
+type = "file-browser"
+x = 30
+y = 10
+w = 64
+h = 64
+sta = 3
+pic1 = "picture-0146"
+pic2 = "picture-0148"
+fwarning = 0
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000

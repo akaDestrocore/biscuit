@@ -1,0 +1,312 @@
+on S3_m1_cut_mod.load:
+  // ============================================================
+  //                        ETKİN MODLAR
+  // ============================================================
+  // cut
+  vis p7,gFeatures.m1_cut_cut.val
+  vis t1,gFeatures.m1_cut_cut.val
+  // blend1
+  vis p9,gFeatures.m1_cut_blend1.val
+  vis t2,gFeatures.m1_cut_blend1.val
+  // blend2
+  vis p12,gFeatures.m1_cut_blend2.val
+  vis t3,gFeatures.m1_cut_blend2.val
+  // blend 3
+  vis p13,gFeatures.m1_cut_blend3.val
+  vis t4,gFeatures.m1_cut_blend3.val
+  // polypectomy
+  vis p14,gFeatures.m1_cut_polyp.val
+  vis t5,gFeatures.m1_cut_polyp.val
+  // papillotomes
+  vis p15,gFeatures.m1_cut_papil.val
+  vis t6,gFeatures.m1_cut_papil.val
+  // resection
+  vis p20,gFeatures.m1_cut_resec1.val
+  vis t7,gFeatures.m1_cut_resec1.val
+  vis p21,gFeatures.m1_cut_resec2.val
+  vis t8,gFeatures.m1_cut_resec2.val
+  // -------------------------------------
+  basilan_mod.val=USER_MODE.val
+  // ============================================================
+  //                        MONO1 CUT
+  // ============================================================
+  n2.val=S4_m1_cog_watt.USER_VALUE.val
+  if(1==USER_MODE.val)
+  {
+    if(1==S0_acilma.dil.val)
+    {
+      t16.txt="Maks.Watt"
+    }else
+    {
+      t16.txt="Max.Watt"
+    }
+    p10.pic=@pic(picture-0023)
+    n1.val=gLimit.m_cut_cut_max.val
+  }
+  if(2==USER_MODE.val)
+  {
+    if(1==S0_acilma.dil.val)
+    {
+      t16.txt="Maks.Watt"
+    }else
+    {
+      t16.txt="Max.Watt"
+    }
+    p10.pic=@pic(picture-0024)
+    n1.val=gLimit.m_cut_bl1_max.val
+  }
+  if(3==USER_MODE.val)
+  {
+    if(1==S0_acilma.dil.val)
+    {
+      t16.txt="Maks.Watt"
+    }else
+    {
+      t16.txt="Max.Watt"
+    }
+    p10.pic=@pic(picture-0026)
+    n1.val=gLimit.m_cut_bl2_max.val
+  }
+  if(4==USER_MODE.val)
+  {
+    if(1==S0_acilma.dil.val)
+    {
+      t16.txt="Maks.Watt"
+    }else
+    {
+      t16.txt="Max.Watt"
+    }
+    p10.pic=@pic(picture-0025)
+    n1.val=gLimit.m_cut_bl3_max.val
+  }
+  if(5==USER_MODE.val)
+  {
+    if(1==S0_acilma.dil.val)
+    {
+      t16.txt="Seviye"
+    }else
+    {
+      t16.txt="Level"
+    }
+    p10.pic=@pic(picture-0028)
+    n1.val=S31_endo_ayar.cutguc1.val
+  }
+  if(6==USER_MODE.val)
+  {
+    if(1==S0_acilma.dil.val)
+    {
+      t16.txt="Seviye"
+    }else
+    {
+      t16.txt="Level"
+    }
+    p10.pic=@pic(picture-0033)
+    n1.val=S31_endo_ayar.cutguc1.val
+  }
+  if(11==USER_MODE.val)
+  {
+    if(1==S0_acilma.dil.val)
+    {
+      t16.txt="Maks.Watt"
+    }else
+    {
+      t16.txt="Max.Watt"
+    }
+    p10.pic=@pic(picture-0031)
+    n1.val=gLimit.m_cut_res1_max.val
+  }
+  if(12==USER_MODE.val)
+  {
+    if(1==S0_acilma.dil.val)
+    {
+      t16.txt="Maks.Watt"
+    }else
+    {
+      t16.txt="Max.Watt"
+    }
+    p10.pic=@pic(picture-0027)
+    n1.val=gLimit.m_cut_res2_max.val
+  }
+  // ============================================================
+  //                        MONO1 COAG MOD
+  // ============================================================
+  if(S5_m1_cog_mod.USER_MODE.val==1)
+  {
+    p11.pic=@pic(picture-0036)
+  }
+  if(S5_m1_cog_mod.USER_MODE.val==2)
+  {
+    p11.pic=@pic(picture-0040)
+  }
+  if(S5_m1_cog_mod.USER_MODE.val==3)
+  {
+    p11.pic=@pic(picture-0039)
+  }
+  if(S5_m1_cog_mod.USER_MODE.val==4)
+  {
+    p11.pic=@pic(picture-0038)
+  }
+  if(S5_m1_cog_mod.USER_MODE.val==5)
+  {
+    p11.pic=@pic(picture-0035)
+  }
+
+on S3_m1_cut_mod.loadend:
+  play 0,0,0
+
+on p7.down:
+  play 0,0,0
+  basilan_mod.val=1
+  p10.pic=@pic(picture-0023)
+  n1.val=gLimit.m_cut_cut_max.val
+  // ============================================================
+  //                        DİL
+  // ============================================================
+  if(S0_acilma.dil.val==1)//Türkçe
+  {
+    t16.txt="Maks.Watt"
+  }
+  if(S0_acilma.dil.val==2)//ingilizce
+  {
+    t16.txt="Max.Watt"
+  }
+  delay=120
+
+on p9.down:
+  play 0,0,0
+  basilan_mod.val=2
+  p10.pic=@pic(picture-0024)
+  n1.val=gLimit.m_cut_bl1_max.val
+  // ============================================================
+  //                        DİL
+  // ============================================================
+  if(S0_acilma.dil.val==1)//Türkçe
+  {
+    t16.txt="Maks.Watt"
+  }
+  if(S0_acilma.dil.val==2)//ingilizce
+  {
+    t16.txt="Max.Watt"
+  }
+  delay=120
+
+on p12.down:
+  play 0,0,0
+  basilan_mod.val=3
+  p10.pic=@pic(picture-0026)
+  n1.val=gLimit.m_cut_bl2_max.val
+  // ============================================================
+  //                        DİL
+  // ============================================================
+  if(S0_acilma.dil.val==1)//Türkçe
+  {
+    t16.txt="Maks.Watt"
+  }
+  if(S0_acilma.dil.val==2)//ingilizce
+  {
+    t16.txt="Max.Watt"
+  }
+  delay=120
+
+on p13.down:
+  play 0,0,0
+  basilan_mod.val=4
+  p10.pic=@pic(picture-0025)
+  n1.val=gLimit.m_cut_bl3_max.val
+  // ============================================================
+  //                        DİL
+  // ============================================================
+  if(S0_acilma.dil.val==1)//Türkçe
+  {
+    t16.txt="Maks.Watt"
+  }
+  if(S0_acilma.dil.val==2)//ingilizce
+  {
+    t16.txt="Max.Watt"
+  }
+  delay=120
+
+on p14.down:
+  basilan_mod.val=5
+  p10.pic=@pic(picture-0028)
+  n1.val=gLimit.m_cut_pol_max.val/gLimit.pol_cut_mul.val
+  // ============================================================
+  //                        DİL
+  // ============================================================
+  if(S0_acilma.dil.val==1)//Türkçe
+  {
+    t16.txt="Seviye"
+  }
+  if(S0_acilma.dil.val==2)//ingilizce
+  {
+    t16.txt="Level"
+  }
+  printh 65 03 0C 01 FF FF FF
+
+on p15.down:
+  basilan_mod.val=6
+  p10.pic=@pic(picture-0033)
+  n1.val=gLimit.m_cut_pap_max.val/gLimit.pap_cut_mul.val
+  // ============================================================
+  //                        DİL
+  // ============================================================
+  if(S0_acilma.dil.val==1)//Türkçe
+  {
+    t16.txt="Seviye"
+  }
+  if(S0_acilma.dil.val==2)//ingilizce
+  {
+    t16.txt="Level"
+  }
+  printh 65 03 12 01 FF FF FF
+
+on p20.down:
+  play 0,0,0
+  basilan_mod.val=11
+  p10.pic=@pic(picture-0031)
+  n1.val=gLimit.m_cut_res1_max.val
+  // ============================================================
+  //                        DİL
+  // ============================================================
+  if(S0_acilma.dil.val==1)//Türkçe
+  {
+    t16.txt="Maks.Watt"
+  }
+  if(S0_acilma.dil.val==2)//ingilizce
+  {
+    t16.txt="Max.Watt"
+  }
+  delay=120
+
+on p21.down:
+  play 0,0,0
+  basilan_mod.val=12
+  p10.pic=@pic(picture-0027)
+  n1.val=gLimit.m_cut_res2_max.val
+  // ============================================================
+  //                        DİL
+  // ============================================================
+  if(S0_acilma.dil.val==1)//Türkçe
+  {
+    t16.txt="Maks.Watt"
+  }
+  if(S0_acilma.dil.val==2)//ingilizce
+  {
+    t16.txt="Max.Watt"
+  }
+  delay=120
+
+on b0.down:
+  //page S1_anasayfa
+  play 0,0,0
+  delay=120
+  printh 65 03 18 01 FF FF FF
+
+on b1.down:
+  play 0,0,0
+  delay=120
+  USER_MODE.val=basilan_mod.val
+  //------------------------------------------------
+  wepo USER_MODE.val,49
+  printh 65 03 19 01 FF FF FF
+  //page S1_anasayfa

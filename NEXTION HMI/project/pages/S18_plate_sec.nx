@@ -1,0 +1,46 @@
+on S18_plate_sec.loadend:
+  play 0,0,0
+
+on b0.down:
+  //page S1_anasayfa
+  play 0,0,0
+  repo USER_PLATE.val,400
+  if(1==USER_PLATE.val)
+  {
+    printh 65 12 0D 01 FF FF FF
+  }else
+  {
+    printh 65 12 0B 01 FF FF FF
+  }
+  delay=120
+  printh 65 12 04 01 FF FF FF
+
+on b1.down:
+  wepo USER_PLATE.val,400
+  play 0,0,0
+  delay=120
+  printh 65 12 05 01 FF FF FF
+
+on p3.down:
+  USER_PLATE.val=2
+  play 0,0,0
+  delay=120
+  printh 65 12 0B 01 FF FF FF
+
+on p5.down:
+  USER_PLATE.val=1
+  play 0,0,0
+  delay=120
+  printh 65 12 0D 01 FF FF FF
+
+on n0.down:
+  n0.pco=65535
+
+on n0.up:
+  n0.pco=0
+
+on n1.down:
+  n1.pco=65535
+
+on n1.up:
+  n1.pco=0

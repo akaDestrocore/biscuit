@@ -1,0 +1,310 @@
+[page]
+name = "S6_m2_cut_watt"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "p5"
+type = "picture"
+x = 3
+y = 345
+w = 508
+h = 251
+pic = "picture-0003"
+
+[[component]]
+name = "p6"
+type = "picture"
+x = 555
+y = 85
+w = 452
+h = 494
+pic = "picture-0012"
+
+[[component]]
+name = "p7"
+type = "picture"
+x = 566
+y = 162
+w = 426
+h = 167
+pic = "picture-0020"
+
+[[component]]
+name = "USER_VALUE"
+type = "number"
+vscope = 1
+x = 584
+y = 180
+w = 185
+h = 131
+sta = 3
+font = "consolas112"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "b0"
+type = "button"
+x = 780
+y = 405
+w = 65
+h = 64
+sta = 2
+pic = "picture-0013"
+pic2 = "picture-0013"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b1"
+type = "button"
+x = 905
+y = 405
+w = 65
+h = 64
+sta = 2
+pic = "picture-0014"
+pic2 = "picture-0014"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b2"
+type = "button"
+vscope = 1
+x = 580
+y = 415
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+txt_maxl = 5
+
+[[component]]
+name = "b3"
+type = "button"
+vscope = 1
+x = 580
+y = 505
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "OK"
+txt_maxl = 5
+
+[[component]]
+name = "b4"
+type = "button"
+x = 918
+y = 507
+w = 53
+h = 51
+sta = 2
+pic = "picture-0015"
+pic2 = "picture-0015"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "p8"
+type = "picture"
+vscope = 1
+x = 48
+y = 392
+w = 62
+h = 195
+pic = "picture-0006"
+
+[[component]]
+name = "p9"
+type = "picture"
+vscope = 1
+x = 798
+y = 199
+w = 190
+h = 92
+pic = "picture-0024"
+
+[[component]]
+name = "p10"
+type = "picture"
+vscope = 1
+x = 116
+y = 390
+w = 190
+h = 92
+pic = "picture-0024"
+
+[[component]]
+name = "n1"
+type = "number"
+vscope = 1
+x = 315
+y = 392
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "p11"
+type = "picture"
+vscope = 1
+x = 116
+y = 494
+w = 190
+h = 94
+pic = "picture-0036"
+
+[[component]]
+name = "n2"
+type = "number"
+vscope = 1
+x = 315
+y = 495
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "t1"
+type = "text"
+vscope = 1
+x = 590
+y = 95
+w = 380
+h = 40
+sta = 3
+font = "CONSOLAS32"
+bco = "#000000"
+txt = "MAXIMUM CUTTING POWER"
+txt_maxl = 25
+
+[[component]]
+name = "t2"
+type = "text"
+vscope = 1
+x = 32
+y = 355
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+bco = "#dedfde"
+pco = "#ffffff"
+txt = "Pedal"
+
+[[component]]
+name = "t3"
+type = "text"
+vscope = 1
+x = 160
+y = 355
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Mode"
+
+[[component]]
+name = "t4"
+type = "text"
+vscope = 1
+x = 320
+y = 355
+w = 130
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Max.Watt"
+
+[[component]]
+name = "j0"
+type = "progress-bar"
+vscope = 1
+x = 568
+y = 342
+w = 348
+h = 38
+sta = 1
+val = 10
+bpic = "picture-0019"
+ppic = "picture-0144"
+
+[[component]]
+name = "cut2arti"
+type = "timer"
+tim = 100
+en = 0
+
+[[component]]
+name = "cut2eksi"
+type = "timer"
+tim = 100
+en = 0
+
+[[component]]
+name = "t5"
+type = "text"
+vscope = 1
+x = 918
+y = 346
+w = 38
+h = 30
+sta = 3
+pco = "#000042"
+xcen = 0
+txt = ""
+
+[[component]]
+name = "t6"
+type = "text"
+vscope = 1
+x = 958
+y = 346
+w = 42
+h = 30
+sta = 3
+pco = "#000042"
+xcen = 0
+txt = "max."
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000
+
+[[component]]
+name = "maxW"
+type = "variable"
+
+[[component]]
+name = "halfW"
+type = "variable"
+
+[[component]]
+name = "sonuc"
+type = "variable"

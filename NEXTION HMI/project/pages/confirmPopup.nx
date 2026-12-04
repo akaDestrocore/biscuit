@@ -1,0 +1,43 @@
+on confirmPopup.load:
+  if(confirmPopup.style.val==0)
+  {
+    confirmPopup.head.txt="BİLGİLENDİRME"
+    confirmPopup.head.pco=BLACK
+    vis b1,0
+    vis b0,0
+  }else if(confirmPopup.style.val==1)
+  {
+    confirmPopup.head.txt="UYARI"
+    confirmPopup.head.pco=YELLOW
+  }else if(confirmPopup.style.val==2)
+  {
+    confirmPopup.head.txt="HATA"
+    confirmPopup.head.pco=RED
+    b0.txt="OK"
+    b0.x=470
+    vis b1,0
+  }else if(confirmPopup.style.val==3)
+  {
+    // confirmPopup.head.txt="Confirmation"
+    confirmPopup.head.pco=BLACK
+  }else
+  {
+    confirmPopup.style.val=-1
+    page confirmPopup.loadpageid.val
+  }
+
+on b0.down:
+  play 0,0,0
+
+on b0.up:
+  confirmPopup.result.val=1
+  confirmPopup.style.val=-1
+  page confirmPopup.loadpageid.val
+
+on b1.down:
+  play 0,0,0
+
+on b1.up:
+  confirmPopup.result.val=0
+  confirmPopup.style.val=-1
+  page confirmPopup.loadpageid.val

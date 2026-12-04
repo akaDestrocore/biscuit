@@ -1,0 +1,289 @@
+on S22_isim_yazma.load:
+  t0.txt=S21_prog_sec.t0.txt
+  if(S21_prog_sec.basilan_prog.val>0)
+  {
+    if(S21_prog_sec.basilan_prog.val<101)
+    {
+      S21_prog_sec.idx.val=S21_prog_sec.basilan_prog.val
+      S21_prog_sec.idx.val-=1
+      S21_prog_sec.idx.val%=10
+      S21_prog_sec.idx.val+=1
+      if(1==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b2.txt
+      }
+      if(2==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b3.txt
+      }
+      if(3==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b4.txt
+      }
+      if(4==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b5.txt
+      }
+      if(5==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b6.txt
+      }
+      if(6==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b7.txt
+      }
+      if(7==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b8.txt
+      }
+      if(8==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b9.txt
+      }
+      if(9==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b10.txt
+      }
+      if(10==S21_prog_sec.idx.val)
+      {
+        t1.txt=S21_prog_sec.b11.txt
+      }
+    }
+  }
+  tsw fbrowser0,0
+
+on S22_isim_yazma.loadend:
+  play 0,0,0
+
+on b0.down:
+  page S21_prog_sec
+
+on b1.down:
+  if(S21_prog_sec.basilan_prog.val>0&&S21_prog_sec.basilan_prog.val<101)
+  {
+    covx S21_prog_sec.basilan_prog.val,S21_prog_sec.pathNum.txt,0,0
+    S21_prog_sec.filePath.txt="sd0/n"
+    S21_prog_sec.filePath.txt+=S21_prog_sec.pathNum.txt
+    S21_prog_sec.filePath.txt+=".txt"
+    delfile S21_prog_sec.filePath.txt
+    newfile S21_prog_sec.filePath.txt,20
+    fs0.open(S21_prog_sec.filePath.txt)
+    fs0.write(t1.txt,0,20)
+    fs0.close()
+    S21_prog_sec.idx.val=S21_prog_sec.basilan_prog.val
+    S21_prog_sec.idx.val-=1
+    S21_prog_sec.idx.val%=10
+    S21_prog_sec.idx.val+=1
+    if(1==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b2.txt=t1.txt
+    }
+    if(2==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b3.txt=t1.txt
+    }
+    if(3==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b4.txt=t1.txt
+    }
+    if(4==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b5.txt=t1.txt
+    }
+    if(5==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b6.txt=t1.txt
+    }
+    if(6==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b7.txt=t1.txt
+    }
+    if(7==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b8.txt=t1.txt
+    }
+    if(8==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b9.txt=t1.txt
+    }
+    if(9==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b10.txt=t1.txt
+    }
+    if(10==S21_prog_sec.idx.val)
+    {
+      S21_prog_sec.b11.txt=t1.txt
+    }
+  }
+  page S21_prog_sec
+
+on b2.down:
+  t1.txt=t1.txt+"1"
+  play 0,0,0
+
+on b3.down:
+  t1.txt=t1.txt+"2"
+  play 0,0,0
+
+on b4.down:
+  t1.txt=t1.txt+"3"
+  play 0,0,0
+
+on b5.down:
+  t1.txt=t1.txt+"4"
+  play 0,0,0
+
+on b6.down:
+  t1.txt=t1.txt+"5"
+  play 0,0,0
+
+on b7.down:
+  t1.txt=t1.txt+"6"
+  play 0,0,0
+
+on b8.down:
+  t1.txt=t1.txt+"7"
+  play 0,0,0
+
+on b9.down:
+  t1.txt=t1.txt+"8"
+  play 0,0,0
+
+on b10.down:
+  t1.txt=t1.txt+"9"
+  play 0,0,0
+
+on b11.down:
+  t1.txt=t1.txt+"0"
+  play 0,0,0
+
+on b12.down:
+  t1.txt=t1.txt+"Q"
+  play 0,0,0
+
+on b13.down:
+  t1.txt=t1.txt+"W"
+  play 0,0,0
+
+on b14.down:
+  t1.txt=t1.txt+"E"
+  play 0,0,0
+
+on b15.down:
+  t1.txt=t1.txt+"R"
+  play 0,0,0
+
+on b16.down:
+  t1.txt=t1.txt+"T"
+  play 0,0,0
+
+on b17.down:
+  t1.txt=t1.txt+"Y"
+  play 0,0,0
+
+on b18.down:
+  t1.txt=t1.txt+"U"
+  play 0,0,0
+
+on b19.down:
+  t1.txt=t1.txt+"I"
+  play 0,0,0
+
+on b20.down:
+  t1.txt=t1.txt+"O"
+  play 0,0,0
+
+on b21.down:
+  t1.txt=t1.txt+"P"
+  play 0,0,0
+
+on b22.down:
+  t1.txt=t1.txt-1
+  play 0,0,0
+
+on b23.down:
+  t1.txt=t1.txt+"A"
+  play 0,0,0
+
+on b24.down:
+  t1.txt=t1.txt+"S"
+  play 0,0,0
+
+on b25.down:
+  t1.txt=t1.txt+"D"
+  play 0,0,0
+
+on b26.down:
+  t1.txt=t1.txt+"F"
+  play 0,0,0
+
+on b27.down:
+  t1.txt=t1.txt+"G"
+  play 0,0,0
+
+on b28.down:
+  t1.txt=t1.txt+"H"
+  play 0,0,0
+
+on b29.down:
+  t1.txt=t1.txt+"J"
+  play 0,0,0
+
+on b30.down:
+  t1.txt=t1.txt+"K"
+  play 0,0,0
+
+on b31.down:
+  t1.txt=t1.txt+"L"
+  play 0,0,0
+
+on b32.down:
+  t1.txt=t1.txt+"-"
+  play 0,0,0
+
+on b33.down:
+  play 0,0,0
+
+on b34.down:
+  t1.txt=t1.txt+"!"
+  play 0,0,0
+
+on b35.down:
+  t1.txt=t1.txt+"Z"
+  play 0,0,0
+
+on b36.down:
+  t1.txt=t1.txt+"X"
+  play 0,0,0
+
+on b37.down:
+  t1.txt=t1.txt+"C"
+  play 0,0,0
+
+on b38.down:
+  t1.txt=t1.txt+"V"
+  play 0,0,0
+
+on b39.down:
+  t1.txt=t1.txt+"B"
+  play 0,0,0
+
+on b40.down:
+  t1.txt=t1.txt+"N"
+  play 0,0,0
+
+on b41.down:
+  t1.txt=t1.txt+"M"
+  play 0,0,0
+
+on b42.down:
+  t1.txt=t1.txt+","
+  play 0,0,0
+
+on b43.down:
+  t1.txt=t1.txt+"."
+  play 0,0,0
+
+on b44.down:
+  t1.txt=t1.txt+" "
+  play 0,0,0

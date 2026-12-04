@@ -1,0 +1,361 @@
+on S31_endo_ayar.load:
+  // Kalmış olan değerleri at
+  cut1arti.en=0
+  cut1eksi.en=0
+  sys0=0
+  sys1=0
+  CUT_KADEME.val=cutguc1.val
+  COAG_KADEME.val=coagguc1.val
+  CUT_SURE.val=cutsure1.val
+  COAG_SURE.val=coagsure1.val
+  if(S3_m1_cut_mod.USER_MODE.val==5)
+  {
+    t1.txt="POLYPECTOMY"
+  }
+  if(S3_m1_cut_mod.USER_MODE.val==6)
+  {
+    t1.txt="PAPILLOTOMES"
+  }
+  //------------------------------------------------
+  if(S3_m1_cut_mod.basilan_mod.val==5)
+  {
+    t1.txt="POLYPECTOMY"
+  }
+  if(S3_m1_cut_mod.basilan_mod.val==6)
+  {
+    t1.txt="PAPILLOTOMES"
+  }
+  // --- CUT_KADEME -------------------------
+  j2.val=S31_endo_ayar.CUT_KADEME.val*100/gLimit.endo_cut_k_max.val
+  if(S31_endo_ayar.CUT_KADEME.val==gLimit.endo_cut_k_max.val)
+  {
+    j2.val=100
+  }
+  // --- COAG_KADEME ------------------------
+  j3.val=S31_endo_ayar.COAG_KADEME.val*100/gLimit.endo_cg_k_max.val
+  if(S31_endo_ayar.COAG_KADEME.val==gLimit.endo_cg_k_max.val)
+  {
+    j3.val=100
+  }
+  // --- CUT_SURE ---------------------------
+  sys0=S31_endo_ayar.CUT_SURE.val
+  sys0-=3
+  sys0*=50
+  if(S31_endo_ayar.CUT_SURE.val==gLimit.endo_cut_t_min.val)
+  {
+    sys0=1
+  }
+  j0.val=sys0
+  // --- COAG_SURE --------------------------
+  sys0=S31_endo_ayar.COAG_SURE.val
+  // COAG_SURE.val*100 + gLimit/2)/gLimit
+  sys0*=100
+  sys1=gLimit.endo_cg_t_max.val/2
+  sys0+=sys1
+  sys0/=gLimit.endo_cg_t_max.val
+  j1.val=sys0
+  //-----------------------------------------
+  if(S0_acilma.dil.val==1)
+  {
+    t2.txt="Seviye"
+    t3.txt="Süre"
+    b8.txt="GERİ"
+    b9.txt="TAMAM"
+  }
+  if(S0_acilma.dil.val==2)
+  {
+    t2.txt="Level"
+    t3.txt="Duration"
+    b8.txt="BACK"
+    b9.txt="OK"
+  }
+
+on S31_endo_ayar.loadend:
+  play 0,0,0
+
+on b2.down:
+  if(CUT_SURE.val>3)
+  {
+    CUT_SURE.val--
+    j0.val=CUT_SURE.val
+    j0.val-=3
+    j0.val*=50
+    if(j0.val==0)
+    {
+      j0.val=1
+    }
+    delay=100
+    cut1arti.en=0
+    panel.val=3
+    cut1eksi.en=1
+  }
+  play 0,0,0
+
+on b2.up:
+  cut1eksi.en=0
+
+on b3.down:
+  if(CUT_SURE.val<5)
+  {
+    CUT_SURE.val++
+    j0.val=CUT_SURE.val
+    j0.val-=3
+    j0.val*=50
+    if(j0.val==0)
+    {
+      j0.val=1
+    }
+    delay=100
+    cut1eksi.en=0
+    panel.val=3
+    cut1arti.en=1
+  }
+  play 0,0,0
+
+on b3.up:
+  cut1arti.en=0
+
+on b4.down:
+  if(COAG_SURE.val>10)
+  {
+    COAG_SURE.val-=10
+    sys0=COAG_SURE.val
+    sys0=sys0*67
+    sys0=sys0/100
+    j1.val=sys0
+    delay=100
+    cut1arti.en=0
+    panel.val=4
+    cut1eksi.en=1
+  }
+  play 0,0,0
+
+on b4.up:
+  cut1eksi.en=0
+
+on b5.down:
+  if(COAG_SURE.val<150)
+  {
+    COAG_SURE.val+=10
+    sys0=COAG_SURE.val
+    sys0=sys0*67
+    sys0=sys0/100
+    j1.val=sys0
+    delay=100
+    cut1eksi.en=0
+    panel.val=4
+    cut1arti.en=1
+  }
+  play 0,0,0
+
+on b5.up:
+  cut1arti.en=0
+
+on b0.down:
+  if(CUT_KADEME.val>1)
+  {
+    CUT_KADEME.val--
+    j2.val=CUT_KADEME.val*14
+    if(CUT_KADEME.val==7)
+    {
+      j2.val=100
+    }
+    delay=100
+    cut1arti.en=0
+    panel.val=1
+    cut1eksi.en=1
+  }
+  play 0,0,0
+
+on b0.up:
+  cut1eksi.en=0
+
+on b1.down:
+  if(CUT_KADEME.val<7)
+  {
+    CUT_KADEME.val++
+    j2.val=CUT_KADEME.val*14
+    if(CUT_KADEME.val==7)
+    {
+      j2.val=100
+    }
+    delay=100
+    cut1eksi.en=0
+    panel.val=1
+    cut1arti.en=1
+  }
+  play 0,0,0
+
+on b1.up:
+  cut1arti.en=0
+
+on b6.down:
+  if(COAG_KADEME.val>1)
+  {
+    COAG_KADEME.val--
+    j3.val=COAG_KADEME.val*20
+    delay=100
+    cut1arti.en=0
+    panel.val=2
+    cut1eksi.en=1
+  }
+  play 0,0,0
+
+on b6.up:
+  cut1eksi.en=0
+
+on b7.down:
+  if(COAG_KADEME.val<5)
+  {
+    COAG_KADEME.val++
+    j3.val=COAG_KADEME.val*20
+    delay=100
+    cut1eksi.en=0
+    panel.val=2
+    cut1arti.en=1
+  }
+  play 0,0,0
+
+on b7.up:
+  cut1arti.en=0
+
+on b8.down:
+  cut1arti.en=0
+  cut1eksi.en=0
+  CUT_KADEME.val=cutguc1.val
+  COAG_KADEME.val=coagguc1.val
+  CUT_SURE.val=cutsure1.val
+  COAG_SURE.val=coagsure1.val
+  page S3_m1_cut_mod
+
+on b9.down:
+  if(S3_m1_cut_mod.basilan_mod.val==5)
+  {
+    S3_m1_cut_mod.USER_MODE.val=5
+  }
+  if(S3_m1_cut_mod.basilan_mod.val==6)
+  {
+    S3_m1_cut_mod.USER_MODE.val=6
+  }
+  //------------------------------------------------
+  wepo S3_m1_cut_mod.USER_MODE.val,49
+  S4_m1_cog_watt.n1.val=CUT_KADEME.val
+  S5_m1_cog_mod.n1.val=CUT_KADEME.val
+  //----------------------------------------------------
+  wepo CUT_KADEME.val,408
+  wepo COAG_KADEME.val,412
+  wepo CUT_SURE.val,416
+  wepo COAG_SURE.val,420
+  //----------------------------------------------------
+  cutguc1.val=CUT_KADEME.val
+  coagguc1.val=COAG_KADEME.val
+  cutsure1.val=CUT_SURE.val
+  coagsure1.val=COAG_SURE.val
+  //----------------------------------------------------
+  printh 65 1F 18 01 FF FF FF
+  //page S1_anasyfa
+
+on cut1arti.timer:
+  if(panel.val==1)
+  {
+    if(CUT_KADEME.val<7)
+    {
+      CUT_KADEME.val+=1
+      j2.val=CUT_KADEME.val*14
+      if(CUT_KADEME.val==7)
+      {
+        j2.val=100
+      }
+    }
+  }
+  if(panel.val==2)
+  {
+    if(COAG_KADEME.val<5)
+    {
+      COAG_KADEME.val+=1
+      j3.val=COAG_KADEME.val*20
+    }
+  }
+  if(panel.val==3)
+  {
+    if(CUT_SURE.val<5)
+    {
+      CUT_SURE.val+=1
+      j0.val=CUT_SURE.val
+      j0.val-=3
+      j0.val*=50
+      if(j0.val==0)
+      {
+        j0.val=1
+      }
+    }
+  }
+  if(panel.val==4)
+  {
+    if(COAG_SURE.val<150)
+    {
+      COAG_SURE.val+=10
+      sys0=COAG_SURE.val
+      sys0=sys0*67
+      sys0=sys0/100
+      j1.val=sys0
+    }
+  }
+
+on cut1eksi.timer:
+  if(panel.val==1)
+  {
+    if(CUT_KADEME.val>1)
+    {
+      CUT_KADEME.val-=1
+      j2.val=CUT_KADEME.val*14
+      if(CUT_KADEME.val==7)
+      {
+        j2.val=100
+      }
+    }
+  }
+  if(panel.val==2)
+  {
+    if(COAG_KADEME.val>1)
+    {
+      COAG_KADEME.val-=1
+      j3.val=COAG_KADEME.val*20
+    }
+  }
+  if(panel.val==3)
+  {
+    if(CUT_SURE.val>3)
+    {
+      CUT_SURE.val-=1
+      j0.val=CUT_SURE.val
+      j0.val-=3
+      j0.val*=50
+      if(j0.val==0)
+      {
+        j0.val=1
+      }
+    }
+  }
+  if(panel.val==4)
+  {
+    if(COAG_SURE.val>10)
+    {
+      COAG_SURE.val-=10
+      sys0=COAG_SURE.val
+      sys0=sys0*67
+      sys0=sys0/100
+      j1.val=sys0
+    }
+  }
+
+on b10.down:
+  if(5==S3_m1_cut_mod.USER_MODE.val||5==S3_m1_cut_mod.basilan_mod.val)
+  {
+    S33_yardim.help.val=9
+  }
+  if(6==S3_m1_cut_mod.USER_MODE.val||6==S3_m1_cut_mod.basilan_mod.val)
+  {
+    S33_yardim.help.val=10
+  }
+  page S33_yardim

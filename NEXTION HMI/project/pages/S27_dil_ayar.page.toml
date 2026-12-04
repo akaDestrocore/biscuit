@@ -1,0 +1,170 @@
+[page]
+name = "S27_dil_ayar"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 40
+y = 505
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+
+[[component]]
+name = "b1"
+type = "button"
+vscope = 1
+x = 855
+y = 505
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "OK"
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 8
+y = 86
+w = 60
+h = 59
+pic = "picture-0127"
+
+[[component]]
+name = "p1"
+type = "picture"
+x = 441
+y = 163
+w = 483
+h = 299
+pic = "picture-0126"
+
+[[component]]
+name = "p2"
+type = "picture"
+x = 626
+y = 177
+w = 105
+h = 89
+pic = "picture-0141"
+
+[[component]]
+name = "b2"
+type = "button"
+vscope = 1
+aph = 50
+x = 475
+y = 310
+w = 177
+h = 117
+sta = 2
+pic = "picture-0140"
+pic2 = "picture-0140"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b3"
+type = "button"
+vscope = 1
+aph = 50
+x = 710
+y = 310
+w = 177
+h = 117
+sta = 2
+pic = "picture-0139"
+pic2 = "picture-0139"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "t4"
+type = "text"
+vscope = 1
+x = 70
+y = 77
+w = 361
+h = 74
+sta = 3
+font = "consolas48bold"
+bco = "#5a5d5a"
+pco = "#dedfde"
+txt = "System Setting"
+txt_maxl = 20
+
+[[component]]
+name = "dil"
+type = "variable"
+vscope = 1
+val = 1
+
+[[component]]
+name = "b4"
+type = "button"
+vscope = 1
+x = 15
+y = 210
+w = 319
+h = 59
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0133"
+pic2 = "picture-0133"
+pco = "#dedfde"
+txt = "SCREEN BRIGHTNESS"
+txt_maxl = 20
+
+[[component]]
+name = "b5"
+type = "button"
+vscope = 1
+x = 15
+y = 290
+w = 316
+h = 55
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0128"
+pic2 = "picture-0128"
+txt = "LANGUAGE"
+
+[[component]]
+name = "b6"
+type = "button"
+vscope = 1
+x = 15
+y = 365
+w = 319
+h = 59
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0133"
+pic2 = "picture-0133"
+pco = "#dedfde"
+txt = "TIME & DATE"
+txt_maxl = 15
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000

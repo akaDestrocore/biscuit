@@ -262,7 +262,7 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
         pol = limit;
     }
 
-    pRt->pol = pol;
+    pRt->user_watt = pol;
 }
 
 /**
@@ -497,8 +497,8 @@ static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
             HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
         }
 
-        if ((MONOPOLAR_COAGMODE_SPRAY1 == pH->runtime.user_mode) || (MONOPOLAR_COAGMODE_SPRAY2 == pH->runtime.user_mode) 
-        || (MONOPOLAR_COAGMODE_SPRAY3 == pH->runtime.user_mode) || (MONOPOLAR_COAGMODE_FULGURATION == pH->runtime.user_mode)) {
+        if ( (MONOPOLAR_ISLEV_COAG == pH->pCfg->function) && ((MONOPOLAR_COAGMODE_SPRAY1 == pH->runtime.user_mode) || (MONOPOLAR_COAGMODE_SPRAY2 == pH->runtime.user_mode) 
+        || (MONOPOLAR_COAGMODE_SPRAY3 == pH->runtime.user_mode) || (MONOPOLAR_COAGMODE_FULGURATION == pH->runtime.user_mode)) ) {
             
             HAL_GPIO_WritePin(SPRAY_RELAY_GPIO_Port, SPRAY_RELAY_Pin, GPIO_PIN_SET);
         }

@@ -1,0 +1,118 @@
+on S13_b1_cog_mod.load:
+  if(S0_acilma.sealOn.val==0)
+  {
+    p2.y=85
+    t9.y=95
+    t8.y=95
+    t7.y=95
+    n1.y=131
+    n2.y=235
+    p17.y=131
+    p18.y=233
+    p6.y=132
+  }
+  // -------------------------------------
+  basilan_mod.val=USER_MODE.val
+  // ============================================================
+  //                        ETKİN MODLAR
+  // ============================================================
+  // standard
+  vis p7,gFeatures.b1_coag_std.val
+  vis t1,gFeatures.b1_coag_std.val
+  // force
+  vis p3,gFeatures.b1_coag_forced.val
+  vis t3,gFeatures.b1_coag_forced.val
+  // autostop
+  vis p4,gFeatures.b1_coag_stop.val
+  vis t5,gFeatures.b1_coag_stop.val
+  // autostart
+  vis p13,gFeatures.b1_coag_start.val
+  vis t4,gFeatures.b1_coag_start.val
+  // ============================================================
+  //                        BIPOLAR1 COAG
+  // ============================================================
+  n1.val=S10_b1_cut_wat.USER_VALUE.val
+  if(1==USER_MODE.val)
+  {
+    p18.pic=@pic(picture-0052)
+    n2.val=gLimit.b_cg_std_max.val
+  }
+  if(2==USER_MODE.val)
+  {
+    p18.pic=@pic(picture-0055)
+    n2.val=gLimit.b_cg_frc_max.val
+  }
+  if(3==USER_MODE.val)
+  {
+    p18.pic=@pic(picture-0049)
+    n2.val=gLimit.b_cg_stop_max.val
+  }
+  if(4==USER_MODE.val)
+  {
+    p18.pic=@pic(picture-0053)
+    n2.val=gLimit.b_cg_strt_max.val
+  }
+  // ============================================================
+  //                        BIPOLAR1 CUT MOD
+  // ============================================================
+  if(1==S12_b1_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0048)
+  }
+  if(2==S12_b1_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0047)
+  }
+  if(3==S12_b1_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0051)
+  }
+  if(4==S12_b1_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0046)
+  }
+
+on S13_b1_cog_mod.loadend:
+  play 0,0,0
+
+on p7.down:
+  basilan_mod.val=1
+  p18.pic=@pic(picture-0052)
+  n2.val=gLimit.b_cg_std_max.val
+  play 0,0,0
+  delay=120
+
+on p3.down:
+  basilan_mod.val=2
+  p18.pic=@pic(picture-0055)
+  n2.val=gLimit.b_cg_frc_max.val
+  play 0,0,0
+  delay=120
+
+on p13.down:
+  basilan_mod.val=4
+  p18.pic=@pic(picture-0053)
+  n2.val=gLimit.b_cg_strt_max.val
+  play 0,0,0
+  delay=120
+
+on b0.down:
+  //page S1_anasayfa
+  play 0,0,0
+  delay=120
+  printh 65 0D 10 01 FF FF FF
+
+on b1.down:
+  play 0,0,0
+  delay=120
+  USER_MODE.val=basilan_mod.val
+  wepo USER_MODE.val,85
+  printh 65 0D 11 01 FF FF FF
+  //page S1_anasayfa
+
+on p4.down:
+  basilan_mod.val=3
+  p18.pic=@pic(picture-0049)
+  n2.val=gLimit.b_cg_stop_max.val
+  play 0,0,0
+  delay=120

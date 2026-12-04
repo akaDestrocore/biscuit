@@ -1,0 +1,1399 @@
+on S21_prog_sec.load:
+  basilan_prog.val=0
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+  if(programsayfa.val<1)
+  {
+    programsayfa.val=1
+  }
+  if(programsayfa.val>10)
+  {
+    programsayfa.val=10
+  }
+  sys0=programsayfa.val
+  sys0-=1
+  sys0*=10
+  // sayfadaki listenin gerçek ismini okuma döngüsü
+  for(idx.val=1;idx.val<11;idx.val+=1)
+  {
+    sys1=sys0+idx.val
+    covx sys1,pathNum.txt,0,0
+    filePath.txt="sd0/n"
+    filePath.txt+=pathNum.txt
+    filePath.txt+=".txt"
+    prog_isim.txt="PROGRAM "
+    prog_isim.txt+=pathNum.txt
+    sys2=fs0.open(filePath.txt)
+    if(sys2>0)
+    {
+      fs0.read(prog_isim.txt,0,20)
+      fs0.close()
+      strlen prog_isim.txt,byteOffset.val
+      if(byteOffset.val<1)
+      {
+        // isim yoksa varsayılan isim yazılsın
+        covx sys1,pathNum.txt,0,0
+        prog_isim.txt="PROGRAM "
+        prog_isim.txt+=pathNum.txt
+      }
+    }
+    // ismi buton içine yazılsın
+    if(1==idx.val)
+    {
+      b2.txt=prog_isim.txt
+    }
+    if(2==idx.val)
+    {
+      b3.txt=prog_isim.txt
+    }
+    if(3==idx.val)
+    {
+      b4.txt=prog_isim.txt
+    }
+    if(4==idx.val)
+    {
+      b5.txt=prog_isim.txt
+    }
+    if(5==idx.val)
+    {
+      b6.txt=prog_isim.txt
+    }
+    if(6==idx.val)
+    {
+      b7.txt=prog_isim.txt
+    }
+    if(7==idx.val)
+    {
+      b8.txt=prog_isim.txt
+    }
+    if(8==idx.val)
+    {
+      b9.txt=prog_isim.txt
+    }
+    if(9==idx.val)
+    {
+      b10.txt=prog_isim.txt
+    }
+    if(10==idx.val)
+    {
+      b11.txt=prog_isim.txt
+    }
+  }
+  if(program.val>0)
+  {
+    // t0.txt'e isim yazılsın
+    covx program.val,pathNum.txt,0,0
+    filePath.txt="sd0/n"
+    filePath.txt+=pathNum.txt
+    filePath.txt+=".txt"
+    sys2=fs0.open(filePath.txt)
+    if(sys2>0)
+    {
+      fs0.read(t0.txt,0,20)
+      fs0.close()
+    }else
+    {
+      t0.txt=S1_anasayfa.t0.txt
+    }
+  }else
+  {
+    t0.txt=S1_anasayfa.t0.txt
+  }
+  tsw fbrowser0,0
+  tsw h0,0
+
+on S21_prog_sec.loadend:
+  play 0,0,0
+
+on b0.down:
+  page S20_menu
+
+on b1.down:
+  play 0,0,0
+  program.val=basilan_prog.val
+  if(program.val>0&&program.val<101)
+  {
+    covx program.val,pathNum.txt,0,0
+    filePath.txt="sd0/p"
+    filePath.txt+=pathNum.txt
+    filePath.txt+=".txt"
+    sys1=0
+    sys0=0
+    sys2=fs0.open(filePath.txt)
+    if(sys2>0)
+    {
+      fs0.read(sys0,0,2) // cut 1 watt
+      if(sys0>=10&&sys0<=gLimit.m_cut_cut_max.val)
+      {
+        sys1=1
+      }
+    }
+    // dosya bozuksa - sıfırdan oluşturulsun
+    if(0==sys1)
+    {
+      fs0.close()
+      delfile filePath.txt
+      newfile filePath.txt,44
+      fs0.open(filePath.txt)
+      fs0.write(10,0,2)   // mono1 cut watt
+      fs0.write(1,0,2)    // mono1 cut mod
+      fs0.write(10,0,2)   // mono1 coag watt
+      fs0.write(1,0,2)    // mono1 coag mod
+      fs0.write(10,0,2)   // mono2 cut watt
+      fs0.write(1,0,2)    // mono2 cut mod
+      fs0.write(10,0,2)   // mono2 coag watt
+      fs0.write(1,0,2)    // mono2 coag mod
+      fs0.write(10,0,2)   // bipolar1 cut watt
+      fs0.write(1,0,2)    // bipolar1 cut mod
+      fs0.write(10,0,2)   // bipolar1 coag watt
+      fs0.write(1,0,2)    // bipolar1 coag mod
+      fs0.write(10,0,2)   // bipolar2 cut watt
+      fs0.write(1,0,2)    // bipolar2 cut mod
+      fs0.write(10,0,2)   // bipolar2 coag watt
+      fs0.write(6,0,2)    // bipolar2 coag mod
+      fs0.write(1,0,2)    // endo cut kademe
+      fs0.write(1,0,2)    // endo coag kademe
+      fs0.write(3,0,2)    // endo cut süre
+      fs0.write(10,0,2)   // endo coag süre
+      fs0.write(1,0,2)    // plate
+      fs0.write(1,0,2)    // ses verisi
+      fs0.close()
+    }
+    if(1==sys1)
+    {
+      // veri okuma
+      // Mono1
+      S2_m1_cut_watt.USER_VALUE.val=sys0 // yukarıda okuduk
+      fs0.read(S3_m1_cut_mod.USER_MODE.val,0,2)
+      fs0.read(S4_m1_cog_watt.USER_VALUE.val,0,2)
+      fs0.read(S5_m1_cog_mod.USER_MODE.val,0,2)
+      // Mono2
+      fs0.read(S6_m2_cut_watt.USER_VALUE.val,0,2)
+      fs0.read(S7_m2_cut_mod.USER_MODE.val,0,2)
+      fs0.read(S8_m2_cog_watt.USER_VALUE.val,0,2)
+      fs0.read(S9_m2_cog_mod.USER_MODE.val,0,2)
+      // Bipolar1
+      fs0.read(S10_b1_cut_wat.USER_VALUE.val,0,2)
+      fs0.read(S12_b1_cut_mod.USER_MODE.val,0,2)
+      fs0.read(S11_b1_cog_wat.USER_VALUE.val,0,2)
+      fs0.read(S13_b1_cog_mod.USER_MODE.val,0,2)
+      // Bipolar2
+      fs0.read(S14_b2_cut_wat.USER_VALUE.val,0,2)
+      fs0.read(S16_b2_cut_mod.USER_MODE.val,0,2)
+      fs0.read(S15_b2_cog_wat.USER_VALUE.val,0,2)
+      fs0.read(S17_b2_cog_mod.USER_MODE.val,0,2)
+      // Endocut
+      fs0.read(S31_endo_ayar.CUT_KADEME.val,0,2)
+      fs0.read(S31_endo_ayar.COAG_KADEME.val,0,2)
+      fs0.read(S31_endo_ayar.CUT_SURE.val,0,2)
+      fs0.read(S31_endo_ayar.COAG_SURE.val,0,2)
+      fs0.read(S18_plate_sec.USER_PLATE.val,0,2)
+      fs0.read(S25_ses_ayar.SES_VERI.val,0,2)
+      fs0.close()
+    }
+    // isim okuma
+    filePath.txt="sd0/n"
+    filePath.txt+=pathNum.txt
+    filePath.txt+=".txt"
+    sys2=fs0.open(filePath.txt)
+    if(sys2>0)
+    {
+      fs0.read(t0.txt,0,20)
+      fs0.close()
+    }else
+    {
+      // isim dosyası yok
+      t0.txt="PROGRAM "
+      t0.txt+=pathNum.txt
+      newfile filePath.txt,20
+      fs0.open(filePath.txt)
+      fs0.write(t0.txt,0,20)
+      fs0.close()
+    }
+    S1_anasayfa.t0.txt=t0.txt
+  }
+  // ------------------------------------------ EEPROM KAYIT -------------------------------------------
+  if(program.val>0&&program.val<101)
+  {
+    // mono1 cut watt
+    if(S2_m1_cut_watt.USER_VALUE.val<10)
+    {
+      S2_m1_cut_watt.USER_VALUE.val=10
+    }
+    if(S2_m1_cut_watt.USER_VALUE.val>gLimit.m_cut_cut_max.val)
+    {
+      S2_m1_cut_watt.USER_VALUE.val=gLimit.m_cut_cut_max.val
+    }
+    wepo S2_m1_cut_watt.USER_VALUE.val,45
+    S1_anasayfa.n0.val=S2_m1_cut_watt.USER_VALUE.val
+    S2_m1_cut_watt.n1.val=S2_m1_cut_watt.USER_VALUE.val
+    S4_m1_cog_watt.n1.val=S2_m1_cut_watt.USER_VALUE.val
+    S5_m1_cog_mod.n1.val=S2_m1_cut_watt.USER_VALUE.val
+    S3_m1_cut_mod.n1.val=S2_m1_cut_watt.USER_VALUE.val
+    // mono1 cut mod
+    if(S3_m1_cut_mod.USER_MODE.val<1)
+    {
+      S3_m1_cut_mod.USER_MODE.val=1
+    }
+    if(S3_m1_cut_mod.USER_MODE.val>12)
+    {
+      S3_m1_cut_mod.USER_MODE.val=12
+    }
+    if(S3_m1_cut_mod.USER_MODE.val>6&&11>S3_m1_cut_mod.USER_MODE.val)
+    {
+      S3_m1_cut_mod.USER_MODE.val=1
+    }
+    if(2==S3_m1_cut_mod.USER_MODE.val&&0==gFeatures.m1_cut_blend1.val)
+    {
+      S3_m1_cut_mod.USER_MODE.val=1
+    }
+    if(3==S3_m1_cut_mod.USER_MODE.val&&0==gFeatures.m1_cut_blend2.val)
+    {
+      S3_m1_cut_mod.USER_MODE.val=1
+    }
+    if(4==S3_m1_cut_mod.USER_MODE.val&&0==gFeatures.m1_cut_blend3.val)
+    {
+      S3_m1_cut_mod.USER_MODE.val=1
+    }
+    if(5==S3_m1_cut_mod.USER_MODE.val&&0==gFeatures.m1_cut_polyp.val)
+    {
+      S3_m1_cut_mod.USER_MODE.val=1
+    }
+    if(6==S3_m1_cut_mod.USER_MODE.val&&0==gFeatures.m1_cut_papil.val)
+    {
+      S3_m1_cut_mod.USER_MODE.val=1
+    }
+    if(11==S3_m1_cut_mod.USER_MODE.val&&0==gFeatures.m1_cut_resec1.val)
+    {
+      S3_m1_cut_mod.USER_MODE.val=1
+    }
+    if(12==S3_m1_cut_mod.USER_MODE.val&&0==gFeatures.m1_cut_resec2.val)
+    {
+      S3_m1_cut_mod.USER_MODE.val=1
+    }
+    wepo S3_m1_cut_mod.USER_MODE.val,49
+    // mono1 coag watt
+    if(S4_m1_cog_watt.USER_VALUE.val<10)
+    {
+      S4_m1_cog_watt.USER_VALUE.val=10
+    }
+    if(S4_m1_cog_watt.USER_VALUE.val>gLimit.m_cg_cont_max.val)
+    {
+      S4_m1_cog_watt.USER_VALUE.val=gLimit.m_cg_cont_max.val
+    }
+    wepo S4_m1_cog_watt.USER_VALUE.val,53
+    S2_m1_cut_watt.n2.val=S4_m1_cog_watt.USER_VALUE.val
+    S3_m1_cut_mod.n2.val=S4_m1_cog_watt.USER_VALUE.val
+    S4_m1_cog_watt.n2.val=S4_m1_cog_watt.USER_VALUE.val
+    S1_anasayfa.n1.val=S4_m1_cog_watt.USER_VALUE.val
+    S5_m1_cog_mod.n2.val=S4_m1_cog_watt.USER_VALUE.val
+    // mono1 coag mod
+    if(S5_m1_cog_mod.USER_MODE.val<1)
+    {
+      S5_m1_cog_mod.USER_MODE.val=1
+    }
+    if(S5_m1_cog_mod.USER_MODE.val>5)
+    {
+      S5_m1_cog_mod.USER_MODE.val=5
+    }
+    wepo S5_m1_cog_mod.USER_MODE.val,57
+    // mono2 cut watt
+    if(S6_m2_cut_watt.USER_VALUE.val<10)
+    {
+      S6_m2_cut_watt.USER_VALUE.val=10
+    }
+    if(S6_m2_cut_watt.USER_VALUE.val>gLimit.m_cut_cut_max.val)
+    {
+      S6_m2_cut_watt.USER_VALUE.val=gLimit.m_cut_cut_max.val
+    }
+    wepo S6_m2_cut_watt.USER_VALUE.val,61
+    S1_anasayfa.n2.val=S6_m2_cut_watt.USER_VALUE.val
+    S6_m2_cut_watt.n1.val=S6_m2_cut_watt.USER_VALUE.val
+    S7_m2_cut_mod.n1.val=S6_m2_cut_watt.USER_VALUE.val
+    S8_m2_cog_watt.n1.val=S6_m2_cut_watt.USER_VALUE.val
+    S9_m2_cog_mod.n1.val=S6_m2_cut_watt.USER_VALUE.val
+    // mono2 cut mod
+    if(S7_m2_cut_mod.USER_MODE.val<1)
+    {
+      S7_m2_cut_mod.USER_MODE.val=1
+    }
+    if(S7_m2_cut_mod.USER_MODE.val>4)
+    {
+      S7_m2_cut_mod.USER_MODE.val=4
+    }
+    wepo S7_m2_cut_mod.USER_MODE.val,65
+    // mono2 coag watt
+    if(S8_m2_cog_watt.USER_VALUE.val<10)
+    {
+      S8_m2_cog_watt.USER_VALUE.val=10
+    }
+    if(S8_m2_cog_watt.USER_VALUE.val>gLimit.m_cg_cont_max.val)
+    {
+      S8_m2_cog_watt.USER_VALUE.val=gLimit.m_cg_cont_max.val
+    }
+    wepo S8_m2_cog_watt.USER_VALUE.val,69
+    S6_m2_cut_watt.n2.val=S8_m2_cog_watt.USER_VALUE.val
+    S7_m2_cut_mod.n2.val=S8_m2_cog_watt.USER_VALUE.val
+    S8_m2_cog_watt.n2.val=S8_m2_cog_watt.USER_VALUE.val
+    S1_anasayfa.n3.val=S8_m2_cog_watt.USER_VALUE.val
+    S9_m2_cog_mod.n2.val=S8_m2_cog_watt.USER_VALUE.val
+    // mono2 coag mod
+    if(S9_m2_cog_mod.USER_MODE.val<1)
+    {
+      S9_m2_cog_mod.USER_MODE.val=1
+    }
+    if(S9_m2_cog_mod.USER_MODE.val>5)
+    {
+      S9_m2_cog_mod.USER_MODE.val=5
+    }
+    wepo S9_m2_cog_mod.USER_MODE.val,73
+    // bipolar1 cut watt
+    if(S10_b1_cut_wat.USER_VALUE.val<10)
+    {
+      S10_b1_cut_wat.USER_VALUE.val=10
+    }
+    if(S10_b1_cut_wat.USER_VALUE.val>gLimit.b_cut_cut_max.val)
+    {
+      S10_b1_cut_wat.USER_VALUE.val=gLimit.b_cut_cut_max.val
+    }
+    wepo S10_b1_cut_wat.USER_VALUE.val,81
+    S1_anasayfa.n6.val=S10_b1_cut_wat.USER_VALUE.val
+    S10_b1_cut_wat.n1.val=S10_b1_cut_wat.USER_VALUE.val
+    S11_b1_cog_wat.n1.val=S10_b1_cut_wat.USER_VALUE.val
+    S12_b1_cut_mod.n1.val=S10_b1_cut_wat.USER_VALUE.val
+    S13_b1_cog_mod.n1.val=S10_b1_cut_wat.USER_VALUE.val
+    // bipolar1 cut mod
+    if(S12_b1_cut_mod.USER_MODE.val<1)
+    {
+      S12_b1_cut_mod.USER_MODE.val=1
+    }
+    if(S12_b1_cut_mod.USER_MODE.val>4)
+    {
+      S12_b1_cut_mod.USER_MODE.val=4
+    }
+    if(2==S12_b1_cut_mod.USER_MODE.val&&0==gFeatures.b1_cut_scissor.val)
+    {
+      S12_b1_cut_mod.USER_MODE.val=1
+    }
+    if(3==S12_b1_cut_mod.USER_MODE.val&&0==gFeatures.b1_cut_bivapo.val)
+    {
+      S12_b1_cut_mod.USER_MODE.val=1
+    }
+    if(4==S12_b1_cut_mod.USER_MODE.val&&0==gFeatures.b1_cut_birezo.val)
+    {
+      S12_b1_cut_mod.USER_MODE.val=1
+    }
+    wepo S12_b1_cut_mod.USER_MODE.val,77
+    // bipolar1 coag watt
+    if(S11_b1_cog_wat.USER_VALUE.val<10)
+    {
+      S11_b1_cog_wat.USER_VALUE.val=10
+    }
+    if(S11_b1_cog_wat.USER_VALUE.val>gLimit.b_cg_std_max.val)
+    {
+      S11_b1_cog_wat.USER_VALUE.val=gLimit.b_cg_std_max.val
+    }
+    wepo S11_b1_cog_wat.USER_VALUE.val,89
+    S10_b1_cut_wat.n2.val=S11_b1_cog_wat.USER_VALUE.val
+    S1_anasayfa.n7.val=S11_b1_cog_wat.USER_VALUE.val
+    S11_b1_cog_wat.n2.val=S11_b1_cog_wat.USER_VALUE.val
+    S12_b1_cut_mod.n2.val=S11_b1_cog_wat.USER_VALUE.val
+    S13_b1_cog_mod.n2.val=S11_b1_cog_wat.USER_VALUE.val
+    // bipolar1 coag mod
+    if(S13_b1_cog_mod.USER_MODE.val<1)
+    {
+      S13_b1_cog_mod.USER_MODE.val=1
+    }
+    if(S13_b1_cog_mod.USER_MODE.val>4)
+    {
+      S13_b1_cog_mod.USER_MODE.val=4
+    }
+    wepo S13_b1_cog_mod.USER_MODE.val,85
+    // bipolar2 cut watt
+    if(S14_b2_cut_wat.USER_VALUE.val<10)
+    {
+      S14_b2_cut_wat.USER_VALUE.val=10
+    }
+    if(S14_b2_cut_wat.USER_VALUE.val>gLimit.b_cut_cut_max.val)
+    {
+      S14_b2_cut_wat.USER_VALUE.val=gLimit.b_cut_cut_max.val
+    }
+    wepo S14_b2_cut_wat.USER_VALUE.val,97
+    S1_anasayfa.n4.val=S14_b2_cut_wat.USER_VALUE.val
+    S14_b2_cut_wat.n1.val=S14_b2_cut_wat.USER_VALUE.val
+    S15_b2_cog_wat.n1.val=S14_b2_cut_wat.USER_VALUE.val
+    S16_b2_cut_mod.n1.val=S14_b2_cut_wat.USER_VALUE.val
+    S17_b2_cog_mod.n1.val=S14_b2_cut_wat.USER_VALUE.val
+    // bipolar2 cut mod
+    if(S16_b2_cut_mod.USER_MODE.val<1)
+    {
+      S16_b2_cut_mod.USER_MODE.val=1
+    }
+    if(S16_b2_cut_mod.USER_MODE.val>4)
+    {
+      S16_b2_cut_mod.USER_MODE.val=4
+    }
+    if(2==S16_b2_cut_mod.USER_MODE.val&&0==gFeatures.b2_cut_scissor.val)
+    {
+      S16_b2_cut_mod.USER_MODE.val=1
+    }
+    if(3==S16_b2_cut_mod.USER_MODE.val&&0==gFeatures.b2_cut_bivapo.val)
+    {
+      S16_b2_cut_mod.USER_MODE.val=1
+    }
+    if(4==S16_b2_cut_mod.USER_MODE.val&&0==gFeatures.b2_cut_birezo.val)
+    {
+      S16_b2_cut_mod.USER_MODE.val=1
+    }
+    wepo S16_b2_cut_mod.USER_MODE.val,93
+    // bipolar2 coag watt
+    if(S15_b2_cog_wat.USER_VALUE.val<10)
+    {
+      S15_b2_cog_wat.USER_VALUE.val=10
+    }
+    if(S15_b2_cog_wat.USER_VALUE.val>gLimit.b_cg_lig_max.val)
+    {
+      S15_b2_cog_wat.USER_VALUE.val=gLimit.b_cg_lig_max.val
+    }
+    wepo S15_b2_cog_wat.USER_VALUE.val,105
+    S14_b2_cut_wat.n2.val=S15_b2_cog_wat.USER_VALUE.val
+    S1_anasayfa.n5.val=S15_b2_cog_wat.USER_VALUE.val
+    S15_b2_cog_wat.n2.val=S15_b2_cog_wat.USER_VALUE.val
+    S16_b2_cut_mod.n2.val=S15_b2_cog_wat.USER_VALUE.val
+    S17_b2_cog_mod.n2.val=S15_b2_cog_wat.USER_VALUE.val
+    // bipolar2 coag mod
+    if(S17_b2_cog_mod.USER_MODE.val<6)
+    {
+      S17_b2_cog_mod.USER_MODE.val=6
+    }
+    if(S17_b2_cog_mod.USER_MODE.val>8)
+    {
+      S17_b2_cog_mod.USER_MODE.val=6
+    }
+    if(6==S17_b2_cog_mod.USER_MODE.val&&0==gFeatures.b2_coag_ligat.val)
+    {
+      S17_b2_cog_mod.USER_MODE.val=0
+    }
+    if(7==S17_b2_cog_mod.USER_MODE.val&&0==gFeatures.b2_coag_seal.val)
+    {
+      S17_b2_cog_mod.USER_MODE.val=0
+    }
+    if(8==S17_b2_cog_mod.USER_MODE.val&&0==gFeatures.b2_coag_tissue.val)
+    {
+      S17_b2_cog_mod.USER_MODE.val=0
+    }
+    wepo S17_b2_cog_mod.USER_MODE.val,101
+    // plate
+    if(S18_plate_sec.USER_PLATE.val!=1&&S18_plate_sec.USER_PLATE.val!=2)
+    {
+      S18_plate_sec.USER_PLATE.val=1
+    }
+    wepo S18_plate_sec.USER_PLATE.val,400
+    // ses
+    if(S25_ses_ayar.SES_VERI.val<1)
+    {
+      S25_ses_ayar.SES_VERI.val=1
+    }
+    if(S25_ses_ayar.SES_VERI.val>4)
+    {
+      S25_ses_ayar.SES_VERI.val=4
+    }
+    wepo S25_ses_ayar.SES_VERI.val,404
+    // endo cut
+    if(S31_endo_ayar.CUT_KADEME.val<1)
+    {
+      S31_endo_ayar.CUT_KADEME.val=1
+    }
+    if(S31_endo_ayar.CUT_KADEME.val>7)
+    {
+      S31_endo_ayar.CUT_KADEME.val=7
+    }
+    wepo S31_endo_ayar.CUT_KADEME.val,408
+    S4_m1_cog_watt.n1.val=S31_endo_ayar.CUT_KADEME.val
+    S5_m1_cog_mod.n1.val=S31_endo_ayar.CUT_KADEME.val
+    S31_endo_ayar.cutguc1.val=S31_endo_ayar.CUT_KADEME.val
+    // endo coag
+    if(S31_endo_ayar.COAG_KADEME.val<1)
+    {
+      S31_endo_ayar.COAG_KADEME.val=1
+    }
+    if(S31_endo_ayar.COAG_KADEME.val>5)
+    {
+      S31_endo_ayar.COAG_KADEME.val=5
+    }
+    wepo S31_endo_ayar.COAG_KADEME.val,412
+    S4_m1_cog_watt.n2.val=S31_endo_ayar.COAG_KADEME.val
+    S5_m1_cog_mod.n2.val=S31_endo_ayar.COAG_KADEME.val
+    S31_endo_ayar.coagguc1.val=S31_endo_ayar.COAG_KADEME.val
+    // endo cut sure
+    if(S31_endo_ayar.CUT_SURE.val<3)
+    {
+      S31_endo_ayar.CUT_SURE.val=3
+    }
+    if(S31_endo_ayar.CUT_SURE.val>5)
+    {
+      S31_endo_ayar.CUT_SURE.val=5
+    }
+    wepo S31_endo_ayar.CUT_SURE.val,416
+    // endo coag sure
+    if(S31_endo_ayar.COAG_SURE.val<10)
+    {
+      S31_endo_ayar.COAG_SURE.val=10
+    }
+    if(S31_endo_ayar.COAG_SURE.val>150)
+    {
+      S31_endo_ayar.COAG_SURE.val=150
+    }
+    wepo S31_endo_ayar.COAG_SURE.val,420
+    S31_endo_ayar.cutsure1.val=S31_endo_ayar.CUT_SURE.val
+    S31_endo_ayar.coagsure1.val=S31_endo_ayar.COAG_SURE.val
+    wepo program.val,454
+  }
+  printh 65 15 05 01 FF FF FF
+
+on b2.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=1
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=11
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=21
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=31
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=41
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=51
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=61
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=71
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=81
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=91
+  }
+  prog_isim.txt=b2.txt
+
+on b2.up:
+  b2.bco=16
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+
+on b3.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=2
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=12
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=22
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=32
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=42
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=52
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=62
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=72
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=82
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=92
+  }
+  prog_isim.txt=b3.txt
+
+on b3.up:
+  b2.bco=415
+  b3.bco=16
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+
+on b4.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=3
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=13
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=23
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=33
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=43
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=53
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=63
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=73
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=83
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=93
+  }
+  prog_isim.txt=b4.txt
+
+on b4.up:
+  b2.bco=415
+  b3.bco=415
+  b4.bco=16
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+
+on b5.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=4
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=14
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=24
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=34
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=44
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=54
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=64
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=74
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=84
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=94
+  }
+  prog_isim.txt=b5.txt
+
+on b5.up:
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=16
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+
+on b6.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=5
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=15
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=25
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=35
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=45
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=55
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=65
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=75
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=85
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=95
+  }
+  prog_isim.txt=b6.txt
+
+on b6.up:
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=16
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+
+on b7.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=6
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=16
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=26
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=36
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=46
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=56
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=66
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=76
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=86
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=96
+  }
+  prog_isim.txt=b7.txt
+
+on b7.up:
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=16
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+
+on b8.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=7
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=17
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=27
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=37
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=47
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=57
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=67
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=77
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=87
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=97
+  }
+  prog_isim.txt=b8.txt
+
+on b8.up:
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=16
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+
+on b9.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=8
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=18
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=28
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=38
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=48
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=58
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=68
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=78
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=88
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=98
+  }
+  prog_isim.txt=b9.txt
+
+on b9.up:
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=16
+  b10.bco=415
+  b11.bco=415
+
+on b10.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=9
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=19
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=29
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=39
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=49
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=59
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=69
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=79
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=89
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=99
+  }
+  prog_isim.txt=b10.txt
+
+on b10.up:
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=16
+  b11.bco=415
+
+on b11.down:
+  play 0,0,0
+  if(programsayfa.val==1)
+  {
+    basilan_prog.val=10
+  }
+  if(programsayfa.val==2)
+  {
+    basilan_prog.val=20
+  }
+  if(programsayfa.val==3)
+  {
+    basilan_prog.val=30
+  }
+  if(programsayfa.val==4)
+  {
+    basilan_prog.val=40
+  }
+  if(programsayfa.val==5)
+  {
+    basilan_prog.val=50
+  }
+  if(programsayfa.val==6)
+  {
+    basilan_prog.val=60
+  }
+  if(programsayfa.val==7)
+  {
+    basilan_prog.val=70
+  }
+  if(programsayfa.val==8)
+  {
+    basilan_prog.val=80
+  }
+  if(programsayfa.val==9)
+  {
+    basilan_prog.val=90
+  }
+  if(programsayfa.val==10)
+  {
+    basilan_prog.val=100
+  }
+  prog_isim.txt=b11.txt
+
+on b11.up:
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=16
+
+on b12.down:
+  play 0,0,0
+  basilan_prog.val=0
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+  if(1<programsayfa.val)
+  {
+    programsayfa.val-=1
+    h0.val+=10
+  }
+  // (sayfa-1)*10
+  sys0=programsayfa.val
+  sys0-=1
+  sys0*=10
+  for(idx.val=1;idx.val<11;idx.val+=1)
+  {
+    sys1=sys0+idx.val
+    covx sys1,pathNum.txt,0,0
+    filePath.txt="sd0/n"
+    filePath.txt+=pathNum.txt
+    filePath.txt+=".txt"
+    prog_isim.txt="PROGRAM "
+    prog_isim.txt+=pathNum.txt
+    sys2=fs0.open(filePath.txt)
+    if(sys2>0)
+    {
+      fs0.read(prog_isim.txt,0,20)
+      fs0.close()
+      strlen prog_isim.txt,byteOffset.val
+      if(byteOffset.val<1)
+      {
+        covx sys1,pathNum.txt,0,0
+        prog_isim.txt="PROGRAM "
+        prog_isim.txt+=pathNum.txt
+      }
+    }else
+    {
+      // dosya yok, yeni isim dosyasını oluştur
+      newfile filePath.txt,20
+      fs0.open(filePath.txt)
+      fs0.write(prog_isim.txt,0,20)
+      fs0.close()
+    }
+    if(1==idx.val)
+    {
+      b2.txt=prog_isim.txt
+    }
+    if(2==idx.val)
+    {
+      b3.txt=prog_isim.txt
+    }
+    if(3==idx.val)
+    {
+      b4.txt=prog_isim.txt
+    }
+    if(4==idx.val)
+    {
+      b5.txt=prog_isim.txt
+    }
+    if(5==idx.val)
+    {
+      b6.txt=prog_isim.txt
+    }
+    if(6==idx.val)
+    {
+      b7.txt=prog_isim.txt
+    }
+    if(7==idx.val)
+    {
+      b8.txt=prog_isim.txt
+    }
+    if(8==idx.val)
+    {
+      b9.txt=prog_isim.txt
+    }
+    if(9==idx.val)
+    {
+      b10.txt=prog_isim.txt
+    }
+    if(10==idx.val)
+    {
+      b11.txt=prog_isim.txt
+    }
+  }
+
+on b13.down:
+  play 0,0,0
+  basilan_prog.val=0
+  b2.bco=415
+  b3.bco=415
+  b4.bco=415
+  b5.bco=415
+  b6.bco=415
+  b7.bco=415
+  b8.bco=415
+  b9.bco=415
+  b10.bco=415
+  b11.bco=415
+  if(10>programsayfa.val)
+  {
+    programsayfa.val+=1
+    h0.val-=10
+  }
+  // (sayfa-1)*10
+  sys0=programsayfa.val
+  sys0-=1
+  sys0*=10
+  for(idx.val=1;idx.val<11;idx.val+=1)
+  {
+    sys1=sys0+idx.val
+    covx sys1,pathNum.txt,0,0
+    filePath.txt="sd0/n"
+    filePath.txt+=pathNum.txt
+    filePath.txt+=".txt"
+    prog_isim.txt="PROGRAM "
+    prog_isim.txt+=pathNum.txt
+    sys2=fs0.open(filePath.txt)
+    if(sys2>0)
+    {
+      fs0.read(prog_isim.txt,0,20)
+      fs0.close()
+      strlen prog_isim.txt,byteOffset.val
+      if(byteOffset.val<1)
+      {
+        covx sys1,pathNum.txt,0,0
+        prog_isim.txt="PROGRAM "
+        prog_isim.txt+=pathNum.txt
+      }
+    }else
+    {
+      // dosya yok, yeni isim dosyasını oluştur
+      newfile filePath.txt,20
+      fs0.open(filePath.txt)
+      fs0.write(prog_isim.txt,0,20)
+      fs0.close()
+    }
+    if(1==idx.val)
+    {
+      b2.txt=prog_isim.txt
+    }
+    if(2==idx.val)
+    {
+      b3.txt=prog_isim.txt
+    }
+    if(3==idx.val)
+    {
+      b4.txt=prog_isim.txt
+    }
+    if(4==idx.val)
+    {
+      b5.txt=prog_isim.txt
+    }
+    if(5==idx.val)
+    {
+      b6.txt=prog_isim.txt
+    }
+    if(6==idx.val)
+    {
+      b7.txt=prog_isim.txt
+    }
+    if(7==idx.val)
+    {
+      b8.txt=prog_isim.txt
+    }
+    if(8==idx.val)
+    {
+      b9.txt=prog_isim.txt
+    }
+    if(9==idx.val)
+    {
+      b10.txt=prog_isim.txt
+    }
+    if(10==idx.val)
+    {
+      b11.txt=prog_isim.txt
+    }
+  }
+
+on b15.down:
+  sys0=basilan_prog.val
+  sys0-=1
+  sys0%=10
+  sys0+=1
+  if(1==sys0)
+  {
+    S22_isim_yazma.t1.txt=b2.txt
+  }
+  if(2==sys0)
+  {
+    S22_isim_yazma.t1.txt=b3.txt
+  }
+  if(3==sys0)
+  {
+    S22_isim_yazma.t1.txt=b4.txt
+  }
+  if(4==sys0)
+  {
+    S22_isim_yazma.t1.txt=b5.txt
+  }
+  if(5==sys0)
+  {
+    S22_isim_yazma.t1.txt=b6.txt
+  }
+  if(6==sys0)
+  {
+    S22_isim_yazma.t1.txt=b7.txt
+  }
+  if(7==sys0)
+  {
+    S22_isim_yazma.t1.txt=b8.txt
+  }
+  if(8==sys0)
+  {
+    S22_isim_yazma.t1.txt=b9.txt
+  }
+  if(9==sys0)
+  {
+    S22_isim_yazma.t1.txt=b10.txt
+  }
+  if(10==sys0)
+  {
+    S22_isim_yazma.t1.txt=b11.txt
+  }
+  if(basilan_prog.val>0)
+  {
+    page S22_isim_yazma
+  }
+
+on b16.down:
+  play 0,0,0
+  delay=120
+  if(basilan_prog.val>0&&basilan_prog.val<101)
+  {
+    covx basilan_prog.val,pathNum.txt,0,0
+    filePath.txt="sd0/p"
+    filePath.txt+=pathNum.txt
+    filePath.txt+=".txt"
+    sys0=fs0.open(filePath.txt)
+    if(0==sys0)
+    {
+      newfile filePath.txt,44
+      sys0=fs0.open(filePath.txt)
+    }
+    if(sys0>0)
+    {
+      fs0.write(S1_anasayfa.n0.val,0,2)               // mono1 cut watt
+      fs0.write(S3_m1_cut_mod.USER_MODE.val,0,2)      // mono1 cut mod
+      fs0.write(S1_anasayfa.n1.val,0,2)               // mono1 coag watt
+      fs0.write(S5_m1_cog_mod.USER_MODE.val,0,2)      // mono1 coag mod
+      fs0.write(S1_anasayfa.n2.val,0,2)               // mono2 cut watt
+      fs0.write(S7_m2_cut_mod.USER_MODE.val,0,2)      // mono2 cut mod
+      fs0.write(S1_anasayfa.n3.val,0,2)               // mono2 coag watt
+      fs0.write(S9_m2_cog_mod.USER_MODE.val,0,2)      // mono2 coag mod
+      fs0.write(S1_anasayfa.n6.val,0,2)               // bipolar1 cut watt
+      fs0.write(S12_b1_cut_mod.USER_MODE.val,0,2)     // bipolar1 cut mod
+      fs0.write(S1_anasayfa.n7.val,0,2)               // bipolar1 coag watt
+      fs0.write(S13_b1_cog_mod.USER_MODE.val,0,2)     // bipolar1 coag mod
+      fs0.write(S1_anasayfa.n4.val,0,2)               // bipolar2 cut watt
+      fs0.write(S16_b2_cut_mod.USER_MODE.val,0,2)     // bipolar2 cut mod
+      fs0.write(S1_anasayfa.n5.val,0,2)               // bipolar2 coag watt
+      fs0.write(S17_b2_cog_mod.USER_MODE.val,0,2)     // bipolar2 coag mod
+      fs0.write(S31_endo_ayar.CUT_KADEME.val,0,2)     // endo cut kademe
+      fs0.write(S31_endo_ayar.COAG_KADEME.val,0,2)    // endo coag kademe
+      fs0.write(S31_endo_ayar.CUT_SURE.val,0,2)       // endo cut süre
+      fs0.write(S31_endo_ayar.COAG_SURE.val,0,2)      // endo coag süre
+      fs0.write(S18_plate_sec.USER_PLATE.val,0,2)     // plate
+      fs0.write(S25_ses_ayar.SES_VERI.val,0,2)        // ses verisi
+      fs0.close()
+    }
+  }

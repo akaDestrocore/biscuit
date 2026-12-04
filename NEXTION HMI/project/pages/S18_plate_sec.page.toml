@@ -1,0 +1,153 @@
+[page]
+name = "S18_plate_sec"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "p0"
+type = "picture"
+vscope = 1
+x = 233
+y = 204
+w = 90
+h = 141
+pic = "picture-0102"
+
+[[component]]
+name = "p2"
+type = "picture"
+vscope = 1
+x = 687
+y = 210
+w = 90
+h = 141
+pic = "picture-0103"
+
+[[component]]
+name = "t1"
+type = "text"
+vscope = 1
+x = 10
+y = 97
+w = 287
+h = 58
+font = "concolas32"
+bco = "#000000"
+pco = "#dedbde"
+txt = "Neutral Electrode"
+txt_maxl = 18
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 40
+y = 505
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+txt_maxl = 5
+
+[[component]]
+name = "b1"
+type = "button"
+vscope = 1
+x = 855
+y = 505
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "OK"
+txt_maxl = 5
+
+[[component]]
+name = "p3"
+type = "picture"
+vscope = 1
+x = 158
+y = 175
+w = 241
+h = 202
+pic = "picture-0110"
+
+[[component]]
+name = "j0"
+type = "progress-bar"
+vscope = 1
+x = 195
+y = 400
+w = 160
+h = 30
+sta = 1
+val = 0
+bpic = "picture-0113"
+ppic = "picture-0112"
+
+[[component]]
+name = "p5"
+type = "picture"
+vscope = 1
+x = 612
+y = 175
+w = 241
+h = 202
+pic = "picture-0110"
+
+[[component]]
+name = "j2"
+type = "progress-bar"
+vscope = 1
+x = 653
+y = 403
+w = 160
+h = 30
+sta = 1
+val = 0
+bpic = "picture-0113"
+ppic = "picture-0114"
+
+[[component]]
+name = "n0"
+type = "number"
+vscope = 1
+x = 399
+y = 17
+w = 100
+h = 67
+bco = "#000000"
+
+[[component]]
+name = "n1"
+type = "number"
+vscope = 1
+x = 544
+y = 15
+w = 100
+h = 67
+bco = "#000000"
+
+[[component]]
+name = "USER_PLATE"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000

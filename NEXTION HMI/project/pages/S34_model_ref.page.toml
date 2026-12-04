@@ -1,0 +1,200 @@
+[page]
+name = "S34_model_ref"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#dedfde"
+
+[[component]]
+name = "t0"
+type = "text"
+x = 255
+y = 82
+w = 200
+h = 50
+font = "Consolas48"
+bco = "#dedfde"
+txt = "REF NO"
+
+[[component]]
+name = "t1"
+type = "text"
+x = 314
+y = 155
+w = 20
+h = 50
+font = "Consolas48"
+bco = "#c6c3c6"
+txt = "."
+
+[[component]]
+name = "t2"
+type = "text"
+x = 215
+y = 155
+w = 100
+h = 50
+font = "Consolas48"
+bco = "#c6c3c6"
+txt = ""
+txt_maxl = 3
+
+[[component]]
+name = "t3"
+type = "text"
+x = 333
+y = 155
+w = 100
+h = 50
+font = "Consolas48"
+bco = "#c6c3c6"
+txt = ""
+txt_maxl = 3
+
+[[component]]
+name = "b0"
+type = "button"
+x = 615
+y = 450
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "0"
+
+[[component]]
+name = "b1"
+type = "button"
+x = 615
+y = 350
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "1"
+
+[[component]]
+name = "b2"
+type = "button"
+x = 715
+y = 350
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "2"
+
+[[component]]
+name = "b3"
+type = "button"
+x = 815
+y = 350
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "3"
+
+[[component]]
+name = "b4"
+type = "button"
+x = 616
+y = 250
+w = 69
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "4"
+
+[[component]]
+name = "b5"
+type = "button"
+x = 715
+y = 250
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "5"
+
+[[component]]
+name = "b6"
+type = "button"
+x = 815
+y = 250
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "6"
+
+[[component]]
+name = "b7"
+type = "button"
+x = 615
+y = 150
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "7"
+
+[[component]]
+name = "b8"
+type = "button"
+x = 715
+y = 150
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "8"
+
+[[component]]
+name = "b9"
+type = "button"
+x = 815
+y = 150
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "9"
+
+[[component]]
+name = "b10"
+type = "button"
+x = 240
+y = 450
+w = 170
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "OK"
+
+[[component]]
+name = "b11"
+type = "button"
+x = 815
+y = 450
+w = 70
+h = 70
+font = "Consolas48"
+bco2 = "#6b6d6b"
+txt = "<"
+
+[[component]]
+name = "va0"
+type = "variable"
+
+[[component]]
+name = "series"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "submodel"
+type = "variable"
+vscope = 1

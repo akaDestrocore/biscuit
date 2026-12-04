@@ -1,0 +1,542 @@
+[page]
+name = "S1_anasayfa"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 3
+y = 85
+w = 508
+h = 251
+pic = "picture-0002"
+
+[[component]]
+name = "p11"
+type = "picture"
+x = 3
+y = 345
+w = 508
+h = 251
+pic = "picture-0003"
+
+[[component]]
+name = "p2"
+type = "picture"
+x = 512
+y = 85
+w = 508
+h = 251
+pic = "picture-0089"
+
+[[component]]
+name = "p3"
+type = "picture"
+x = 512
+y = 345
+w = 508
+h = 251
+pic = "picture-0001"
+
+[[component]]
+name = "p4"
+type = "picture"
+vscope = 1
+x = 48
+y = 132
+w = 62
+h = 195
+pic = "picture-0006"
+
+[[component]]
+name = "p5"
+type = "picture"
+vscope = 1
+x = 48
+y = 392
+w = 62
+h = 195
+pic = "picture-0006"
+
+[[component]]
+name = "p7"
+type = "picture"
+vscope = 1
+x = 913
+y = 132
+w = 62
+h = 195
+pic = "picture-0005"
+
+[[component]]
+name = "p6"
+type = "picture"
+vscope = 1
+x = 913
+y = 392
+w = 62
+h = 195
+pic = "picture-0005"
+
+[[component]]
+name = "p8"
+type = "picture"
+x = 20
+y = 10
+w = 130
+h = 58
+pic = "picture-0009"
+
+[[component]]
+name = "p9"
+type = "picture"
+vscope = 1
+x = 170
+y = 10
+w = 59
+h = 57
+pic = "picture-0010"
+
+[[component]]
+name = "p10"
+type = "picture"
+vscope = 1
+x = 250
+y = 10
+w = 58
+h = 57
+pic = "picture-0007"
+
+[[component]]
+name = "p1"
+type = "picture"
+vscope = 1
+x = 330
+y = 10
+w = 59
+h = 57
+pic = "picture-0008"
+
+[[component]]
+name = "p12"
+type = "picture"
+x = 700
+y = 10
+w = 58
+h = 61
+pic = "picture-0011"
+
+[[component]]
+name = "t0"
+type = "text"
+vscope = 1
+x = 774
+y = 10
+w = 241
+h = 60
+bco = "#000000"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "p13"
+type = "picture"
+vscope = 1
+x = 116
+y = 131
+w = 190
+h = 92
+pic = "picture-0023"
+
+[[component]]
+name = "p14"
+type = "picture"
+vscope = 1
+x = 116
+y = 233
+w = 190
+h = 94
+pic = "picture-0036"
+
+[[component]]
+name = "n0"
+type = "number"
+vscope = 1
+x = 315
+y = 131
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "n1"
+type = "number"
+vscope = 1
+x = 315
+y = 235
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "n2"
+type = "number"
+vscope = 1
+x = 315
+y = 392
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "n3"
+type = "number"
+vscope = 1
+x = 315
+y = 495
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "n4"
+type = "number"
+vscope = 1
+x = 568
+y = 131
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "n5"
+type = "number"
+vscope = 1
+x = 568
+y = 235
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "n6"
+type = "number"
+vscope = 1
+x = 568
+y = 392
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "n7"
+type = "number"
+vscope = 1
+x = 568
+y = 495
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "p15"
+type = "picture"
+vscope = 1
+x = 116
+y = 390
+w = 190
+h = 92
+pic = "picture-0023"
+
+[[component]]
+name = "p16"
+type = "picture"
+vscope = 1
+x = 116
+y = 494
+w = 190
+h = 94
+pic = "picture-0036"
+
+[[component]]
+name = "p17"
+type = "picture"
+vscope = 1
+x = 716
+y = 131
+w = 190
+h = 94
+pic = "picture-0048"
+
+[[component]]
+name = "p18"
+type = "picture"
+vscope = 1
+x = 716
+y = 233
+w = 190
+h = 94
+pic = "picture-0056"
+
+[[component]]
+name = "p19"
+type = "picture"
+vscope = 1
+x = 716
+y = 390
+w = 190
+h = 94
+pic = "picture-0048"
+
+[[component]]
+name = "p20"
+type = "picture"
+vscope = 1
+x = 716
+y = 495
+w = 190
+h = 94
+pic = "picture-0052"
+
+[[component]]
+name = "t1"
+type = "text"
+vscope = 1
+x = 32
+y = 95
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+bco = "#dedfde"
+pco = "#ffffff"
+txt = "Pedal"
+
+[[component]]
+name = "t2"
+type = "text"
+vscope = 1
+x = 160
+y = 95
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Mode"
+
+[[component]]
+name = "t3"
+type = "text"
+vscope = 1
+x = 320
+y = 95
+w = 130
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Max.Watt"
+
+[[component]]
+name = "t4"
+type = "text"
+vscope = 1
+x = 32
+y = 355
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+bco = "#dedfde"
+pco = "#ffffff"
+txt = "Pedal"
+
+[[component]]
+name = "t5"
+type = "text"
+vscope = 1
+x = 160
+y = 355
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Mode"
+
+[[component]]
+name = "t6"
+type = "text"
+vscope = 1
+x = 320
+y = 355
+w = 130
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Max.Watt"
+
+[[component]]
+name = "t7"
+type = "text"
+vscope = 1
+x = 894
+y = 95
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+bco = "#dedfde"
+pco = "#ffffff"
+txt = "Pedal"
+
+[[component]]
+name = "t8"
+type = "text"
+vscope = 1
+x = 895
+y = 355
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+bco = "#dedfde"
+pco = "#ffffff"
+txt = "Pedal"
+
+[[component]]
+name = "t9"
+type = "text"
+vscope = 1
+x = 760
+y = 95
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Mode"
+
+[[component]]
+name = "t10"
+type = "text"
+vscope = 1
+x = 760
+y = 355
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Mode"
+
+[[component]]
+name = "t11"
+type = "text"
+vscope = 1
+x = 576
+y = 95
+w = 130
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Max.Watt"
+
+[[component]]
+name = "t12"
+type = "text"
+vscope = 1
+x = 580
+y = 355
+w = 130
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Max.Watt"
+
+[[component]]
+name = "n8"
+type = "number"
+vscope = 1
+aph = 0
+x = 437
+y = 17
+w = 69
+h = 41
+bco = "#000000"
+pco = "#ffffff"
+
+[[component]]
+name = "n9"
+type = "number"
+vscope = 1
+aph = 0
+x = 511
+y = 15
+w = 79
+h = 41
+bco = "#000000"
+pco = "#ffffff"
+
+[[component]]
+name = "n10"
+type = "number"
+vscope = 1
+aph = 0
+x = 598
+y = 16
+w = 73
+h = 41
+bco = "#000000"
+pco = "#ffffff"
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000
+
+[[component]]
+name = "fs0"
+type = "file-stream"
+
+[[component]]
+name = "maxW"
+type = "variable"

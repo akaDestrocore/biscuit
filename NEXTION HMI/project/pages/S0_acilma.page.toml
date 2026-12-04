@@ -1,0 +1,125 @@
+[page]
+name = "S0_acilma"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "dil"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 0
+y = 0
+w = 1024
+h = 600
+pic = "picture-0018"
+
+[[component]]
+name = "eepromdel"
+type = "variable"
+
+[[component]]
+name = "va2"
+type = "variable"
+
+[[component]]
+name = "n0"
+type = "number"
+vscope = 1
+aph = 0
+x = 13
+y = 32
+w = 50
+h = 30
+
+[[component]]
+name = "j0"
+type = "progress-bar"
+x = 306
+y = 450
+w = 400
+h = 17
+val = 0
+pco = "#000084"
+
+[[component]]
+name = "va0"
+type = "variable"
+val = 1
+
+[[component]]
+name = "va1"
+type = "variable"
+val = 10
+
+[[component]]
+name = "b64"
+type = "button"
+x = 923
+y = 516
+w = 85
+h = 70
+sta = 2
+font = "Consolas28bold"
+pic = "picture-0154"
+pic2 = "picture-0154"
+pco = "#000042"
+txt = ""
+
+[[component]]
+name = "tm0"
+type = "timer"
+tim = 12000
+
+[[component]]
+name = "fs0"
+type = "file-stream"
+
+[[component]]
+name = "t0"
+type = "text"
+x = 428
+y = 485
+w = 155
+h = 30
+sta = 3
+font = "concolas32"
+txt = "SELF TEST"
+
+[[component]]
+name = "t1"
+type = "text"
+x = 415
+y = 523
+w = 186
+h = 39
+bco = "#e7c75a"
+txt = ""
+txt_maxl = 15
+
+[[component]]
+name = "sealOn"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "modelRef"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "ver_major"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "ver_minor"
+type = "variable"
+vscope = 1

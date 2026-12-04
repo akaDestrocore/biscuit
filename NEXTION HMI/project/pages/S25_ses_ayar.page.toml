@@ -1,0 +1,130 @@
+[page]
+name = "S25_ses_ayar"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 40
+y = 505
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+
+[[component]]
+name = "b1"
+type = "button"
+vscope = 1
+x = 855
+y = 505
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "OK"
+
+[[component]]
+name = "j0"
+type = "progress-bar"
+vscope = 1
+x = 345
+y = 130
+w = 333
+h = 204
+sta = 1
+val = 100
+bpic = "picture-0124"
+ppic = "picture-0123"
+
+[[component]]
+name = "b2"
+type = "button"
+x = 260
+y = 390
+w = 65
+h = 64
+sta = 2
+pic = "picture-0013"
+pic2 = "picture-0013"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b3"
+type = "button"
+x = 700
+y = 390
+w = 65
+h = 64
+sta = 2
+pic = "picture-0014"
+pic2 = "picture-0014"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b4"
+type = "button"
+x = 486
+y = 529
+w = 53
+h = 51
+sta = 3
+pic = "picture-0015"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "SES_VERI"
+type = "variable"
+vscope = 1
+val = 4
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000
+
+[[component]]
+name = "bt0"
+type = "dual-state-button"
+vscope = 1
+x = 870
+y = 343
+w = 102
+h = 44
+sta = 2
+pic = "picture-0153"
+pic2 = "picture-0152"
+val = 1
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "t0"
+type = "text"
+x = 854
+y = 303
+w = 129
+h = 30
+bco = "#000000"
+pco = "#dedfde"
+txt = "Touch Sound"
+txt_maxl = 20

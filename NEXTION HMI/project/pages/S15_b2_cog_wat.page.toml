@@ -1,0 +1,310 @@
+[page]
+name = "S15_b2_cog_wat"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "p2"
+type = "picture"
+x = 512
+y = 85
+w = 508
+h = 251
+pic = "picture-0089"
+
+[[component]]
+name = "p6"
+type = "picture"
+vscope = 1
+x = 913
+y = 132
+w = 62
+h = 195
+pic = "picture-0005"
+
+[[component]]
+name = "n1"
+type = "number"
+vscope = 1
+x = 568
+y = 131
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "n2"
+type = "number"
+vscope = 1
+x = 568
+y = 235
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "p17"
+type = "picture"
+vscope = 1
+x = 716
+y = 131
+w = 190
+h = 94
+pic = "picture-0050"
+
+[[component]]
+name = "p18"
+type = "picture"
+vscope = 1
+x = 716
+y = 233
+w = 190
+h = 94
+pic = "picture-0052"
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 20
+y = 85
+w = 452
+h = 494
+pic = "picture-0021"
+
+[[component]]
+name = "p7"
+type = "picture"
+x = 31
+y = 167
+w = 426
+h = 167
+pic = "picture-0020"
+
+[[component]]
+name = "USER_VALUE"
+type = "number"
+vscope = 1
+x = 49
+y = 185
+w = 185
+h = 131
+sta = 3
+font = "consolas112"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "b0"
+type = "button"
+x = 245
+y = 410
+w = 65
+h = 64
+sta = 2
+pic = "picture-0013"
+pic2 = "picture-0013"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b1"
+type = "button"
+x = 370
+y = 410
+w = 65
+h = 64
+sta = 2
+pic = "picture-0014"
+pic2 = "picture-0014"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b2"
+type = "button"
+vscope = 1
+x = 45
+y = 420
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+
+[[component]]
+name = "b3"
+type = "button"
+vscope = 1
+sendkey = 2
+x = 45
+y = 510
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "OK"
+txt_maxl = 5
+
+[[component]]
+name = "b4"
+type = "button"
+x = 383
+y = 512
+w = 53
+h = 51
+sta = 2
+pic = "picture-0015"
+pic2 = "picture-0015"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "p1"
+type = "picture"
+vscope = 1
+x = 258
+y = 203
+w = 190
+h = 94
+pic = "picture-0052"
+
+[[component]]
+name = "t1"
+type = "text"
+vscope = 1
+x = 54
+y = 95
+w = 380
+h = 40
+sta = 3
+font = "CONSOLAS32"
+pco = "#ffffff"
+txt = "MAX.COAGULATION POWER"
+txt_maxl = 25
+
+[[component]]
+name = "t2"
+type = "text"
+vscope = 1
+x = 894
+y = 95
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+bco = "#dedfde"
+pco = "#ffffff"
+txt = "Pedal"
+
+[[component]]
+name = "t3"
+type = "text"
+vscope = 1
+x = 760
+y = 95
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Mode"
+
+[[component]]
+name = "t4"
+type = "text"
+vscope = 1
+x = 576
+y = 95
+w = 130
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Max.Watt"
+
+[[component]]
+name = "j0"
+type = "progress-bar"
+vscope = 1
+x = 32
+y = 349
+w = 348
+h = 38
+sta = 1
+val = 10
+bpic = "picture-0019"
+ppic = "picture-0144"
+
+[[component]]
+name = "t5"
+type = "text"
+vscope = 1
+x = 382
+y = 352
+w = 38
+h = 30
+sta = 3
+pco = "#000042"
+xcen = 0
+txt = "350"
+
+[[component]]
+name = "t6"
+type = "text"
+vscope = 1
+x = 423
+y = 352
+w = 42
+h = 30
+sta = 3
+pco = "#000042"
+xcen = 0
+txt = "max."
+
+[[component]]
+name = "bi2coagarti"
+type = "timer"
+tim = 100
+en = 0
+
+[[component]]
+name = "bi2coageksi"
+type = "timer"
+tim = 100
+en = 0
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000
+
+[[component]]
+name = "maxW"
+type = "variable"
+
+[[component]]
+name = "halfW"
+type = "variable"
+
+[[component]]
+name = "sonuc"
+type = "variable"

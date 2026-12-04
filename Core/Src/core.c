@@ -171,7 +171,8 @@ static const Core_ModeLimit_t gMonoCutLimits[] = {
     { MONOPOLAR_CUTMODE_POLYPECTOMY,    { 0U,       210U,   350U,   350U }, { 0U,       210U,   350U,   350U } },
     { MONOPOLAR_CUTMODE_PAPILLOTOMES,   { 0U,       154U,   154U,   154U }, { 0U,       154U,   154U,   154U } },
     { MONOPOLAR_CUTMODE_RESECTION1,     { 0U,       200U,   300U,   300U }, { 0U,       200U,   300U,   300U } },
-    { MONOPOLAR_CUTMODE_RESECTION2,     { 0U,       200U,   300U,   300U }, { 0U,       200U,   300U,   300U } }
+    { MONOPOLAR_CUTMODE_RESECTION2,     { 0U,       200U,   300U,   300U }, { 0U,       200U,   300U,   300U } },
+    { 0U,                               { 0U,       0U,     0U,     0U   }, { 0U,       0U,     0U,     0U   } }
 };
 
 static const Core_ModeLimit_t gMonoCoagLimits[] = {
@@ -179,7 +180,8 @@ static const Core_ModeLimit_t gMonoCoagLimits[] = {
     { MONOPOLAR_COAGMODE_SPRAY1,        { 100U,     100U,   100U,   100U }, { 100U,     100U,   100U,   100U } },
     { MONOPOLAR_COAGMODE_SPRAY2,        { 100U,     100U,   100U,   100U }, { 100U,     100U,   100U,   100U } },
     { MONOPOLAR_COAGMODE_SPRAY3,        { 100U,     100U,   100U,   100U }, { 100U,     100U,   100U,   100U } },
-    { MONOPOLAR_COAGMODE_FULGURATION,   { 100U,     100U,   100U,   100U }, { 100U,     100U,   100U,   100U } }
+    { MONOPOLAR_COAGMODE_FULGURATION,   { 100U,     100U,   100U,   100U }, { 100U,     100U,   100U,   100U } },
+    { 0U,                               { 0U,       0U,     0U,     0U   }, { 0U,       0U,     0U,     0U   } }
 };
 
 static const Core_ModeLimit_t gBipCutLimits[] = {
@@ -187,6 +189,7 @@ static const Core_ModeLimit_t gBipCutLimits[] = {
     { BIPOLAR_CUTMODE_SCISSORS,         { 200U,     200U,   200U,   200U }, { 185U,     185U,   185U,   185U } },
     { BIPOLAR_CUTMODE_BIVAPO,           { 200U,     200U,   200U,   200U }, { 185U,     185U,   185U,   185U } },
     { BIPOLAR_CUTMODE_BIREZO,           { 200U,     200U,   200U,   200U }, { 185U,     185U,   185U,   185U } },
+    { 0U,                               { 0U,       0U,     0U,     0U   }, { 0U,       0U,     0U,     0U   } }
 };
 
 static const Core_ModeLimit_t gBipCoagLimits[] = {
@@ -197,6 +200,7 @@ static const Core_ModeLimit_t gBipCoagLimits[] = {
     { BIPOLAR_SEAL_COAGMODE_LIGATION,   {   0U,     0U,     300U,   350U }, {   0U,     0U,     300U,   310U } },
     { BIPOLAR_SEAL_COAGMODE_SEALSURE,   {   0U,     0U,     300U,   350U }, {   0U,     0U,     300U,   310U } },
     { BIPOLAR_SEAL_COAGMODE_TISSUELOCK, {   0U,     0U,     300U,   350U }, {   0U,     0U,     300U,   310U } },
+    { 0U,                               {   0U,     0U,     0U,     0U   }, { 0U,       0U,     0U,     0U   } }
 };
 
 static const Core_ModeLimit_t * const gBusLimits[BUS_COUNT] = {
@@ -503,9 +507,9 @@ void genx_pwrDegeriniOku(void) {
         gHighVolt = gAdc1DmaBuff[ADC_CH_PWR];
         gPwrYeni = true;
         // DBG
-        // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n9.val=", (int16_t)gHighVolt);
-        // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n10.val=", (int16_t)gMonoPwrKoruma);
-        // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n8.val=", (int16_t)gBipolar1Cut.runtime.koruma_veri);
+        // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n9.val=", (int16_t)gDacVeri);
+        // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n10.val=", (int16_t)gMono1Cut.runtime.pol);
+        // (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "n8.val=", (int16_t)gMono1Cut.runtime.user_watt);
     }
 }
 
@@ -642,7 +646,7 @@ bool genx_initConfig(void) {
  * @brief Endocut gerektiren herhangi bir mod açık mı
  * @retval POLYPECTOMY veya PAPILLOTOMES mevcutsa true
  */
-bool genx_endoAktifMi(void) {
+bool genx_endoEtkinMi(void) {
 
     return (genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY) 
             || genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES));
@@ -655,7 +659,36 @@ bool genx_endoAktifMi(void) {
  */
 static void genx_seriUygula(uint16_t seri) {
 
-    switch (seri) {
+    uint8_t genx = 0U;
+
+    switch(seri) {
+
+        case 400: {
+            genx = GENX400;
+            break;
+        }
+
+        case 300: {
+            genx = GENX300;
+            break;
+        }
+
+        case 200: {
+            genx = GENX200;
+            break;
+        }
+
+        case 100: {
+            genx = GENX100;
+            break;
+        }
+
+        defaut: {
+            return;
+        }
+    }
+
+    switch (genx) {
 
         case GENX400: {
             

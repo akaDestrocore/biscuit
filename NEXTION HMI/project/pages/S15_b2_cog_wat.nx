@@ -1,0 +1,228 @@
+on S15_b2_cog_wat.load:
+  repo USER_VALUE.val,105
+  n1.val=S14_b2_cut_wat.USER_VALUE.val
+  maxW.val=0
+  halfW.val=0
+  // ============================================================
+  //                        BIPOLAR1 COAG MOD
+  // ============================================================
+  if(6==S17_b2_cog_mod.USER_MODE.val)
+  {
+    maxW.val=gLimit.b_cg_lig_max.val
+    covx gLimit.b_cg_lig_max.val,t5.txt,0,0
+    p1.pic=@pic(picture-0056)
+    p18.pic=@pic(picture-0056)
+  }
+  if(7==S17_b2_cog_mod.USER_MODE.val)
+  {
+    maxW.val=gLimit.b_cg_seal_max.val
+    covx gLimit.b_cg_seal_max.val,t5.txt,0,0
+    p1.pic=@pic(picture-0057)
+    p18.pic=@pic(picture-0057)
+  }
+  if(8==S17_b2_cog_mod.USER_MODE.val)
+  {
+    maxW.val=gLimit.b_cg_tis_max.val
+    covx gLimit.b_cg_tis_max.val,t5.txt,0,0
+    p1.pic=@pic(picture-0058)
+    p18.pic=@pic(picture-0058)
+  }
+  if(USER_VALUE.val<0)
+  {
+    USER_VALUE.val=0
+  }
+  if(maxW.val>0)
+  {
+    halfW.val=maxW.val
+    halfW.val/=2
+    if(USER_VALUE.val>maxW.val)
+    {
+      USER_VALUE.val=maxW.val
+    }
+    n2.val=USER_VALUE.val
+    sonuc.val=USER_VALUE.val
+    sonuc.val*=100
+    sonuc.val+=halfW.val
+    sonuc.val/=maxW.val
+    if(sonuc.val>100)
+    {
+      sonuc.val=100
+    }
+    j0.val=sonuc.val
+  }else
+  {
+    n2.val=0
+    j0.val=0
+  }
+  // ============================================================
+  //                        BIPOLAR1 CUT WATT
+  // ============================================================
+  if(1==S16_b2_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0048)
+  }
+  if(2==S16_b2_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0047)
+  }
+  if(3==S16_b2_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0051)
+  }
+  if(4==S16_b2_cut_mod.USER_MODE.val)
+  {
+    p17.pic=@pic(picture-0046)
+  }
+
+on S15_b2_cog_wat.loadend:
+  play 0,0,0
+
+on b0.down:
+  play 0,0,0
+  if(USER_VALUE.val>10)
+  {
+    USER_VALUE.val-=5
+    if(maxW.val>0)
+    {
+      sonuc.val=USER_VALUE.val
+      sonuc.val*=100
+      sonuc.val+=halfW.val
+      sonuc.val/=maxW.val
+      if(sonuc.val>100)
+      {
+        sonuc.val=100
+      }
+      j0.val=sonuc.val
+    }
+    delay=100
+    bi2coageksi.en=1
+  }
+
+on b0.up:
+  bi2coageksi.en=0
+
+on b1.down:
+  play 0,0,0
+  if(USER_VALUE.val<maxW.val)
+  {
+    USER_VALUE.val+=5
+    if(USER_VALUE.val>maxW.val)
+    {
+      USER_VALUE.val=maxW.val
+    }
+    if(maxW.val>0)
+    {
+      sonuc.val=USER_VALUE.val
+      sonuc.val*=100
+      sonuc.val+=halfW.val
+      sonuc.val/=maxW.val
+      if(sonuc.val>100)
+      {
+        sonuc.val=100
+      }
+      j0.val=sonuc.val
+    }
+    delay=100
+    bi2coagarti.en=1
+  }
+
+on b1.up:
+  bi2coagarti.en=0
+
+on b2.down:
+  //page S1_anasayfa
+  play 0,0,0
+  delay=120
+  repo USER_VALUE.val,105
+  printh 65 0F 0C 01 FF FF FF
+
+on b3.down:
+  play 0,0,0
+  delay=120
+  n2.val=USER_VALUE.val
+  wepo USER_VALUE.val,105
+  printh 65 0F 0D 01 FF FF FF
+  //page page1
+
+on b4.down:
+  S33_yardim.help.val=8
+  page S33_yardim
+
+on j0.down:
+  if(maxW.val>0&&j0.w>0)
+  {
+    sonuc.val=tch0
+    sonuc.val-=j0.x
+    if(sonuc.val<0)
+    {
+      sonuc.val=0
+    }
+    if(sonuc.val>j0.w)
+    {
+      sonuc.val=j0.w
+    }
+    // watt = (pixel * maks) / genişlik, 5 watt adımları için yuvarlanmış
+    sonuc.val*=maxW.val
+    sonuc.val/=j0.w
+    sonuc.val+=2
+    sonuc.val/=5
+    sonuc.val*=5
+    if(sonuc.val<10)
+    {
+      sonuc.val=10
+    }
+    if(sonuc.val>maxW.val)
+    {
+      sonuc.val=maxW.val
+    }
+    USER_VALUE.val=sonuc.val
+    n2.val=USER_VALUE.val
+    sonuc.val*=100
+    sonuc.val+=halfW.val
+    sonuc.val/=maxW.val
+    if(sonuc.val>100)
+    {
+      sonuc.val=100
+    }
+    j0.val=sonuc.val
+  }
+
+on bi2coagarti.timer:
+  if(USER_VALUE.val<maxW.val)
+  {
+    USER_VALUE.val+=5
+    if(USER_VALUE.val>maxW.val)
+    {
+      USER_VALUE.val=maxW.val
+    }
+    if(maxW.val>0)
+    {
+      sonuc.val=USER_VALUE.val
+      sonuc.val*=100
+      sonuc.val+=halfW.val
+      sonuc.val/=maxW.val
+      if(sonuc.val>100)
+      {
+        sonuc.val=100
+      }
+      j0.val=sonuc.val
+    }
+  }
+
+on bi2coageksi.timer:
+  if(USER_VALUE.val>10)
+  {
+    USER_VALUE.val-=5
+    if(maxW.val>0)
+    {
+      sonuc.val=USER_VALUE.val
+      sonuc.val*=100
+      sonuc.val+=halfW.val
+      sonuc.val/=maxW.val
+      if(sonuc.val>100)
+      {
+        sonuc.val=100
+      }
+      j0.val=sonuc.val
+    }
+  }

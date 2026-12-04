@@ -20,8 +20,9 @@
 /* ============================================================
  * Özel: modül sabitleri
  * ============================================================*/
-static uint8_t gVeriKayit   = 1U;
-static uint8_t gVolumeData  = 4U;
+static uint8_t gVeriKayit = 1U;
+static uint8_t gVolumeData = 4U;
+static bool gAcilisYukle = true;
 
 // -- Açılışta ekranın hafızasından okunması gereken değişkenler
 typedef struct {
@@ -74,6 +75,7 @@ static bool touch_bipolarWattKontrol(const Bipolar_Handle_t *pH);
 static void touch_bipolarRoleUygula(void);
 static void touch_bipolarCoagModUygula(Bipolar_Handle_t *pH);
 static void touch_varsayilanModYaz(const char *pVar, uint32_t varsayilanMod);
+static void touch_autoStartIptal(Bipolar_Handle_t *pH, const char *pCmd);
 
 /* ============================================================
  * Genel API
@@ -87,7 +89,7 @@ void touch_yonet(void) {
 
     Nextion_Frame_t frame;
 
-    (void)memset(&frame, 0x00, sizeof(Nextion_Frame_t));
+    (void)memset(&frame, 0x00U, sizeof(Nextion_Frame_t));
 
     while (NEXTION_STATUS_OK == nextion_readFrame(&frame)) {
 
@@ -785,6 +787,15 @@ static void touch_veriKayitOku(void) {
 
     // Kayıtlı mod bu kanalda kapalıysa varsayılana dönülür
     touch_modDogrula();
+    // Açılışta autostart modu kullanıcı onayı olmadan aktif olmaz
+    if (true == gAcilisYukle) {
+
+        if (0 != BIPOLAR1_COAG_MASK) {
+            touch_autoStartIptal(&gBipolar1Coag, "S1_anasayfa.p20.pic=52");
+        }
+
+        gAcilisYukle = false;
+    }
     touch_polGuncelle();
 
     // Son uygulanan hand sahibi olur
@@ -809,9 +820,10 @@ static void touch_veriKayitOku(void) {
         touch_sesUygula(gVolumeData);
     }
 
-    if (true == genx_endoAktifMi()) {
+    if (true == genx_endoEtkinMi()) {
         monopolar_endoHesap(&gMono1Cut);
-        monopolar_endoHesap(&gMono2Cut);
+        // TODO:
+        // monopolar_endoHesap(&gMono2Cut);
     }
 
     genx_delay(50U);
@@ -996,5 +1008,29 @@ static void touch_varsayilanModYaz(const char *pVar, uint32_t varsayilanMod) {
 
         (void)snprintf(varsayilanModStr, sizeof(varsayilanModStr), "%s=", pVar);
         (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), varsayilanModStr, (int16_t)varsayilanMod);
+    }
+}
+
+/**
+  * @brief Kayıtlı hand tetikli autostart COAG modunu kanalın varsayılan moduna döndürür
+  * @param pH Bipolar COAG kanalının handle'ı
+  * @param pPicCmd Ana sayfadaki mod resmini geri yükleyen Nextion komutu, yoksa NULL
+  * @retval None
+  */
+static void touch_autoStartIptal(Bipolar_Handle_t *pH, const char *pCmd) {
+
+    if (NULL != pH) {
+
+        const Bipolar_ModeInfo_t *pModBilgi = bipolar_modBul(pH->pCfg->function, pH->runtime.user_mode);
+
+        if ((NULL != pModBilgi) && (BIPOLAR_TRIGGER_HAND == pModBilgi->trigger) && (false == pModBilgi->ligature_mu)) {
+
+            pH->runtime.user_mode = pH->pCfg->varsayilan_mod;
+            touch_varsayilanModYaz(pH->pCfg->pModeGetCmd, pH->pCfg->varsayilan_mod);
+
+            if (NULL != pCmd) {
+                (void)genx_sendCmd(pCmd);
+            }
+        }
     }
 }

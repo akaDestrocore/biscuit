@@ -1,0 +1,270 @@
+on S28_zaman_ayar.load:
+  saattarih.val=0
+  tm0.en=0
+  dakika_ayar.val=rtc4
+  saat_ayar.val=rtc3
+  gun_ayar.val=rtc2
+  ay_ayar.val=rtc1
+  yil_ayar.val=rtc0
+
+on S28_zaman_ayar.loadend:
+  play 0,0,0
+
+on b0.down:
+  tm0.en=0
+  page S20_menu
+
+on b1.down:
+  tm0.en=0
+  sys1=31
+  if(4==ay_ayar.val||6==ay_ayar.val||9==ay_ayar.val||11==ay_ayar.val)
+  {
+    sys1=30
+  }
+  if(2==ay_ayar.val)
+  {
+    sys1=28
+    sys2=yil_ayar.val%4
+    if(0==sys2)
+    {
+      sys1=29
+    }
+  }
+  if(gun_ayar.val>sys1)
+  {
+    gun_ayar.val=sys1
+  }
+  rtc0=yil_ayar.val
+  rtc1=ay_ayar.val
+  rtc2=gun_ayar.val
+  rtc3=saat_ayar.val
+  rtc4=dakika_ayar.val
+  rtc5=0
+  saattarih.val=0
+  saat_ayar.pco=57083
+  dakika_ayar.pco=57083
+  gun_ayar.pco=57083
+  ay_ayar.pco=57083
+  yil_ayar.pco=57083
+  page S20_menu
+
+on p2.down:
+  tm0.en=1
+
+on p2.up:
+  tm0.en=0
+
+on p3.down:
+  tm0.en=1
+
+on p3.up:
+  tm0.en=0
+
+on saat_ayar.down:
+  saattarih.val=1
+  saat_ayar.pco=27469
+  dakika_ayar.pco=57083
+  gun_ayar.pco=57083
+  ay_ayar.pco=57083
+  yil_ayar.pco=57083
+  play 0,0,0
+  delay=100
+
+on dakika_ayar.down:
+  saattarih.val=2
+  saat_ayar.pco=57083
+  dakika_ayar.pco=27469
+  gun_ayar.pco=57083
+  ay_ayar.pco=57083
+  yil_ayar.pco=57083
+  play 0,0,0
+  delay=100
+
+on gun_ayar.down:
+  saattarih.val=3
+  saat_ayar.pco=57083
+  dakika_ayar.pco=57083
+  gun_ayar.pco=27469
+  ay_ayar.pco=57083
+  yil_ayar.pco=57083
+  play 0,0,0
+  delay=100
+
+on ay_ayar.down:
+  saattarih.val=4
+  saat_ayar.pco=57083
+  dakika_ayar.pco=57083
+  gun_ayar.pco=57083
+  ay_ayar.pco=27469
+  yil_ayar.pco=57083
+  play 0,0,0
+  delay=100
+
+on yil_ayar.down:
+  saattarih.val=5
+  saat_ayar.pco=57083
+  dakika_ayar.pco=57083
+  gun_ayar.pco=57083
+  ay_ayar.pco=57083
+  yil_ayar.pco=27469
+  play 0,0,0
+  delay=100
+
+on b2.down:
+  play 0,0,0
+  delay=100
+  if(1==saattarih.val)
+  {
+    if(saat_ayar.val>0)
+    {
+      saat_ayar.val-=1
+    }else
+    {
+      saat_ayar.val=23
+    }
+  }
+  if(2==saattarih.val)
+  {
+    if(dakika_ayar.val>0)
+    {
+      dakika_ayar.val-=1
+    }else
+    {
+      dakika_ayar.val=59
+    }
+  }
+
+on b3.down:
+  play 0,0,0
+  delay=100
+  if(1==saattarih.val)
+  {
+    if(saat_ayar.val<23)
+    {
+      saat_ayar.val+=1
+    }else
+    {
+      saat_ayar.val=0
+    }
+  }
+  if(2==saattarih.val)
+  {
+    if(dakika_ayar.val<59)
+    {
+      dakika_ayar.val+=1
+    }else
+    {
+      dakika_ayar.val=0
+    }
+  }
+
+on b4.down:
+  play 0,0,0
+  delay=100
+  if(3==saattarih.val)
+  {
+    if(gun_ayar.val>1)
+    {
+      gun_ayar.val-=1
+    }else
+    {
+      gun_ayar.val=31
+    }
+  }
+  if(4==saattarih.val)
+  {
+    if(ay_ayar.val>1)
+    {
+      ay_ayar.val-=1
+    }else
+    {
+      ay_ayar.val=12
+    }
+  }
+  if(5==saattarih.val&&yil_ayar.val>2000)
+  {
+    yil_ayar.val-=1
+  }
+  // days in month -> sys1
+  sys1=31
+  if(4==ay_ayar.val||6==ay_ayar.val||9==ay_ayar.val||11==ay_ayar.val)
+  {
+    sys1=30
+  }
+  if(2==ay_ayar.val)
+  {
+    sys1=28
+    sys2=yil_ayar.val%4
+    if(0==sys2)
+    {
+      sys1=29
+    }
+  }
+  if(gun_ayar.val>sys1)
+  {
+    gun_ayar.val=sys1
+  }
+
+on b5.down:
+  play 0,0,0
+  delay=100
+  if(3==saattarih.val)
+  {
+    gun_ayar.val+=1
+  }
+  if(4==saattarih.val)
+  {
+    if(ay_ayar.val<12)
+    {
+      ay_ayar.val+=1
+    }else
+    {
+      ay_ayar.val=1
+    }
+  }
+  if(5==saattarih.val&&yil_ayar.val<2099)
+  {
+    yil_ayar.val+=1
+  }
+  // days in month -> sys1
+  sys1=31
+  if(4==ay_ayar.val||6==ay_ayar.val||9==ay_ayar.val||11==ay_ayar.val)
+  {
+    sys1=30
+  }
+  if(2==ay_ayar.val)
+  {
+    sys1=28
+    sys2=yil_ayar.val%4
+    if(0==sys2)
+    {
+      sys1=29
+    }
+  }
+  if(gun_ayar.val>sys1)
+  {
+    if(3==saattarih.val)
+    {
+      gun_ayar.val=1
+    }else
+    {
+      gun_ayar.val=sys1
+    }
+  }
+
+on tm0.timer:
+  tm0.en=0
+  yil_ayar.val=2025
+  ay_ayar.val=1
+  gun_ayar.val=1
+  saat_ayar.val=0
+  dakika_ayar.val=0
+
+on b6.down:
+  page S26_parlaklik
+
+on b7.down:
+  page S27_dil_ayar
+
+on b8.down:
+  play 0,0,0

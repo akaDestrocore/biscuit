@@ -1,0 +1,44 @@
+on S20_menu.loadend:
+  play 0,0,0
+
+on b0.down:
+  //page S1_anasayfa
+  play 0,0,0
+  delay=250
+  printh 65 14 01 01 FF FF FF
+
+on p0.down:
+  printh 65 01 0B 01 FF FF FF
+
+on p1.down:
+  page S23_sys_info
+
+on p2.down:
+  page S26_parlaklik
+
+on p3.down:
+  page S25_ses_ayar
+
+on p4.down:
+  page S24_contact
+
+on t1.down:
+  printh 65 01 0B 01 FF FF FF
+
+on t2.down:
+  page S23_sys_info
+
+on t3.down:
+  page S23_sys_info
+
+on t4.down:
+  page S26_parlaklik
+
+on t5.down:
+  page S26_parlaklik
+
+on t6.down:
+  page S25_ses_ayar
+
+on t7.down:
+  page S24_contact

@@ -1,0 +1,126 @@
+[page]
+name = "S23_sys_info"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 40
+y = 505
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+txt_maxl = 5
+
+[[component]]
+name = "t1"
+type = "text"
+vscope = 1
+x = 40
+y = 160
+w = 300
+h = 30
+sta = 3
+pco = "#dedbde"
+xcen = 0
+txt = "TECHNICAL SPECIFICATIONS"
+txt_maxl = 24
+
+[[component]]
+name = "t0"
+type = "text"
+vscope = 1
+x = 47
+y = 105
+w = 333
+h = 45
+font = "CONSOLAS32"
+bco = "#000000"
+pco = "#c6c3c6"
+xcen = 0
+txt = "SYSTEM INFORMATION"
+txt_maxl = 20
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000
+
+[[component]]
+name = "t2"
+type = "text"
+vscope = 1
+x = 40
+y = 205
+w = 270
+h = 30
+sta = 3
+pco = "#dedbde"
+xcen = 0
+txt = "VERSION:"
+txt_maxl = 100
+
+[[component]]
+name = "t3"
+type = "text"
+vscope = 1
+x = 40
+y = 240
+w = 270
+h = 30
+sta = 3
+pco = "#dedbde"
+xcen = 0
+txt = "SOFTWARE CODE:"
+txt_maxl = 25
+
+[[component]]
+name = "t4"
+type = "text"
+vscope = 1
+x = 40
+y = 275
+w = 270
+h = 30
+sta = 3
+pco = "#dedbde"
+xcen = 0
+txt = "REF NO:"
+txt_maxl = 15
+
+[[component]]
+name = "t5"
+type = "text"
+vscope = 1
+x = 40
+y = 310
+w = 270
+h = 30
+sta = 3
+pco = "#dedbde"
+xcen = 0
+txt = "MODEL:"
+txt_maxl = 15
+
+[[component]]
+name = "t6"
+type = "text"
+aph = 0
+x = 923
+y = 0
+w = 100
+h = 30

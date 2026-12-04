@@ -1,0 +1,247 @@
+on S19_system_log.load:
+  //1
+  repo n6.val,150
+  repo n1.val,154
+  repo n2.val,158
+  repo n3.val,162
+  repo n4.val,166
+  repo n5.val,170
+  //2
+  repo n12.val,174
+  repo n7.val,178
+  repo n8.val,182
+  repo n9.val,186
+  repo n10.val,190
+  repo n11.val,194
+  //3
+  repo n18.val,198
+  repo n13.val,202
+  repo n14.val,206
+  repo n15.val,210
+  repo n16.val,214
+  repo n17.val,218
+  //4
+  repo n24.val,222
+  repo n19.val,226
+  repo n20.val,230
+  repo n21.val,234
+  repo n22.val,238
+  repo n23.val,242
+  //5
+  repo n30.val,246
+  repo n25.val,250
+  repo n26.val,254
+  repo n27.val,258
+  repo n28.val,262
+  repo n29.val,266
+  //6
+  repo n36.val,270
+  repo n31.val,274
+  repo n32.val,278
+  repo n33.val,282
+  repo n34.val,286
+  repo n35.val,290
+  //7
+  repo n42.val,294
+  repo n37.val,298
+  repo n38.val,302
+  repo n39.val,306
+  repo n40.val,310
+  repo n41.val,314
+  //8
+  repo n48.val,318
+  repo n43.val,322
+  repo n44.val,326
+  repo n45.val,330
+  repo n46.val,334
+  repo n47.val,338
+  //9
+  repo n54.val,342
+  repo n49.val,346
+  repo n50.val,350
+  repo n51.val,354
+  repo n52.val,358
+  repo n53.val,362
+  //10
+  repo n60.val,366
+  repo n55.val,370
+  repo n56.val,374
+  repo n57.val,378
+  repo n58.val,382
+  repo n59.val,386
+
+on S19_system_log.loadend:
+  play 0,0,0
+  // her satır için tek bir arama işlemi
+  for(i.val=0;i.val<10;i.val+=1)
+  {
+    adres.val=i.val
+    adres.val*=24
+    adres.val+=150
+    repo code.val,adres.val
+    msg.txt=""
+    if(1==S0_acilma.dil.val)
+    {
+      if(1==code.val)
+      {
+        msg.txt="Lütfen cilt ile nötr elektrot (hasta plakası) arasındaki teması kontrol edin."
+      }
+      if(2==code.val)
+      {
+        msg.txt="Tek nötr elektrot seçtiniz. Tek nötr elektrot takılı olduğunu kontrol edin."
+      }
+      if(3==code.val)
+      {
+        msg.txt="Tek nötr elektrot takılı, ancak cihaz çift modda. Lütfen ayarları buna göre düzeltin."
+      }
+      if(4==code.val)
+      {
+        msg.txt="Ayak pedalı atanmamış."
+      }
+      if(5==code.val)
+      {
+        msg.txt="Bipolar uç kısa devre yaptı, aşırı yük algılandı. Enerji kesildi. Cihazı yeniden başlatın."
+      }
+      if(6==code.val)
+      {
+        msg.txt="Monopolar 1 terminali kısa devre yaptı, aşırı yük algılandı. Cihazı yeniden başlatın."
+      }
+      if(7==code.val)
+      {
+        msg.txt="Monopolar 2 terminali kısa devre yaptı, aşırı yük algılandı. Cihazı yeniden başlatın."
+      }
+      if(8==code.val)
+      {
+        msg.txt="Bipolar modülü arızalandı. Güç kapatıldı. Teknik servis ile iletişime geçin."
+      }
+      if(9==code.val)
+      {
+        msg.txt="Monopolar modülü arızalandı. Güç kapatıldı. Teknik servis ile iletişime geçin."
+      }
+      if(10==code.val)
+      {
+        msg.txt="Yüksek voltaj güç modülü arızalandı. Teknik servis ile iletişime geçin."
+      }
+      if(11==code.val)
+      {
+        msg.txt="Radyo frekans düşük güç modülü arızalandı. Teknik servis ile iletişime geçin."
+      }
+      if(12==code.val)
+      {
+        msg.txt="Radyo frekans modülü arızalandı. Güç kapatıldı. Teknik servis ile iletişime geçin."
+      }
+      if(13==code.val)
+      {
+        msg.txt="Ayak pedalı seçili. Monopolar kalemde butonlara basıldı."
+      }
+      if(14==code.val)
+      {
+        msg.txt="Çiftli ayak pedalında cut ve coag butonlarına aynı anda basıldı."
+      }
+    }
+    if(2==S0_acilma.dil.val)
+    {
+      if(1==code.val)
+      {
+        msg.txt="Please check the contact between the skin and the neutral electrode (patient plate)."
+      }
+      if(2==code.val)
+      {
+        msg.txt="Single neutral electrode selected. Please check that only one is connected."
+      }
+      if(3==code.val)
+      {
+        msg.txt="Single neutral electrode connected, but device is in dual mode. Please adjust settings."
+      }
+      if(4==code.val)
+      {
+        msg.txt="Foot pedal not assigned."
+      }
+      if(5==code.val)
+      {
+        msg.txt="Bipolar tip short-circuited, overload detected. Power cut. Please restart the device."
+      }
+      if(6==code.val)
+      {
+        msg.txt="Monopolar 1 terminal short-circuited, overload detected. Please restart the device."
+      }
+      if(7==code.val)
+      {
+        msg.txt="Monopolar 2 terminal short-circuited, overload detected. Please restart the device."
+      }
+      if(8==code.val)
+      {
+        msg.txt="Bipolar module failed. Power shut down. Contact technical service."
+      }
+      if(9==code.val)
+      {
+        msg.txt="Monopolar module failed. Power shut down. Contact technical service."
+      }
+      if(10==code.val)
+      {
+        msg.txt="High voltage power module failed. Contact technical service."
+      }
+      if(11==code.val)
+      {
+        msg.txt="RF low power module failed. Contact technical service."
+      }
+      if(12==code.val)
+      {
+        msg.txt="Radio frequency module failed. Power shut down. Contact technical service."
+      }
+      if(13==code.val)
+      {
+        msg.txt="Foot pedal selected. Buttons pressed on monopolar pen."
+      }
+      if(14==code.val)
+      {
+        msg.txt="Cut and coag buttons pressed simultaneously on dual foot pedal."
+      }
+    }
+    if(0==i.val)
+    {
+      t6.txt=msg.txt
+    }
+    if(1==i.val)
+    {
+      t7.txt=msg.txt
+    }
+    if(2==i.val)
+    {
+      t8.txt=msg.txt
+    }
+    if(3==i.val)
+    {
+      t9.txt=msg.txt
+    }
+    if(4==i.val)
+    {
+      t10.txt=msg.txt
+    }
+    if(5==i.val)
+    {
+      t11.txt=msg.txt
+    }
+    if(6==i.val)
+    {
+      t12.txt=msg.txt
+    }
+    if(7==i.val)
+    {
+      t13.txt=msg.txt
+    }
+    if(8==i.val)
+    {
+      t14.txt=msg.txt
+    }
+    if(9==i.val)
+    {
+      t15.txt=msg.txt
+    }
+  }
+
+on b0.down:
+  page S20_menu
+
+on b1.down:
+  page S20_menu

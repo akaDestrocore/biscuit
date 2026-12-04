@@ -1,0 +1,263 @@
+[page]
+name = "S16_b2_cut_mod"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "p2"
+type = "picture"
+x = 512
+y = 85
+w = 508
+h = 251
+pic = "picture-0089"
+
+[[component]]
+name = "p6"
+type = "picture"
+vscope = 1
+x = 913
+y = 132
+w = 62
+h = 195
+pic = "picture-0005"
+
+[[component]]
+name = "n1"
+type = "number"
+vscope = 1
+x = 568
+y = 131
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "n2"
+type = "number"
+vscope = 1
+x = 568
+y = 235
+w = 139
+h = 90
+sta = 3
+font = "consolas96"
+pco = "#000042"
+lenth = 3
+
+[[component]]
+name = "p17"
+type = "picture"
+vscope = 1
+x = 716
+y = 131
+w = 190
+h = 94
+pic = "picture-0048"
+
+[[component]]
+name = "p18"
+type = "picture"
+vscope = 1
+x = 716
+y = 233
+w = 190
+h = 94
+pic = "picture-0052"
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 20
+y = 85
+w = 452
+h = 494
+pic = "picture-0012"
+
+[[component]]
+name = "p7"
+type = "picture"
+x = 29
+y = 179
+w = 106
+h = 88
+pic = "picture-0090"
+
+[[component]]
+name = "t1"
+type = "text"
+x = 47
+y = 159
+w = 70
+h = 20
+sta = 3
+font = "consolas16bold"
+txt = "CUTTING"
+
+[[component]]
+name = "p1"
+type = "picture"
+x = 139
+y = 179
+w = 106
+h = 88
+pic = "picture-0091"
+
+[[component]]
+name = "p3"
+type = "picture"
+x = 249
+y = 179
+w = 106
+h = 88
+pic = "picture-0092"
+
+[[component]]
+name = "p13"
+type = "picture"
+x = 359
+y = 179
+w = 106
+h = 88
+pic = "picture-0093"
+
+[[component]]
+name = "t2"
+type = "text"
+x = 151
+y = 159
+w = 80
+h = 20
+sta = 3
+font = "consolas16bold"
+txt = "SCISSORS"
+
+[[component]]
+name = "t3"
+type = "text"
+x = 270
+y = 159
+w = 60
+h = 20
+sta = 3
+font = "consolas16bold"
+txt = "BIVAPO"
+
+[[component]]
+name = "t4"
+type = "text"
+x = 380
+y = 159
+w = 60
+h = 20
+sta = 3
+font = "consolas16bold"
+txt = "BIREZO"
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 62
+y = 515
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#c6c3c6"
+txt = "BACK"
+
+[[component]]
+name = "b1"
+type = "button"
+vscope = 1
+x = 300
+y = 515
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "OK"
+
+[[component]]
+name = "t5"
+type = "text"
+vscope = 1
+x = 54
+y = 95
+w = 380
+h = 40
+sta = 3
+font = "CONSOLAS32"
+bco = "#000000"
+txt = "BIPOLAR CUTTING"
+txt_maxl = 25
+
+[[component]]
+name = "t6"
+type = "text"
+vscope = 1
+x = 894
+y = 95
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+bco = "#dedfde"
+pco = "#ffffff"
+txt = "Pedal"
+
+[[component]]
+name = "t7"
+type = "text"
+vscope = 1
+x = 760
+y = 95
+w = 100
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Mode"
+
+[[component]]
+name = "t8"
+type = "text"
+vscope = 1
+x = 576
+y = 95
+w = 130
+h = 30
+sta = 3
+font = "Consolas28bold"
+pco = "#ffffff"
+txt = "Max.Watt"
+
+[[component]]
+name = "USER_MODE"
+type = "variable"
+vscope = 1
+
+[[component]]
+name = "basilan_mod"
+type = "variable"
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000

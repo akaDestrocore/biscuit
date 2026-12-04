@@ -112,11 +112,11 @@ Nextion_Status_e nextion_init(const Nextion_Config_t *pCfg) {
 
     gConfig = *pCfg;
 
-    (void)memset(&gTxBuff, 0x00, sizeof(gTxBuff));
-    (void)memset(&gRxBuff, 0x00, sizeof(gRxBuff));
-    (void)memset(&gCmdQueue, 0x00, sizeof(gCmdQueue));
-    (void)memset(&gFrameQueue, 0x00, sizeof(gFrameQueue));
-    (void)memset(gRxFrame, 0x00, sizeof(gRxFrame));
+    (void)memset(&gTxBuff, 0x00U, sizeof(gTxBuff));
+    (void)memset(&gRxBuff, 0x00U, sizeof(gRxBuff));
+    (void)memset(&gCmdQueue, 0x00U, sizeof(gCmdQueue));
+    (void)memset(&gFrameQueue, 0x00U, sizeof(gFrameQueue));
+    (void)memset(gRxFrame, 0x00U, sizeof(gRxFrame));
 
     gState = NEXTION_STATE_IDLE;
     gTxBusy = false;
@@ -912,7 +912,7 @@ static void nextion_storeFrameFromRxBuffer(void) {
         return;
     }
 
-    (void)memset(&frame, 0x00, sizeof(frame));
+    (void)memset(&frame, 0x00U, sizeof(frame));
     frame.code = gRxFrame[0];
     frame.type = nextion_determineFrame(frame.code, payloadLen);
 

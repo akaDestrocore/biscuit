@@ -1,0 +1,43 @@
+[page]
+name = "S33_yardim"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "t0"
+type = "text"
+vscope = 1
+x = 58
+y = 149
+w = 901
+h = 248
+bco = "#000000"
+pco = "#dedfde"
+ycen = 0
+txt = "This menu is used to set the maximum output power for the cutting process.\r\nPress the \"-\" and \"+\" buttons to increase or decrease the output power.\n\n\r\nThe selected maximum power value is displayed above the adjustment buttons.\n\n\r\nTo save the setting and return to the main menu, press the \"OK\" button.\n\n\r\nTo return to the main menu without saving the setting, press the \"BACK\" button."
+txt_maxl = 400
+
+[[component]]
+name = "b0"
+type = "button"
+vscope = 1
+x = 59
+y = 511
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+
+[[component]]
+name = "help"
+type = "variable"
+vscope = 1
+val = 1

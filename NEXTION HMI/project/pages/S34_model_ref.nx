@@ -1,0 +1,206 @@
+on S34_model_ref.load:
+  va0.val=0
+  t2.txt=""
+  t3.txt=""
+
+on S34_model_ref.loadend:
+  if(confirmPopup.result.val==1)
+  {
+    // YES
+  }else if(confirmPopup.result.val==0)
+  {
+    // NO
+  }
+  confirmPopup.result.val=-1
+
+on S34_model_ref.unload:
+  confirmPopup.loadpageid.val=dp
+
+on b0.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"0"
+    }else
+    {
+      t3.txt=t3.txt+"0"
+    }
+    va0.val++
+  }
+
+on b1.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"1"
+    }else
+    {
+      t3.txt=t3.txt+"1"
+    }
+    va0.val++
+  }
+
+on b2.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"2"
+    }else
+    {
+      t3.txt=t3.txt+"2"
+    }
+    va0.val++
+  }
+
+on b3.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"3"
+    }else
+    {
+      t3.txt=t3.txt+"3"
+    }
+    va0.val++
+  }
+
+on b4.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"4"
+    }else
+    {
+      t3.txt=t3.txt+"4"
+    }
+    va0.val++
+  }
+
+on b5.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"5"
+    }else
+    {
+      t3.txt=t3.txt+"5"
+    }
+    va0.val++
+  }
+
+on b6.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"6"
+    }else
+    {
+      t3.txt=t3.txt+"6"
+    }
+    va0.val++
+  }
+
+on b7.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"7"
+    }else
+    {
+      t3.txt=t3.txt+"7"
+    }
+    va0.val++
+  }
+
+on b8.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"8"
+    }else
+    {
+      t3.txt=t3.txt+"8"
+    }
+    va0.val++
+  }
+
+on b9.down:
+  play 0,0,0
+  if(va0.val<6)
+  {
+    if(va0.val<3)
+    {
+      t2.txt=t2.txt+"9"
+    }else
+    {
+      t3.txt=t3.txt+"9"
+    }
+    va0.val++
+  }
+
+on b10.down:
+  play 0,0,0
+  if(va0.val==6)
+  {
+    covx t2.txt,series.val,0,0
+    covx t3.txt,submodel.val,0,0
+    sys0=series.val*1000+submodel.val
+    sys1=0
+    if(sys0==400203||sys0==400202||sys0==400201||sys0==300203||sys0==300202||sys0==300201)
+    {
+      if(1==S0_acilma.dil.val)
+      {
+        confirmPopup.content.txt="REF NO kaydedilmiştir!"
+      }else if(2==S0_acilma.dil.val)
+      {
+        confirmPopup.content.txt="REF NO has been saved!"
+      }
+      confirmPopup.style.val=0
+      confirmPopup.result.val=-1
+      printh 65 22 0F 01 FF FF FF
+    }else
+    {
+      if(1==S0_acilma.dil.val)
+      {
+        confirmPopup.content.txt="Girilen REF NO hatalıdır!"
+      }else if(2==S0_acilma.dil.val)
+      {
+        confirmPopup.content.txt="The REF NO you have entered does not exist!"
+      }
+      confirmPopup.style.val=2
+      confirmPopup.result.val=-1
+    }
+    page confirmPopup
+  }
+
+on b11.down:
+  play 0,0,0
+  if(va0.val>0)
+  {
+    va0.val--
+    if(va0.val<=2)
+    {
+      t2.txt=t2.txt-1
+    }else
+    {
+      t3.txt=t3.txt-1
+    }
+  }

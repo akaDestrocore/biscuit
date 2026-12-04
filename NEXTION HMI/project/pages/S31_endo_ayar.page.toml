@@ -1,0 +1,418 @@
+[page]
+name = "S31_endo_ayar"
+type = "page"
+x = 0
+y = 0
+w = 1024
+h = 600
+bco = "#000000"
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 3
+y = 345
+w = 508
+h = 251
+pic = "picture-0150"
+
+[[component]]
+name = "j0"
+type = "progress-bar"
+vscope = 1
+x = 133
+y = 425
+w = 140
+h = 30
+val = 1
+bco = "#f7f7f7"
+pco = "#f7eb21"
+
+[[component]]
+name = "t0"
+type = "text"
+x = 53
+y = 415
+w = 63
+h = 30
+sta = 3
+font = "CONSOLAS32"
+txt = "Cut"
+
+[[component]]
+name = "t17"
+type = "text"
+x = 63
+y = 505
+w = 64
+h = 30
+sta = 3
+font = "CONSOLAS32"
+pco = "#dedfde"
+txt = "Coag"
+
+[[component]]
+name = "j1"
+type = "progress-bar"
+vscope = 1
+x = 133
+y = 525
+w = 140
+h = 30
+val = 1
+bco = "#f7f7f7"
+pco = "#000042"
+
+[[component]]
+name = "b2"
+type = "button"
+x = 283
+y = 415
+w = 65
+h = 64
+sta = 2
+pic = "picture-0013"
+pic2 = "picture-0013"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b3"
+type = "button"
+x = 378
+y = 415
+w = 65
+h = 64
+sta = 2
+pic = "picture-0014"
+pic2 = "picture-0014"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b4"
+type = "button"
+x = 283
+y = 515
+w = 65
+h = 64
+sta = 2
+pic = "picture-0013"
+pic2 = "picture-0013"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b5"
+type = "button"
+x = 378
+y = 515
+w = 65
+h = 64
+sta = 2
+pic = "picture-0014"
+pic2 = "picture-0014"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "p1"
+type = "picture"
+x = 3
+y = 85
+w = 508
+h = 251
+pic = "picture-0150"
+
+[[component]]
+name = "j2"
+type = "progress-bar"
+vscope = 1
+x = 134
+y = 164
+w = 140
+h = 30
+val = 1
+bco = "#f7f7f7"
+pco = "#f7eb21"
+
+[[component]]
+name = "t9"
+type = "text"
+x = 54
+y = 149
+w = 63
+h = 30
+sta = 3
+font = "CONSOLAS32"
+txt = "Cut"
+
+[[component]]
+name = "t10"
+type = "text"
+x = 58
+y = 247
+w = 64
+h = 30
+sta = 3
+font = "CONSOLAS32"
+pco = "#dedfde"
+txt = "Coag"
+
+[[component]]
+name = "j3"
+type = "progress-bar"
+vscope = 1
+x = 134
+y = 266
+w = 140
+h = 30
+val = 1
+bco = "#f7f7f7"
+pco = "#000042"
+
+[[component]]
+name = "b0"
+type = "button"
+x = 283
+y = 148
+w = 65
+h = 64
+sta = 2
+pic = "picture-0013"
+pic2 = "picture-0013"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b1"
+type = "button"
+x = 377
+y = 148
+w = 65
+h = 64
+sta = 2
+pic = "picture-0014"
+pic2 = "picture-0014"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b6"
+type = "button"
+x = 283
+y = 254
+w = 65
+h = 64
+sta = 2
+pic = "picture-0013"
+pic2 = "picture-0013"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b7"
+type = "button"
+x = 377
+y = 254
+w = 65
+h = 64
+sta = 2
+pic = "picture-0014"
+pic2 = "picture-0014"
+txt = ""
+txt_maxl = 0
+
+[[component]]
+name = "b8"
+type = "button"
+vscope = 1
+x = 600
+y = 515
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "BACK"
+txt_maxl = 5
+
+[[component]]
+name = "b9"
+type = "button"
+vscope = 1
+x = 840
+y = 515
+w = 129
+h = 58
+sta = 2
+font = "CONSOLAS32"
+pic = "picture-0016"
+pic2 = "picture-0017"
+pco = "#dedfde"
+txt = "OK"
+txt_maxl = 5
+
+[[component]]
+name = "n0"
+type = "number"
+vscope = 1
+x = 893
+y = 27
+w = 100
+h = 30
+bco = "#000000"
+
+[[component]]
+name = "t1"
+type = "text"
+x = 5
+y = 15
+w = 350
+h = 60
+font = "consolas48bold"
+bco = "#000000"
+pco = "#dedfde"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "t2"
+type = "text"
+vscope = 1
+x = 152
+y = 93
+w = 157
+h = 30
+sta = 3
+font = "CONSOLAS32"
+pco = "#f7f7f7"
+txt = "Level"
+
+[[component]]
+name = "t3"
+type = "text"
+vscope = 1
+x = 152
+y = 353
+w = 157
+h = 30
+sta = 3
+font = "CONSOLAS32"
+pco = "#f7f7f7"
+txt = "Duration"
+txt_maxl = 20
+
+[[component]]
+name = "wav0"
+type = "audio"
+vid = "sound-00"
+en = 0
+tim = 100
+stim = 1000
+
+[[component]]
+name = "coagguc1"
+type = "variable"
+vscope = 1
+val = 1
+
+[[component]]
+name = "cutguc1"
+type = "variable"
+vscope = 1
+val = 1
+
+[[component]]
+name = "cutsure1"
+type = "variable"
+vscope = 1
+val = 1
+
+[[component]]
+name = "coagsure1"
+type = "variable"
+vscope = 1
+val = 1
+
+[[component]]
+name = "CUT_SURE"
+type = "xfloat"
+vscope = 1
+x = 58
+y = 445
+w = 72
+h = 30
+sta = 3
+font = "CONSOLAS32"
+val = 3
+vvs1 = 2
+
+[[component]]
+name = "COAG_SURE"
+type = "xfloat"
+vscope = 1
+x = 58
+y = 555
+w = 72
+h = 30
+sta = 3
+font = "CONSOLAS32"
+pco = "#dedfde"
+val = 10
+vvs1 = 2
+
+[[component]]
+name = "cut1arti"
+type = "timer"
+tim = 100
+en = 0
+
+[[component]]
+name = "cut1eksi"
+type = "timer"
+tim = 100
+en = 0
+
+[[component]]
+name = "panel"
+type = "variable"
+
+[[component]]
+name = "CUT_KADEME"
+type = "number"
+vscope = 1
+x = 55
+y = 184
+w = 72
+h = 30
+sta = 3
+font = "CONSOLAS32"
+val = 1
+
+[[component]]
+name = "COAG_KADEME"
+type = "number"
+vscope = 1
+x = 55
+y = 289
+w = 72
+h = 30
+sta = 3
+font = "CONSOLAS32"
+bco = "#dedfde"
+pco = "#dedfde"
+
+[[component]]
+name = "b10"
+type = "button"
+x = 900
+y = 350
+w = 53
+h = 51
+sta = 2
+pic = "picture-0015"
+pic2 = "picture-0015"
+txt = ""
