@@ -16,6 +16,7 @@
 #include "core.h"
 #include "genx.h"
 #include "monopolar.h"
+#define LOG_TAG "touch"
 
 /* ============================================================
  * Özel: modül sabitleri
@@ -98,6 +99,7 @@ void touch_yonet(void) {
             uint16_t objName = NEXTION_TOUCH_KEY(frame.data[0], frame.data[1]);
 
             gAcikSayfa = (UI_Page_e)frame.data[0];
+            LOG_DBG("page %u comp %u %s", (unsigned)frame.data[0], (unsigned)frame.data[1],(1U == frame.data[2]) ? "down" : "up");
 
             if (1U == frame.data[2]) {
                 if (false == genx_baskaAktifVarMi(NULL)) {
@@ -110,7 +112,8 @@ void touch_yonet(void) {
                     gMonopolarCutSes = 2U;
                 }
             } else {
-                // geçersiz olay
+                LOG_WRN("unexpected frame: type %u code 0x%02X len %u", (unsigned)frame.type, (unsigned)frame.code, (unsigned)frame.length);
+                LOG_HEX(frame.data, (frame.length < 16U) ? frame.length : 16U);
             }
         }
     }
@@ -636,6 +639,7 @@ static void touch_basmaOlayi(uint16_t objName) {
         }
 
         default: {
+            LOG_DBG("Unhandled touch object 0x%04X", (unsigned)objName);
             break;
         }
     }
@@ -770,6 +774,8 @@ static void touch_veriKayitOku(void) {
 
     Nextion_Status_e status;
 
+    LOG_INF("Restoring %u settings from display EEPROM", (unsigned)VAR_COUNT);
+
     for (uint8_t i = 0U; i < VAR_COUNT; i++) {
         const Get_Eeprom_t *pAdim = &gSaveSteps[i];
         uint8_t ilerleme;
@@ -784,6 +790,7 @@ static void touch_veriKayitOku(void) {
     }
 
     (void)genx_sendCmd("S0_acilma.t1.txt=\"OK\"");
+    LOG_OK("Settings restored from display");
 
     // Kayıtlı mod bu kanalda kapalıysa varsayılana dönülür
     touch_modDogrula();

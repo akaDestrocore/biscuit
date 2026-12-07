@@ -13,12 +13,14 @@
  */
 
 #include "genx.h"
+#define LOG_TAG "monopolar"
 
 /* ============================================================
  * Kanal yapılandırmaları
  * ============================================================*/
 static const Monopolar_Config_t gMono1CutCfg = {
     .function = MONOPOLAR_ISLEV_CUT,
+    .pName = "mono1-cut",
     .relay_pin = MONO1_RELAY_Pin,
     .mux_ch = MUX_MONO_CUT,
     .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin },
@@ -35,6 +37,7 @@ static const Monopolar_Config_t gMono1CutCfg = {
 
 static const Monopolar_Config_t gMono1CoagCfg = {
     .function = MONOPOLAR_ISLEV_COAG,
+    .pName = "mono1-coag",
     .relay_pin = MONO1_RELAY_Pin,
     .mux_ch = MUX_MONO_COAG,
     .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin },
@@ -51,6 +54,7 @@ static const Monopolar_Config_t gMono1CoagCfg = {
 
 static const Monopolar_Config_t gMono2CutCfg = {
     .function = MONOPOLAR_ISLEV_CUT,
+    .pName = "mono2-cut",
     .relay_pin = MONO2_RELAY_Pin,
     .mux_ch = MUX_MONO_CUT,
     .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin },
@@ -67,6 +71,7 @@ static const Monopolar_Config_t gMono2CutCfg = {
 
 static const Monopolar_Config_t gMono2CoagCfg = {
     .function = MONOPOLAR_ISLEV_COAG,
+    .pName = "mono2-coag",
     .relay_pin = MONO2_RELAY_Pin,
     .mux_ch = MUX_MONO_COAG,
     .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin },
@@ -212,6 +217,7 @@ void monopolar_girisTara(Monopolar_Handle_t *pH) {
             
             pRt->op.start = 0U;
             gAlarmPlate = ALARM_PLATE_ENABLE;
+            LOG_WRN("%s: activation blocked, no plate contact", pCfg->pName);
         }
     }
 }
@@ -406,7 +412,7 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
         if ((true == pwrOkundu) && (true == gPwrYeni)) {
 
             if (gHighVolt <= 2U) {
-                
+                LOG_ERR("%s: HV rail dead, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
                 gPwrKoruma = 1U;
             }
 
@@ -414,6 +420,7 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
             && (pRuntime->user_watt <= 400U))) && (gHighVolt < 200U)) {
                 
                 gMonoPwrKoruma = 1U;
+                LOG_ERR("%s: HV rail too low for %luW, ADC=%lu", pH->pCfg->pName, (unsigned long)pRuntime->user_watt, (unsigned long)gHighVolt);
             }
         }
     } else if (MONOPOLAR_DURUM_AKTIF == pRuntime->durum) {
@@ -470,7 +477,8 @@ static void monopolar_cutCut(Monopolar_Handle_t *pH) {
             uint16_t korumaVeri = (uint16_t)((0.0000278f * p * p * p) - (0.0383f * p * p) + (19.136f * p) + (683.43f));
 
             if ((p >= 50.0f) && (guc > (uint32_t)korumaVeri)) {
-                
+                LOG_ERR("%s: output overload ADC=%lu > limit %u (pol %dW)", pH->pCfg->pName,
+                                        (unsigned long)guc, (unsigned)korumaVeri, (int)p);
                 *pH->pCfg->pHataBayrak = 1U;
             }
         }
@@ -524,7 +532,7 @@ static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
         basladiMi = true;
 
     } else {
-        
+        LOG_WRN("%s: output owned by another channel, start rejected", pCfg->pName);
         pH->runtime.op.start = 0U;
     }
 
@@ -540,6 +548,9 @@ static void monopolar_aktiflestir(Monopolar_Handle_t *pH) {
 
     pH->runtime.durum = MONOPOLAR_DURUM_AKTIF;
     monopolar_ledAc(pH->pCfg, true);
+
+    LOG_INF("%s ON : mode=%lu user=%luW pol=%dW dac=%u", pH->pCfg->pName, (unsigned long)pH->runtime.user_mode, 
+                                (unsigned long)pH->runtime.user_watt, (int)pH->runtime.pol, (unsigned)gDacVeri);
 }
 
 /**
@@ -587,6 +598,7 @@ static void monopolar_stopCut(Monopolar_Handle_t *pH) {
     pH->runtime.yuz_start = 0U;
 
     monopolar_ledAc(pCfg, false);
+    LOG_INF("%s OFF", pCfg->pName);
     
     genx_serbestBirak(&pH->runtime.op);
     genx_delay(300U);
@@ -642,7 +654,8 @@ static void monopolar_cutBlend1(Monopolar_Handle_t *pH) {
             uint16_t korumaVeri = (uint16_t)((0.000186f * p * p * p) - (0.0928f * p * p) + (23.777f * p) + (548.8f));
 
             if ((p >= 30.0f) && (guc > (uint32_t)korumaVeri)) {
-                
+                LOG_ERR("%s: output overload adc=%lu > limit %u (pol %dW)", pH->pCfg->pName,
+                                            (unsigned long)guc, (unsigned)korumaVeri, (int)p);
                 *pH->pCfg->pHataBayrak = 1U;
             }
         }
@@ -698,7 +711,8 @@ static void monopolar_cutBlend2(Monopolar_Handle_t *pH) {
             uint16_t korumaVeri = (uint16_t)((0.000115f * p * p * p) - (0.058f * p * p) + (18.493f * p) + (704.0f));
 
             if ((p >= 30.0f) && (guc > (uint32_t)korumaVeri)) {
-                
+                LOG_ERR("%s: output overload adc=%lu > limit %u (pol %dW)", pH->pCfg->pName,
+                                            (unsigned long)guc, (unsigned)korumaVeri, (int)p);
                 *pH->pCfg->pHataBayrak = 1U;
             }
         }
@@ -753,6 +767,8 @@ static void monopolar_cutBlend3(Monopolar_Handle_t *pH) {
             uint16_t korumaVeri = (uint16_t)((0.000465f * p * p * p) - (0.1818f * p * p) + (34.623f * p) + (319.0f));
 
             if ((p >= 30.0f) && (guc > (uint32_t)korumaVeri)) {
+                LOG_ERR("%s: output overload adc=%lu > limit %u (pol %dW)", pH->pCfg->pName,
+                                            (unsigned long)guc, (unsigned)korumaVeri, (int)p);
                 *pH->pCfg->pHataBayrak = 1U;
             }
         }
@@ -824,6 +840,7 @@ static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
         if ((true == gPwrYeni) && (pRt->user_watt >= 10U) && (pRt->user_watt <= 120U)) {
 
             if (gHighVolt <= 2U) {
+                LOG_ERR("%s: HV rail dead, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
                 gPwrKoruma = 1U;
             }
 
@@ -948,6 +965,7 @@ static void monopolar_stopCoag(Monopolar_Handle_t *pH) {
     HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
     pH->runtime.durum = MONOPOLAR_DURUM_BOSTA;
     monopolar_ledAc(pCfg, false);
+    LOG_INF("%s OFF", pCfg->pName);
     genx_serbestBirak(&pH->runtime.op);
     genx_delay(300U);
     (void)genx_sendCmd("tsw 255,1");

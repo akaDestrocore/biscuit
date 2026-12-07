@@ -76,11 +76,13 @@ target_include_directories(${APP_TARGET} PRIVATE
 
 target_compile_definitions(${APP_TARGET} PRIVATE
     GIT_COMMIT_HASH="${BOOT_GIT_HASH}"
+    GENX_APP_BASE=${BOOT_APP_BASE}
 )
 
 target_link_options(${APP_TARGET} PRIVATE
     -T${CMAKE_SOURCE_DIR}/linker/app.ld
     -Wl,-Map=${BOOT_APP_MAP}
+    -Wl,--defsym=__genx_app_base=${BOOT_APP_BASE}
 )
 
 set_property(TARGET ${APP_TARGET} APPEND PROPERTY
@@ -109,7 +111,7 @@ add_custom_command(
             ${BOOT_BL_BIN} ${BOOT_APP_BIN} ${BOOT_FIRMWARE_BIN}
             --app-offset ${APP_OFFSET}
     DEPENDS ${BOOT_BL_BIN} ${BOOT_APP_BIN} ${BOOT_MERGE_SCRIPT}
-    COMMENT "Merging bootloader  app > firmware.bin"
+    COMMENT "Merging bootloader|app > firmware.bin"
     VERBATIM
 )
 add_custom_target(firmware ALL DEPENDS ${BOOT_FIRMWARE_BIN})
@@ -138,7 +140,7 @@ if(STM32_PROGRAMMER_CLI)
     add_custom_target(flash_firmware
         COMMAND "${STM32_PROGRAMMER_CLI}" -c ${BOOT_PROG_CONNECT}
                 -w ${BOOT_FIRMWARE_BIN} ${BOOT_FLASH_BASE} -v -rst
-        COMMENT "Flashing firmware.bin (bootloader  app) at ${BOOT_FLASH_BASE}"
+        COMMENT "Flashing firmware.bin (bootloader|app) at ${BOOT_FLASH_BASE}"
         VERBATIM
     )
     add_dependencies(flash_firmware firmware)

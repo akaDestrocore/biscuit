@@ -24,7 +24,6 @@
 #include "bipolar.h"
 #include "genx.h"
 #include "nextion.h"
-#include "image.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -34,7 +33,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define LOG_TAG "main"
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -80,6 +79,104 @@ static void MX_USART1_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+ 
+#if defined(DEBUG)
+
+static char gNextionLastErrCmd[NEXTION_CMD_MAX_LEN + 1U];
+static uint32_t gNextionErrRepeat = 0U;
+
+static const char *nextionDbg_respName(uint8_t code) {
+
+    const char *pName = "unknown";
+
+    switch (code) {
+
+        case NEXTION_RESP_INVALID_INSTR: { 
+			pName = "Invalid Instruction"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_INVALID_CMP_ID: { 
+			pName = "Invalid Component ID"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_INVALID_PAGE_ID: { 
+			pName = "Invalid Page ID"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_INVALID_PIC_ID: { 
+			pName = "Invalid Picture ID"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_INVALID_FONT_ID: { 
+			pName = "Invalid Font ID"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_INVALID_VAR: { 
+			pName = "Invalid Variable name or attribute"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_INVALID_VAR_OP: { 
+			pName = "Invalid Variable Operation"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_ASSIGN_FAIL: { 
+			pName = "Assignment failed to assign"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_PARAM_CNT_INVALID: { 
+			pName = "Invalid Quantity of Parameters"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_VAR_TOO_LONG: { 
+			pName = "Variable name too long"; 
+			break; 
+		}
+        
+		case NEXTION_RESP_SERIAL_BUF_OVF: { 
+			pName = "Serial Buffer Overflow"; 
+			break; 
+		}
+
+        default: { 
+			break; 
+		}
+    }
+
+    return pName;
+}
+
+static void cbNextion_error(Nextion_Status_e status, uint8_t respCode, const char *pCmd) {
+
+    if (0 == strncmp(pCmd, gNextionLastErrCmd, sizeof(gNextionLastErrCmd))) {
+        gNextionErrRepeat++;
+    } else {
+        (void)strncpy(gNextionLastErrCmd, pCmd, sizeof(gNextionLastErrCmd) - 1U);
+        gNextionLastErrCmd[sizeof(gNextionLastErrCmd) - 1U] = '\0';
+        gNextionErrRepeat = 0U;
+    }
+
+    if ((0U == gNextionErrRepeat) || (0U == (gNextionErrRepeat % 200U))) {
+
+        if (NEXTION_STATUS_TIMEOUT == status) {
+            LOG_WRN("display: no ACK for '%s' (repeat %lu)", pCmd, (unsigned long)gNextionErrRepeat);
+        } else {
+            LOG_ERR("display: NACK 0x%02X (%s) for '%s' (repeat %lu)",
+                    (unsigned)respCode, nextionDbg_respName(respCode), pCmd, (unsigned long)gNextionErrRepeat);
+        }
+    }
+}
+
+#endif /* DEBUG */
 
 /**
   * @brief NEXTION İlklendirme Fonksiyonu
@@ -209,7 +306,13 @@ int main(void)
   MX_TIM5_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-	genx_initConfig();
+	  LOG_INIT();
+
+    if (true == genx_initConfig()) {
+        LOG_OK("GENX%u: Ref %u.%u", (unsigned)gSeri, (unsigned)gRefNo, (unsigned)gRefNo);
+    } else {
+        LOG_ERR("MODEL GEÇERSİZ");
+    }
 
     HAL_TIM_PWM_Stop(&htim13, TIM_CHANNEL_1);
     __HAL_TIM_SET_COMPARE(&htim13, TIM_CHANNEL_1,5U);    // 400Khz
@@ -249,17 +352,29 @@ int main(void)
     genx_dacUygula(10.0f);
 
     // NEXTION ilklendirme
-    NEXTION_Init();
+    #if defined(DEBUG)
+    	nextion_setErrorCallback(cbNextion_error);
+	#endif
 
-    (void)HAL_ADC_Start_DMA(&hadc1, (uint32_t *)gAdc1DmaBuff, ADC_CH_COUNT);
+    LOG_INF("Ekran: @ USART3, bkcmd yanıtı bekleniyor...");
+    NEXTION_Init();
+    LOG_OK("Ekran: hazır");
+
+    if (HAL_OK == HAL_ADC_Start_DMA(&hadc1, (uint32_t *)gAdc1DmaBuff, ADC_CH_COUNT)) {
+        LOG_OK("ADC: DMA started (%u channels)", (unsigned)ADC_CH_COUNT);
+    } else {
+        LOG_ERR("ADC: DMA start failed");
+    }
 
 	selftest();
 
     monopolar_init();
     bipolar_init();
+	LOG_OK("İlklendirme tamamlandı, ana döngüye giriliyor");
 
     while (1)
     {
+		    LOG_LOOP();
         alarm_yonet();
         nextion_process();
         plate_yonet();

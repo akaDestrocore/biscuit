@@ -7,7 +7,7 @@ if 'gFile' not in globals():
     gPendingReadLen = 0
     gNameBuf = bytearray(64)
     gDataBuf = bytearray(512)
-    gRootDir = os.environ.get('RENODE_HOST_STORAGE_ROOT', '/home/destro/WORKSPACE/VS_Code/STM32/GENX_400HF_L/tmp/host_storage')
+    gRootDir = os.environ.get('RENODE_HOST_STORAGE_ROOT', '/home/destro/WORKSPACE/VS_Code/STM32/GENX_X00_203/tmp/host_storage')
 
 CMD_OFFSET, STATUS_OFFSET, LEN_OFFSET = 0x00, 0x04, 0x08
 NAME_OFFSET, NAME_LEN = 0x40, 64

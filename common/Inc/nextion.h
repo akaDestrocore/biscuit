@@ -188,6 +188,12 @@ typedef struct {
     uint32_t ack_timeout_ms;
 } Nextion_Config_t;
 
+#if defined(DEBUG)
+typedef void (*Nextion_ErrorCb_t)(Nextion_Status_e status, uint8_t respCode, const char *pCmd);
+
+void nextion_setErrorCallback(Nextion_ErrorCb_t pCb);
+#endif
+
 /* =========================================================================
  * Genel API
  * ========================================================================= */

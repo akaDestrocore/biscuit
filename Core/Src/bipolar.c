@@ -11,6 +11,7 @@
  */
 
 #include "genx.h"
+#define LOG_TAG "bipolar"
 
 Bipolar_Handle_t *gBipolarHandSahibi = NULL;
 
@@ -40,6 +41,7 @@ static const Bipolar_ModeInfo_t gBipolarModeTable[] = {
  * ============================================================*/
 static const Bipolar_Config_t gBipolar1CutCfg = {
     .function           = BIPOLAR_ISLEV_CUT,
+    .pName = "bipolar1-cut",
     .category           = BIPOLAR_CATEGORY_STANDARD,
     .varsayilan_mod     = BIPOLAR_CUTMODE_CUTTING,
     .pWattGetCmd        = "S10_b1_cut_wat.USER_VALUE.val",
@@ -49,6 +51,7 @@ static const Bipolar_Config_t gBipolar1CutCfg = {
 
 static const Bipolar_Config_t gBipolar1CoagCfg = {
     .function           = BIPOLAR_ISLEV_COAG,
+    .pName = "bipolar1-coag",
     .category           = BIPOLAR_CATEGORY_STANDARD,
     .varsayilan_mod     = BIPOLAR_STD_COAGMODE_STANDARD,
     .pWattGetCmd        = "S11_b1_cog_wat.USER_VALUE.val",
@@ -58,6 +61,7 @@ static const Bipolar_Config_t gBipolar1CoagCfg = {
 
 static const Bipolar_Config_t gBipolar2CutCfg = {
     .function           = BIPOLAR_ISLEV_CUT,
+    .pName = "bipolar2-cut",
     .category           = BIPOLAR_CATEGORY_SEAL,
     .varsayilan_mod     = BIPOLAR_CUTMODE_CUTTING,
     .pWattGetCmd        = "S14_b2_cut_wat.USER_VALUE.val",
@@ -68,6 +72,7 @@ static const Bipolar_Config_t gBipolar2CutCfg = {
 
 static const Bipolar_Config_t gBipolar2CoagCfg = {
     .function           = BIPOLAR_ISLEV_COAG,
+    .pName = "bipolar2-coag",
     .category           = BIPOLAR_CATEGORY_SEAL,
     .varsayilan_mod     = BIPOLAR_SEAL_COAGMODE_LIGATION,
     .pWattGetCmd        = "S15_b2_cog_wat.USER_VALUE.val",
@@ -323,9 +328,12 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
             genx_dacUygula(pBip->watt);
             bipolar_ledAc(BIPOLAR_ISLEV_CUT, true);
             pBip->durum = BIPOLAR_STATE_ACTIVE;
+            LOG_INF("%s ON : mode=%lu user=%luW pol=%dW DAC=%u", pH->pCfg->pName, (unsigned long)pBip->user_mode,
+                                            (unsigned long)pBip->user_watt, (int)pBip->pol, (unsigned)gDacVeri);
             pBip->okuma_tick = HAL_GetTick();
             pBip->yeniden_hesap = false;
         } else {
+            LOG_WRN("%s: output owned by another channel, start rejected", pH->pCfg->pName);
             pBip->op.start = 0U;
         }
     }
@@ -342,6 +350,7 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
         pBip->formul_ac = 0U;
         pBip->yeniden_hesap = false;
         pBip->durum = BIPOLAR_STATE_IDLE;
+        LOG_INF("%s OFF", pH->pCfg->pName);
         genx_serbestBirak(&pBip->op);
         genx_delay(300U);
         (void)genx_sendCmd("tsw 255,1");
@@ -446,10 +455,12 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
             genx_dacUygula(pBip->watt);
             bipolar_ledAc(BIPOLAR_ISLEV_COAG, true);
             pBip->durum = BIPOLAR_STATE_ACTIVE;
+            LOG_INF("%s ON : mode=%lu user=%luW pol=%dW DAC=%u", pH->pCfg->pName, (unsigned long)pBip->user_mode,
+                                            (unsigned long)pBip->user_watt, (int)pBip->pol, (unsigned)gDacVeri);
             pBip->okuma_tick = HAL_GetTick();
             pBip->yeniden_hesap = false;
         } else {
-
+            LOG_WRN("%s: output owned by another channel, start rejected", pH->pCfg->pName);
             pBip->op.start = 0U;
         }
     }
@@ -467,6 +478,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
         pBip->formul_ac = 0U;
         pBip->yeniden_hesap = false;
         pBip->durum = BIPOLAR_STATE_IDLE;
+        LOG_INF("%s OFF", pH->pCfg->pName);
         genx_serbestBirak(&pBip->op);
         genx_delay(100U);
         (void)genx_sendCmd("tsw 255,1");
@@ -490,6 +502,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
 
         if ((1U == pBip->autostop_etkin) && (gLigasureWattYaz < lowLimit)) {
 
+            LOG_INF("%s: autostop, ADC=%lu < %lu", pH->pCfg->pName, (unsigned long)gLigasureWattYaz, (unsigned long)lowLimit);
             pBip->autostop_etkin = 0U;
             gAutoStop2 = 1U;
             pBip->basma = 0U;
@@ -534,10 +547,12 @@ static void bipolar_pwrKontrol(const Bipolar_Handle_t *pH) {
         if ((watt >= pModBilgi->hv_min_watt) && (watt <= pModBilgi->hv_max_watt)) {
 
             if (gHighVolt <= 2U) {
+                LOG_ERR("%s: HV rail dead, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
                 gPwrKoruma = 1U;
             }
 
             if (gHighVolt < 200U) {
+                LOG_ERR("%s: HV rail too low, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
                 gBiPwrKoruma = 1U;
             }
         }

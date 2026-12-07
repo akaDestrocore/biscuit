@@ -48,6 +48,14 @@ static Nextion_FrameQueue_t gFrameQueue;
 static Nextion_Frame_t gRespFrame;
 static volatile bool gRespFramePending = false;
 
+#if defined(DEBUG)
+static Nextion_ErrorCb_t gErrorCb = NULL;
+static char gLastCmd[NEXTION_CMD_MAX_LEN + 1U];
+#define NEXTION_NOTIFY_ERROR()  nextion_notifyError()
+#else
+#define NEXTION_NOTIFY_ERROR()  ((void)0)
+#endif
+
 
 /**
  * @brief Modül durum bayrakları
@@ -93,7 +101,9 @@ static void nextion_parseRx(void);
 static bool nextion_startTx(void);
 static bool nextion_takeRespFrame(Nextion_Frame_t *pFrame);
 static Nextion_Status_e nextion_waitBusy(uint32_t timeoutMs);
-
+#if defined(DEBUG)
+    static void nextion_notifyError(void);
+#endif
 
 /* ============================================================
  * Genel API
@@ -413,6 +423,19 @@ Nextion_Status_e nextion_getVarBlocking(void *pContent, const char *pCmd, uint16
     return NEXTION_STATUS_OK;
 }
 
+#if defined(DEBUG)
+void nextion_setErrorCallback(Nextion_ErrorCb_t pCb) {
+
+    gErrorCb = pCb;
+}
+
+static void nextion_notifyError(void) {
+
+    if (NULL != gErrorCb) {
+        gErrorCb(gLastCommandStatus, gLastRespCode, gLastCmd);
+    }
+}
+#endif
 
 /**
  * @brief Nextion durum makinesini yönetir
@@ -441,6 +464,7 @@ void nextion_process(void) {
                         gState = NEXTION_STATE_IDLE;
                     } else {
                         gState = NEXTION_STATE_FAULTED;
+                        NEXTION_NOTIFY_ERROR();
                     }
                 } else {
                     gAckStartTick = HAL_GetTick();
@@ -458,10 +482,12 @@ void nextion_process(void) {
                     gState = NEXTION_STATE_IDLE;
                 } else {
                     gState = NEXTION_STATE_FAULTED;
+                    NEXTION_NOTIFY_ERROR();
                 }
             } else if ((HAL_GetTick() - gAckStartTick) >= gConfig.ack_timeout_ms) {
                 gLastCommandStatus = NEXTION_STATUS_TIMEOUT;
                 gState = NEXTION_STATE_TIMEOUT;
+                NEXTION_NOTIFY_ERROR();
             } else {
                 // 
             }
@@ -1032,6 +1058,11 @@ static bool nextion_startTx(void)
     (void)txBuff_push(NEXTION_TERM_BYTE);
     (void)txBuff_push(NEXTION_TERM_BYTE);
     (void)txBuff_push(NEXTION_TERM_BYTE);
+
+#if defined(DEBUG)
+    (void)memcpy(gLastCmd, pCmd, cmdLen);
+    gLastCmd[cmdLen] = '\0';
+#endif
 
     cmdQueue_pop();
 

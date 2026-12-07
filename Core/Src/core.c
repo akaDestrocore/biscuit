@@ -11,6 +11,7 @@
  */
 
 #include "genx.h"
+#define LOG_TAG "core"
 
 // -- Numaralı komutlar için kullanılacak olan global bir buffer 
 char gNumBuff[NEXTION_CMD_MAX_LEN + 1U];
@@ -254,18 +255,22 @@ uint32_t genx_modePolLimit(const Core_Channel_t *pCh, uint32_t modeId);
  */
 void genx_dacUygula(float val) {
     
-    float edge = ceilf(val);
-    
-    if (false == (edge >= 0.0f)) {
-        
-        edge = 0.0f; 
+    float edge = 0.0f;
+    uint8_t dac;
+
+    // NaN ve negatif değerler için false'dur. Çıktı 0 olarak kalır
+    if (val > 0.0f) {
+        edge = (val > 255.0f) ? 255.0f : val;
     }
 
-    if (edge > 255.0f) {
-        edge = 255.0f;
+    dac = (uint8_t)edge;
+
+    // küsüratlı kısımlar yukarı yuvarlanır
+    if ((float)dac < edge) {
+        dac++;
     }
 
-    gDacVeri = (uint8_t)edge;
+    gDacVeri = dac;
     (void)HAL_DAC_SetValue(&hdac, DAC_CHANNEL_1, DAC_ALIGN_8B_R, gDacVeri);
 }
 
@@ -288,7 +293,13 @@ Genx_Status_t genx_kanalUygula(Core_Channel_t *pCh, Core_Bus_e bus) {
             gpChannels[gChannelCount] = pCh;
             gChannelCount++;
             status = GENX_SUCCESS;
+            LOG_OK("Bus %u registered, mode mask 0x%08lX", (unsigned)bus, (unsigned long)pCh->mode_mask);
+        } else {
+            LOG_INF("Bus %u not available on this model (mask 0x%08lX)", (unsigned)bus, (unsigned long)pCh->mode_mask);
         }
+
+    } else {
+        LOG_ERR("bus %u: model not loaded or bad argument", (unsigned)bus);
     }
 
     return status;
@@ -532,6 +543,8 @@ Genx_Status_t genx_sendCmd(const char *pCmd) {
         }
 
     } while (((Genx_Status_t)NEXTION_STATUS_QUEUE_FULL == status) && ((HAL_GetTick() - startTick) < GENX_KUYRUK_BEKLE_MS));
+
+    LOG_WRN_IF((Genx_Status_t)NEXTION_STATUS_OK != status, "sendCmd failed (%d), dropped: '%s'", (int)status, (NULL != pCmd) ? pCmd : "(NULL)");
  
     return status;
 }
@@ -554,6 +567,9 @@ Genx_Status_t genx_sendNum(char *pBuf, uint32_t bufSize, const char *pPrefix, in
         status = (Genx_Status_t)nextion_sendNum(pBuf, bufSize, pPrefix, num);
         
         if ((Genx_Status_t)NEXTION_STATUS_QUEUE_FULL == status) {
+            LOG_WRN_IF((Genx_Status_t)NEXTION_STATUS_OK != status, "sendNum failed (%d), dropped: '%s'", 
+                                                    (int)status, (NULL != pPrefix) ? pPrefix : "(null)");
+
             nextion_process();
         }
 
@@ -580,6 +596,12 @@ Genx_Status_t genx_getVarRetry(void *pDst, const char *pCmd, uint16_t size) {
         attempt++;
     } while (((Genx_Status_t)NEXTION_STATUS_TIMEOUT == status) && (attempt < NEXTION_MAX_DENEME));
 
+    LOG_ERR_IF((Genx_Status_t)NEXTION_STATUS_OK != status, "get '%s' failed: status %d after %u attempts",
+                                        (NULL != pCmd) ? pCmd : "(null)", (int)status, (unsigned)attempt);
+
+    LOG_WRN_IF(((Genx_Status_t)NEXTION_STATUS_OK == status) && (attempt > 1U), "get '%s' needed %u attempts",
+                                                    (NULL != pCmd) ? pCmd : "(null)", (unsigned)attempt);
+
     return status;
 }
 
@@ -594,6 +616,9 @@ Genx_Status_t genx_setPage(uint16_t page) {
 
     if ((Genx_Status_t)NEXTION_STATUS_OK == status) {
         gAcikSayfa = (UI_Page_e)page;
+        LOG_DBG("page -> %u", (unsigned)page);
+    } else {
+        LOG_WRN("switch to page %u failed (%d)", (unsigned)page, (int)status);
     }
 
     return status;
@@ -636,7 +661,13 @@ bool genx_initConfig(void) {
             isOk = true;
         } else {
             gpModel = NULL;
+            LOG_ERR("initConfig: unknown model (series %u, submodel %u)", (unsigned)series, (unsigned)pHdr->submodel);
         }
+        
+    } else {
+
+        LOG_ERR("initConfig: image header not initialized (magic 0x%08lX, series 0x%04X, submodel 0x%04X)", 
+                        (unsigned long)pHdr->image_magic, (unsigned)pHdr->series, (unsigned)pHdr->submodel);
     }
 
     return isOk;
@@ -683,7 +714,7 @@ static void genx_seriUygula(uint16_t seri) {
             break;
         }
 
-        defaut: {
+        default: {
             return;
         }
     }

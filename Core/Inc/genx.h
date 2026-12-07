@@ -21,6 +21,7 @@ extern "C" {
 #include <stdint.h>
 #include "main.h"
 #include "nextion.h"
+#include "dbglog.h"
 #include "core.h"
 #include "monopolar.h"
 #include "bipolar.h"

@@ -1,2 +1,0 @@
-on gLimit.load:
-  page S1_anasayfa

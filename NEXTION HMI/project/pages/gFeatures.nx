@@ -1,2 +1,0 @@
-on gFeatures.load:
-  page S1_anasayfa

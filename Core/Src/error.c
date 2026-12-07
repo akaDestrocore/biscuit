@@ -11,6 +11,7 @@
  */
 
 #include "genx.h"
+#define LOG_TAG "error"
 
 /* ============================================================
  * Özel fonksiyon prototipleri
@@ -38,6 +39,11 @@ void error_yonet(void) {
     } else if ((false == yazildiMi) && (ALARM_PLATE_OFF == gAlarmPlate) && (UI_PAGE_ERROR != gAcikSayfa)) {
         
         yazildiMi = true;
+
+        LOG_ERR("Protection tripped: pedal3=%u pwr=%u biPwr=%u monoPwr=%u bipolar=%u mono1=%u mono2=%u | highVolt=%lu page=%u", 
+                                (unsigned)gPedalError3, (unsigned)gPwrKoruma, (unsigned)gBiPwrKoruma, (unsigned)gMonoPwrKoruma,
+                                                    (unsigned)gBipolarKoruma, (unsigned)gMono1Koruma, (unsigned)gMono2Koruma,
+                                                    (unsigned long)gHighVolt, (unsigned)gAcikSayfa);
 
         if (1U == gPedalError3) {
             

@@ -76,6 +76,7 @@ typedef struct {
  */
 typedef struct {
     Monopolar_Function_e function;
+    const char *pName;              // Log name
     uint16_t relay_pin;
     uint8_t mux_ch;                 // MUX_MONO_CUT / MUX_MONO_COAG
     Monopolar_Pin_t led_beyaz;

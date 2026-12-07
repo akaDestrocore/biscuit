@@ -72,6 +72,7 @@ typedef enum {
  */
 typedef struct {
     Bipolar_Function_e function;
+    const char *pName;  // Log name
     Bipolar_Category_e category;
     uint32_t varsayilan_mod;
     const char *pWattGetCmd;

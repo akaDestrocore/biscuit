@@ -11,7 +11,7 @@
  */
 
 #include "genx.h"
-
+#define LOG_TAG "plate"
 
 /* ============================================================
  * Özel: modül sabitleri
@@ -91,30 +91,35 @@ void plate_yonet(void) {
         if ((ohmYaz >= 100U) && (PLATE_DUAL == gPlate) && (0U == gPlate100Overresistance)) {
             
             gPlate100Overresistance = 1U;
+            LOG_WRN("Dual plate: contact lost, %u ohm", (unsigned)ohmYaz);
         }
         
         if ((ohmYaz <= 99U) && (ohmYaz >= 10U) && (1U == gPlate100Overresistance) && (PLATE_DUAL == gPlate)) {
             
             gPlate100Overresistance = 0U;
             gPlateState.dual_to_single = 0U;
+            LOG_OK("Dual plate: contact restored, %u ohm", (unsigned)ohmYaz);
         }
         
         if ((ohmYaz <= 10U) && (PLATE_DUAL == gPlate) && (0U == gPlate100Overresistance)) {
             
             gPlate100Overresistance = 1U;
             gPlateState.dual_to_single = 1U;
+            LOG_WRN("Dual plate selected but reads %u ohm: single plate connected?", (unsigned)ohmYaz);
         }
         
         if ((ohmYaz >= 51U) && (PLATE_SINGLE == gPlate) && (0U == gPlate100Overresistance)) {
             
             gPlate100Overresistance = 1U;
             gPlateState.dual_to_single = 0U;
+            LOG_WRN("Single plate: contact lost, %u ohm", (unsigned)ohmYaz);
         }
         
         if ((ohmYaz <= 50U) && (1U == gPlate100Overresistance) && (PLATE_SINGLE == gPlate)) {
             
             gPlate100Overresistance = 0U;
             gPlateState.dual_to_single = 0U;
+            LOG_OK("Single plate: contact restored, %u ohm", (unsigned)ohmYaz);
         }
 
         // Ana sayfada plate resmi ve LED
