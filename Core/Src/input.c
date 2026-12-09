@@ -11,6 +11,7 @@
  */
 
 #include "genx.h"
+#define LOG_TAG "input"
 
 /* ============================================================
  * Özel: modül sabitleri
@@ -52,10 +53,7 @@ void input_yonet(void) {
         // -- Pedal seçilmedi (Error-3) --------------------------
         basildi = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin)) \
                     || (GPIO_PIN_RESET == HAL_GPIO_ReadPin(CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin));
-        izinVerildi = (0U == gMono1Cut.runtime.op.start) && (0U == gMono1Coag.runtime.op.start) \
-                    && (0U == gMono2Cut.runtime.op.start) && (0U == gMono2Coag.runtime.op.start) \
-                    && (0U == gBipolar1Cut.runtime.op.start) && (0U == gBipolar1Coag.runtime.op.start) \
-                    && (PEDAL_NONE == gSeciliPedal) && (ALARM_PLATE_OFF == gAlarmPlate) && (0U == gPedalError3);
+        izinVerildi = (PEDAL_NONE == gSeciliPedal) && (ALARM_PLATE_OFF == gAlarmPlate) && (0U == gPedalError3);
 
         if (GENX_SUCCESS == genx_sayacBittiMi(basildi && izinVerildi, &gPedalError2Burst)) {
             gPedalError3 = 1U;
@@ -98,11 +96,13 @@ static void input_bipolarTara(void) {
     if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR1_CUT_AYAK_BASILI() && izinVerildi, &pB1Cut->basma)) {
         pB1Cut->birakma = 0U;
         pB1Cut->op.start = 1U;
+        LOG_INF("%s pedal basıldı", gBipolar1Cut.pCfg->pName);
     }
 
     if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR1_CUT_AYAK_SERBEST() && (1U == pB1Cut->op.start), &pB1Cut->birakma)) {
         pB1Cut->basma = 0U;
         pB1Cut->op.start = 0U;
+        LOG_INF("%s pedal bırakıldı", gBipolar1Cut.pCfg->pName);
     }
 
     // -- Bipolar1 COAG --------------------------------------
@@ -116,9 +116,11 @@ static void input_bipolarTara(void) {
         pB1Coag->birakma = 0U;
         pB1Coag->op.start = 1U;
         gAutoStopCiftPedal = 1U;
+        LOG_INF("%s pedal basıldı", gBipolar1Coag.pCfg->pName);
         
         if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
             gLigasurePedal = 1U;
+            LOG_INF("%s ligature aktif", gBipolar1Coag.pCfg->pName);
         }
     }
 
@@ -126,9 +128,11 @@ static void input_bipolarTara(void) {
         pB1Coag->basma = 0U;
         pB1Coag->op.start = 0U;
         gAutoStopCiftPedal = 0U;
+        LOG_INF("%s pedal bırakıldı", gBipolar1Coag.pCfg->pName);
         input_autoStopTemizle();
         if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
-            gLigasurePedal = 0U;
+          gLigasurePedal = 0U;
+          LOG_INF("%s ligature pasif", gBipolar1Coag.pCfg->pName);
         }
     }
 
@@ -139,11 +143,13 @@ static void input_bipolarTara(void) {
         if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_CUT_SEAL_AYAK_BASILI() && izinVerildi, &pB2Cut->basma)) {
             pB2Cut->birakma = 0U;
             pB2Cut->op.start = 1U;
+            LOG_INF("%s pedal basıldı", gBipolar2Cut.pCfg->pName);
         }
 
         if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR2_CUT_SEAL_AYAK_SERBEST() && (1U == pB2Cut->op.start), &pB2Cut->birakma)) {
             pB2Cut->basma = 0U;
             pB2Cut->op.start = 0U;
+            LOG_INF("%s pedal bırakıldı", gBipolar2Cut.pCfg->pName);
         }
     }
 
@@ -160,8 +166,9 @@ static void input_bipolarTara(void) {
             pB2Coag->birakma = 0U;
             pB2Coag->op.start = 1U;
             gAutoStopCiftPedal = 1U;
+            LOG_INF("%s pedal basıldı", gBipolar2Coag.pCfg->pName);
             if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
-
+                LOG_INF("%s ligature aktif", gBipolar2Coag.pCfg->pName);
                 gLigasurePedal = 1U;
             }
         }
@@ -170,8 +177,10 @@ static void input_bipolarTara(void) {
             pB2Coag->basma = 0U;
             pB2Coag->op.start = 0U;
             gAutoStopCiftPedal = 0U;
+            LOG_INF("%s pedal bırakıldı", gBipolar2Coag.pCfg->pName);
             input_autoStopTemizle();
             if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
+                LOG_INF("%s ligature pasif", gBipolar2Coag.pCfg->pName);
                 gLigasurePedal = 0U;
             }
         }
@@ -185,12 +194,14 @@ static void input_bipolarTara(void) {
         gTekPedalBirakma = 0U;
         pB1Coag->op.start = 1U;
         gAutoStopTekPedal = 1U;
+        LOG_INF("%s tek pedal basıldı", gBipolar1Coag.pCfg->pName);
     }
 
     if (GENX_SUCCESS == genx_sayacBittiMi(BIPOLAR_TEK_PEDAL_SERBEST() && modAktif, &gTekPedalBirakma)) {
         gTekPedalBasma = 0U;
         pB1Coag->op.start = 0U;
         gAutoStopTekPedal = 0U;
+        LOG_INF("%s tek pedal bırakıldı", gBipolar1Coag.pCfg->pName);
         input_autoStopTemizle();
     }
 
@@ -215,8 +226,9 @@ static void input_bipolarTara(void) {
         if (NULL != gBipolarHandSahibi) {
             
             gBipolarHandSahibi->runtime.op.start = 1U;
-            
+
             if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
+                LOG_INF("%s ligature aktif", gBipolarHandSahibi->pCfg->pName);
                 gLigasurePedal = 1U;
             }
         }
@@ -234,6 +246,7 @@ static void input_bipolarTara(void) {
             if ((NULL != pModBilgi) && (0U != pModBilgi->stop_high)) {
                 gAutoStop2 = 0U;
                 gLigasurePedal = 0U;
+                LOG_INF("%s ligature pasif", gBipolarHandSahibi->pCfg->pName);
             }
         }
     }

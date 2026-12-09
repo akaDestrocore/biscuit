@@ -238,7 +238,7 @@ void USART1_IRQHandler(void)
 {
   /* USER CODE BEGIN USART1_IRQn 0 */
 #if defined(DEBUG)
-  dbgLogPort_irqHandler();
+  dbg_irqHandler();
   return;
 #endif
   /* USER CODE END USART1_IRQn 0 */

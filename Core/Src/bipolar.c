@@ -41,7 +41,9 @@ static const Bipolar_ModeInfo_t gBipolarModeTable[] = {
  * ============================================================*/
 static const Bipolar_Config_t gBipolar1CutCfg = {
     .function           = BIPOLAR_ISLEV_CUT,
-    .pName = "bipolar1-cut",
+#if defined(DEBUG)    
+    .pName              = "bipolar1-cut",
+#endif
     .category           = BIPOLAR_CATEGORY_STANDARD,
     .varsayilan_mod     = BIPOLAR_CUTMODE_CUTTING,
     .pWattGetCmd        = "S10_b1_cut_wat.USER_VALUE.val",
@@ -51,7 +53,9 @@ static const Bipolar_Config_t gBipolar1CutCfg = {
 
 static const Bipolar_Config_t gBipolar1CoagCfg = {
     .function           = BIPOLAR_ISLEV_COAG,
-    .pName = "bipolar1-coag",
+#if defined(DEBUG)    
+    .pName              = "bipolar1-coag",
+#endif
     .category           = BIPOLAR_CATEGORY_STANDARD,
     .varsayilan_mod     = BIPOLAR_STD_COAGMODE_STANDARD,
     .pWattGetCmd        = "S11_b1_cog_wat.USER_VALUE.val",
@@ -61,7 +65,9 @@ static const Bipolar_Config_t gBipolar1CoagCfg = {
 
 static const Bipolar_Config_t gBipolar2CutCfg = {
     .function           = BIPOLAR_ISLEV_CUT,
-    .pName = "bipolar2-cut",
+#if defined(DEBUG)    
+    .pName              = "bipolar2-cut",
+#endif
     .category           = BIPOLAR_CATEGORY_SEAL,
     .varsayilan_mod     = BIPOLAR_CUTMODE_CUTTING,
     .pWattGetCmd        = "S14_b2_cut_wat.USER_VALUE.val",
@@ -72,7 +78,9 @@ static const Bipolar_Config_t gBipolar2CutCfg = {
 
 static const Bipolar_Config_t gBipolar2CoagCfg = {
     .function           = BIPOLAR_ISLEV_COAG,
-    .pName = "bipolar2-coag",
+#if defined(DEBUG)    
+    .pName              = "bipolar2-coag",
+#endif
     .category           = BIPOLAR_CATEGORY_SEAL,
     .varsayilan_mod     = BIPOLAR_SEAL_COAGMODE_LIGATION,
     .pWattGetCmd        = "S15_b2_cog_wat.USER_VALUE.val",
@@ -184,6 +192,10 @@ void bipolar_polHesap(Bipolar_Handle_t *pH) {
     float pol = (float)pBip->user_watt;
     float limit = (float)genx_modePolLimit(&pBip->op, pBip->user_mode);
 
+    if (pol < 10U) {
+      pol = 10U;
+    }
+
     if (pol > limit) {
 
         pol = limit;
@@ -203,6 +215,7 @@ bool bipolar_modKontrol(Bipolar_Handle_t *pH) {
     bool varsayilan = false;
 
     if (false == genx_modEtkinMi(&pH->runtime.op, pH->runtime.user_mode)) {
+        LOG_ERR("\x1b[1;31m%s için %lu mod etkin değil, varsayılan mod atandı\x1b[0m", pH->pCfg->pName,(unsigned long)pH->runtime.user_mode);
         pH->runtime.user_mode = pH->pCfg->varsayilan_mod;
         varsayilan = true;
     }
@@ -284,7 +297,8 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
     if ((true == trigger) && ((BIPOLAR_STATE_IDLE == pBip->durum) || (true == pBip->yeniden_hesap))) {
         
         if (GENX_SUCCESS == genx_sahiplendir(&pBip->op)) {
-            
+
+            LOG_INF("%s çıkış sahibi oldu", pH->pCfg->pName);
             float x;
 
             (void)genx_sendCmd("tsw 255,0");
@@ -315,6 +329,7 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
 
                 x = pBip->pol;
                 pBip->watt = (0.000007f * x * x * x) - (0.0039f * x * x) + (1.2532f * x) + 40.714f;
+                LOG_DBG("%s için polinom uygulandı, formul_ac=1. Yeni değer: %lu", pH->pCfg->pName,(unsigned long)pBip->watt);
                 pBip->koruma_start = 0U;
             }
 
@@ -322,18 +337,19 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
                 pBip->formul_ac = 0U;
                 x = (float)pBip->koruma_veri;
                 pBip->watt = (0.000007f * x * x * x) - (0.0039f * x * x) + (1.2532f * x) + 40.714f;
+                LOG_DBG("%s için polinom uygulandı, formul_ac=2. Yeni değer: %lu", pH->pCfg->pName,(unsigned long)pBip->watt);
                 pBip->koruma_start = 0U;
             }
 
             genx_dacUygula(pBip->watt);
             bipolar_ledAc(BIPOLAR_ISLEV_CUT, true);
             pBip->durum = BIPOLAR_STATE_ACTIVE;
-            LOG_INF("%s ON : mode=%lu user=%luW pol=%dW DAC=%u", pH->pCfg->pName, (unsigned long)pBip->user_mode,
+            LOG_INF("%s AÇIK : mod=%lu user=%luW pol=%dW DAC=%u", pH->pCfg->pName, (unsigned long)pBip->user_mode,
                                             (unsigned long)pBip->user_watt, (int)pBip->pol, (unsigned)gDacVeri);
             pBip->okuma_tick = HAL_GetTick();
             pBip->yeniden_hesap = false;
         } else {
-            LOG_WRN("%s: output owned by another channel, start rejected", pH->pCfg->pName);
+            LOG_WRN("\x1b[1;33m%s: Çıkış sahipliği başka kanala ait, başlatma reddedildi\x1b[0m", pH->pCfg->pName);
             pBip->op.start = 0U;
         }
     }
@@ -350,7 +366,7 @@ static void bipolar_yonetCut(Bipolar_Handle_t *pH) {
         pBip->formul_ac = 0U;
         pBip->yeniden_hesap = false;
         pBip->durum = BIPOLAR_STATE_IDLE;
-        LOG_INF("%s OFF", pH->pCfg->pName);
+        LOG_INF("%s KAPALI", pH->pCfg->pName);
         genx_serbestBirak(&pBip->op);
         genx_delay(300U);
         (void)genx_sendCmd("tsw 255,1");
@@ -415,7 +431,8 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
     if ((true == trigger) && ((BIPOLAR_STATE_IDLE == pBip->durum) || (true == pBip->yeniden_hesap))) {
         
         if (GENX_SUCCESS == genx_sahiplendir(&pBip->op)) {
-            
+
+            LOG_INF("%s çıkış sahibi oldu", pH->pCfg->pName);
             float x;
 
             (void)genx_sendCmd("tsw 255,0");
@@ -424,6 +441,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
             if ((0U == pBip->koruma_start) && (20.0f <= pBip->pol)) {
                 x = 20.0f;
                 pBip->watt = (0.000004f * x * x * x) - (0.0032f * x * x) + (1.224f * x) + 34.541f;
+                LOG_DBG("%s için yeniden polinom uygulandı. Yeni değer: %lu", pH->pCfg->pName,(unsigned long)pBip->watt);
                 pBip->koruma_start = 1U;
             }
 
@@ -441,6 +459,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
 
                 x = pBip->pol;
                 pBip->watt = (0.000004f * x * x * x) - (0.0032f * x * x) + (1.224f * x) + 34.541f;
+                LOG_DBG("%s için yeniden polinom uygulandı, formul=1 Yeni değer: %lu", pH->pCfg->pName,(unsigned long)pBip->watt);
                 pBip->koruma_start = 0U;
             }
 
@@ -449,18 +468,19 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
                 pBip->formul_ac = 0U;
                 x = (float)pBip->koruma_veri;
                 pBip->watt = (0.000004f * x * x * x) - (0.0032f * x * x) + (1.224f * x) + 34.541f;
+                LOG_DBG("%s için yeniden polinom uygulandı, formul=2 Yeni değer: %lu", pH->pCfg->pName,(unsigned long)pBip->watt);
                 pBip->koruma_start = 0U;
             }
 
             genx_dacUygula(pBip->watt);
             bipolar_ledAc(BIPOLAR_ISLEV_COAG, true);
             pBip->durum = BIPOLAR_STATE_ACTIVE;
-            LOG_INF("%s ON : mode=%lu user=%luW pol=%dW DAC=%u", pH->pCfg->pName, (unsigned long)pBip->user_mode,
+            LOG_INF("%s AÇIK : mod=%lu user=%luW pol=%dW DAC=%u", pH->pCfg->pName, (unsigned long)pBip->user_mode,
                                             (unsigned long)pBip->user_watt, (int)pBip->pol, (unsigned)gDacVeri);
             pBip->okuma_tick = HAL_GetTick();
             pBip->yeniden_hesap = false;
         } else {
-            LOG_WRN("%s: output owned by another channel, start rejected", pH->pCfg->pName);
+            LOG_WRN("\x1b[1;33m%s: Çıkış sahipliği başka kanala ait, başlatma reddedildi\x1b[0m", pH->pCfg->pName);
             pBip->op.start = 0U;
         }
     }
@@ -478,7 +498,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
         pBip->formul_ac = 0U;
         pBip->yeniden_hesap = false;
         pBip->durum = BIPOLAR_STATE_IDLE;
-        LOG_INF("%s OFF", pH->pCfg->pName);
+        LOG_INF("%s KAPALI", pH->pCfg->pName);
         genx_serbestBirak(&pBip->op);
         genx_delay(100U);
         (void)genx_sendCmd("tsw 255,1");
@@ -502,7 +522,6 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
 
         if ((1U == pBip->autostop_etkin) && (gLigasureWattYaz < lowLimit)) {
 
-            LOG_INF("%s: autostop, ADC=%lu < %lu", pH->pCfg->pName, (unsigned long)gLigasureWattYaz, (unsigned long)lowLimit);
             pBip->autostop_etkin = 0U;
             gAutoStop2 = 1U;
             pBip->basma = 0U;
@@ -510,6 +529,7 @@ static void bipolar_yonetCoag(Bipolar_Handle_t *pH) {
             pBip->op.start = 0U;
             gLigasurePedal = 0U;
         }
+
     }
 }
 
@@ -547,12 +567,12 @@ static void bipolar_pwrKontrol(const Bipolar_Handle_t *pH) {
         if ((watt >= pModBilgi->hv_min_watt) && (watt <= pModBilgi->hv_max_watt)) {
 
             if (gHighVolt <= 2U) {
-                LOG_ERR("%s: HV rail dead, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
+                LOG_ERR("\x1b[1;30m%s: Kısa devre! \x1b[1;31m[MOSFET'leri kontrol ediniz!]\x1b[0m, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
                 gPwrKoruma = 1U;
             }
 
             if (gHighVolt < 200U) {
-                LOG_ERR("%s: HV rail too low, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
+                LOG_ERR("\x1b[1;30m%s: Ölçülen gerilim değeri beklenenden düşük\x1b[0m, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
                 gBiPwrKoruma = 1U;
             }
         }

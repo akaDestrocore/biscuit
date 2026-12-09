@@ -106,7 +106,8 @@ static const Core_Model_t gModelTable[] = {
         [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
         [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT | CORE_MASK_MONO_TURP,
         [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
-        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING) | CORE_BIT(BIPOLAR_CUTMODE_BIREZO) \
+                            | CORE_BIT(BIPOLAR_CUTMODE_BIVAPO) | CORE_BIT(BIPOLAR_CUTMODE_SCISSORS),
         [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
     } },
     { 104, {
@@ -123,7 +124,8 @@ static const Core_Model_t gModelTable[] = {
         [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
         [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
         [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
-        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING) | CORE_BIT(BIPOLAR_CUTMODE_BIREZO) \
+                            | CORE_BIT(BIPOLAR_CUTMODE_BIVAPO) | CORE_BIT(BIPOLAR_CUTMODE_SCISSORS),
         [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
     } },
     { 105, {
@@ -131,7 +133,8 @@ static const Core_Model_t gModelTable[] = {
         [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
         [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
         [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
-        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING) | CORE_BIT(BIPOLAR_CUTMODE_BIREZO) \
+                            | CORE_BIT(BIPOLAR_CUTMODE_BIVAPO) | CORE_BIT(BIPOLAR_CUTMODE_SCISSORS),
         [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
     } },
     { 201, {
@@ -147,7 +150,8 @@ static const Core_Model_t gModelTable[] = {
         [BUS_MONO1_COAG] = CORE_MASK_MONO_COAG,
         [BUS_MONO2_CUT] = CORE_MASK_MONO_CUT,
         [BUS_MONO2_COAG] = CORE_MASK_MONO_COAG,
-        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING),
+        [BUS_BIPOLAR1_CUT] = CORE_BIT(BIPOLAR_CUTMODE_CUTTING) | CORE_BIT(BIPOLAR_CUTMODE_SCISSORS) 
+                            | CORE_BIT(BIPOLAR_CUTMODE_BIREZO) |  CORE_BIT(BIPOLAR_CUTMODE_BIVAPO),
         [BUS_BIPOLAR1_COAG] = CORE_MASK_BIP_COAG_STD
     } },
     { 203, {
@@ -271,6 +275,7 @@ void genx_dacUygula(float val) {
     }
 
     gDacVeri = dac;
+    LOG_DBG("DAC=%u", (unsigned)gDacVeri);
     (void)HAL_DAC_SetValue(&hdac, DAC_CHANNEL_1, DAC_ALIGN_8B_R, gDacVeri);
 }
 
@@ -293,13 +298,13 @@ Genx_Status_t genx_kanalUygula(Core_Channel_t *pCh, Core_Bus_e bus) {
             gpChannels[gChannelCount] = pCh;
             gChannelCount++;
             status = GENX_SUCCESS;
-            LOG_OK("Bus %u registered, mode mask 0x%08lX", (unsigned)bus, (unsigned long)pCh->mode_mask);
+            LOG_OK("Hat %u kaydedildi, mod maskesi 0x%08lX", (unsigned)bus, (unsigned long)pCh->mode_mask);
         } else {
-            LOG_INF("Bus %u not available on this model (mask 0x%08lX)", (unsigned)bus, (unsigned long)pCh->mode_mask);
+            LOG_INF("Hat %u bu modelde mevcut değildir (maske 0x%08lX)", (unsigned)bus, (unsigned long)pCh->mode_mask);
         }
 
     } else {
-        LOG_ERR("bus %u: model not loaded or bad argument", (unsigned)bus);
+        LOG_ERR("\x1b[1;31mHat %u: model yüklenmedi veya argüman yanlıştır\x1b[0m", (unsigned)bus);
     }
 
     return status;
@@ -308,7 +313,7 @@ Genx_Status_t genx_kanalUygula(Core_Channel_t *pCh, Core_Bus_e bus) {
 
 /**
  * @brief Güç çıkışı sahipliğini almaya çalışır. Aynı sahip tekrar çağırırsa başarılıdır.
- * @param pOwner Sahipliği isteyen kanalın ortak yapısı
+ * @param pSahip Sahipliği isteyen kanalın ortak yapısı
  * @retval 0 sahiplik alındı, 1 başka bir kanal sahip
  */
 Genx_Status_t genx_sahiplendir(const Core_Channel_t *pSahip) {
@@ -318,6 +323,7 @@ Genx_Status_t genx_sahiplendir(const Core_Channel_t *pSahip) {
     if ((NULL == gMutex) || (pSahip == gMutex)) {
         gMutex = pSahip;
         status = GENX_SUCCESS;
+        LOG_INF("çıkış sahipliği başarıyla verilmiştir");
     }
 
     return status;
@@ -423,6 +429,7 @@ void genx_serbestBirak(const Core_Channel_t *pSahip) {
 
     if (pSahip == gMutex) {
         gMutex = NULL;
+        LOG_INF("çıkış sahipliğine son verilmiştir");
     }
 }
 
@@ -489,7 +496,7 @@ bool genx_baskaAktifVarMi(const Core_Channel_t *pSelf) {
 void genx_hepsiniDurdur(void) {
 
     for (uint8_t i = 0U; i < gChannelCount; i++) {
-        
+        LOG_INF("bütün hatların çıkışı durduruldu");
         gpChannels[i]->start = 0U;
     }
 }
@@ -544,7 +551,7 @@ Genx_Status_t genx_sendCmd(const char *pCmd) {
 
     } while (((Genx_Status_t)NEXTION_STATUS_QUEUE_FULL == status) && ((HAL_GetTick() - startTick) < GENX_KUYRUK_BEKLE_MS));
 
-    LOG_WRN_IF((Genx_Status_t)NEXTION_STATUS_OK != status, "sendCmd failed (%d), dropped: '%s'", (int)status, (NULL != pCmd) ? pCmd : "(NULL)");
+    LOG_WRN_IF((Genx_Status_t)NEXTION_STATUS_OK != status, "\x1b[1;33msendCmd başarısız (%d), atılan: '%s'\x1b[0m", (int)status, (NULL != pCmd) ? pCmd : "(NULL)");
  
     return status;
 }
@@ -567,7 +574,7 @@ Genx_Status_t genx_sendNum(char *pBuf, uint32_t bufSize, const char *pPrefix, in
         status = (Genx_Status_t)nextion_sendNum(pBuf, bufSize, pPrefix, num);
         
         if ((Genx_Status_t)NEXTION_STATUS_QUEUE_FULL == status) {
-            LOG_WRN_IF((Genx_Status_t)NEXTION_STATUS_OK != status, "sendNum failed (%d), dropped: '%s'", 
+            LOG_WRN_IF((Genx_Status_t)NEXTION_STATUS_OK != status, "\x1b[1;33msendNum başarısız (%d), atılan: '%s'\x1b[0m", 
                                                     (int)status, (NULL != pPrefix) ? pPrefix : "(null)");
 
             nextion_process();
@@ -596,10 +603,10 @@ Genx_Status_t genx_getVarRetry(void *pDst, const char *pCmd, uint16_t size) {
         attempt++;
     } while (((Genx_Status_t)NEXTION_STATUS_TIMEOUT == status) && (attempt < NEXTION_MAX_DENEME));
 
-    LOG_ERR_IF((Genx_Status_t)NEXTION_STATUS_OK != status, "get '%s' failed: status %d after %u attempts",
-                                        (NULL != pCmd) ? pCmd : "(null)", (int)status, (unsigned)attempt);
+    LOG_ERR_IF((Genx_Status_t)NEXTION_STATUS_OK != status, "\x1b[1;31mget '%s' başarısız: %u denemeden sonra status %d\x1b[0m",
+                                        (NULL != pCmd) ? pCmd : "(null)", (unsigned)attempt, (int)status);
 
-    LOG_WRN_IF(((Genx_Status_t)NEXTION_STATUS_OK == status) && (attempt > 1U), "get '%s' needed %u attempts",
+    LOG_WRN_IF(((Genx_Status_t)NEXTION_STATUS_OK == status) && (attempt > 1U), "\x1b[1;33mget '%s' %u denemeden sonra geldi\x1b[0m",
                                                     (NULL != pCmd) ? pCmd : "(null)", (unsigned)attempt);
 
     return status;
@@ -616,9 +623,9 @@ Genx_Status_t genx_setPage(uint16_t page) {
 
     if ((Genx_Status_t)NEXTION_STATUS_OK == status) {
         gAcikSayfa = (UI_Page_e)page;
-        LOG_DBG("page -> %u", (unsigned)page);
+        LOG_DBG("sayfa -> %u", (unsigned)page);
     } else {
-        LOG_WRN("switch to page %u failed (%d)", (unsigned)page, (int)status);
+        LOG_WRN("\x1b[1;33m%u.sayfaya geçiş başarısız (%d)\x1b[0m", (unsigned)page, (int)status);
     }
 
     return status;
@@ -661,12 +668,12 @@ bool genx_initConfig(void) {
             isOk = true;
         } else {
             gpModel = NULL;
-            LOG_ERR("initConfig: unknown model (series %u, submodel %u)", (unsigned)series, (unsigned)pHdr->submodel);
+            LOG_ERR("\x1b[1;30minitConfig: bilinmeyen model (seri GENX%u, Ref No %u)\x1b[0m", (unsigned)series, (unsigned)pHdr->submodel);
         }
         
     } else {
 
-        LOG_ERR("initConfig: image header not initialized (magic 0x%08lX, series 0x%04X, submodel 0x%04X)", 
+        LOG_ERR("\x1b[1;30minitConfig: imaj başlığı ilklendirilmemiş (magic 0x%08lX, seri 0x%04X, model 0x%04X)\x1b[0m", 
                         (unsigned long)pHdr->image_magic, (unsigned)pHdr->series, (unsigned)pHdr->submodel);
     }
 

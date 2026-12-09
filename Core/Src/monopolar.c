@@ -20,7 +20,9 @@
  * ============================================================*/
 static const Monopolar_Config_t gMono1CutCfg = {
     .function = MONOPOLAR_ISLEV_CUT,
+#if defined(DEBUG)    
     .pName = "mono1-cut",
+#endif
     .relay_pin = MONO1_RELAY_Pin,
     .mux_ch = MUX_MONO_CUT,
     .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin },
@@ -37,7 +39,9 @@ static const Monopolar_Config_t gMono1CutCfg = {
 
 static const Monopolar_Config_t gMono1CoagCfg = {
     .function = MONOPOLAR_ISLEV_COAG,
+#if defined(DEBUG)    
     .pName = "mono1-coag",
+#endif
     .relay_pin = MONO1_RELAY_Pin,
     .mux_ch = MUX_MONO_COAG,
     .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin },
@@ -54,7 +58,9 @@ static const Monopolar_Config_t gMono1CoagCfg = {
 
 static const Monopolar_Config_t gMono2CutCfg = {
     .function = MONOPOLAR_ISLEV_CUT,
+#if defined(DEBUG)    
     .pName = "mono2-cut",
+#endif
     .relay_pin = MONO2_RELAY_Pin,
     .mux_ch = MUX_MONO_CUT,
     .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin },
@@ -71,7 +77,9 @@ static const Monopolar_Config_t gMono2CutCfg = {
 
 static const Monopolar_Config_t gMono2CoagCfg = {
     .function = MONOPOLAR_ISLEV_COAG,
+#if defined(DEBUG)    
     .pName = "mono2-coag",
+#endif
     .relay_pin = MONO2_RELAY_Pin,
     .mux_ch = MUX_MONO_COAG,
     .led_beyaz = { MONO2_LED_BEYAZ_GPIO_Port, MONO2_LED_BEYAZ_Pin },
@@ -217,7 +225,7 @@ void monopolar_girisTara(Monopolar_Handle_t *pH) {
             
             pRt->op.start = 0U;
             gAlarmPlate = ALARM_PLATE_ENABLE;
-            LOG_WRN("%s: activation blocked, no plate contact", pCfg->pName);
+            LOG_WRN("\x1b[1;33m%s: başlatma engellendi, plaka teması yok\x1b[0m", pCfg->pName);
         }
     }
 }
@@ -257,7 +265,11 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
             }
         }
 
-        if (pol < 16.0f) {
+        if (pol < 10U) {
+          pol = 10U;
+        }
+
+        if ((pol < 16.0f) && (pol > offset)) {
 
             pol -= offset;
         }
@@ -268,7 +280,8 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
         pol = limit;
     }
 
-    pRt->user_watt = pol;
+    pRt->pol = pol;
+    LOG_DBG("%s için polinom uygulandı. Yeni değer: %lu", pH->pCfg->pName,(unsigned long)pRt->pol);
 }
 
 /**
@@ -335,7 +348,8 @@ bool monopolar_modKontrol(Monopolar_Handle_t *pH) {
     bool varsayilan = false;
 
     if (false == genx_modEtkinMi(&pH->runtime.op, pH->runtime.user_mode)) {
-        
+        LOG_ERR("\x1b[1;31m%s için bu modelde(%lu) mod %lu etkin değil, varsayılan mod atandı\x1b[0m", pH->pCfg->pName, 
+            (unsigned long)(*(const Image_Hdr_t *)APP_ADDR).submodel, (unsigned long)pH->runtime.user_mode);
         pH->runtime.user_mode = pH->pCfg->varsayilan_mod;
         varsayilan = true;
     }
@@ -412,7 +426,7 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
         if ((true == pwrOkundu) && (true == gPwrYeni)) {
 
             if (gHighVolt <= 2U) {
-                LOG_ERR("%s: HV rail dead, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
+                LOG_ERR("\x1b[1;30m%s: kısa devre, ADC=%lu\x1b[0m", pH->pCfg->pName, (unsigned long)gHighVolt);
                 gPwrKoruma = 1U;
             }
 
@@ -420,7 +434,7 @@ static void monopolar_yonetCut(Monopolar_Handle_t *pH) {
             && (pRuntime->user_watt <= 400U))) && (gHighVolt < 200U)) {
                 
                 gMonoPwrKoruma = 1U;
-                LOG_ERR("%s: HV rail too low for %luW, ADC=%lu", pH->pCfg->pName, (unsigned long)pRuntime->user_watt, (unsigned long)gHighVolt);
+                LOG_ERR("\x1b[1;30m%s: %luW için ölçülen değer çok düşük , ADC=%lu\x1b[0m", pH->pCfg->pName, (unsigned long)pRuntime->user_watt, (unsigned long)gHighVolt);
             }
         }
     } else if (MONOPOLAR_DURUM_AKTIF == pRuntime->durum) {
@@ -477,7 +491,7 @@ static void monopolar_cutCut(Monopolar_Handle_t *pH) {
             uint16_t korumaVeri = (uint16_t)((0.0000278f * p * p * p) - (0.0383f * p * p) + (19.136f * p) + (683.43f));
 
             if ((p >= 50.0f) && (guc > (uint32_t)korumaVeri)) {
-                LOG_ERR("%s: output overload ADC=%lu > limit %u (pol %dW)", pH->pCfg->pName,
+                LOG_ERR("\x1b[1;30m%s: çıkış aşırı yüklendi ADC=%lu > limit %u (pol %dW)\x1b[0m", pH->pCfg->pName,
                                         (unsigned long)guc, (unsigned)korumaVeri, (int)p);
                 *pH->pCfg->pHataBayrak = 1U;
             }
@@ -497,7 +511,8 @@ static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
     bool basladiMi = false;
 
     if (GENX_ERROR != genx_sahiplendir(&pH->runtime.op)) {
-        
+
+        LOG_INF("%s çıkış sahibi oldu", pH->pCfg->pName);
         (void)genx_sendCmd("tsw 255,0");
 
         if (0U == pwmCCR) {
@@ -532,7 +547,7 @@ static bool monopolar_cikisBaslat(Monopolar_Handle_t *pH, uint16_t pwmCCR) {
         basladiMi = true;
 
     } else {
-        LOG_WRN("%s: output owned by another channel, start rejected", pCfg->pName);
+        LOG_WRN("\x1b[1;33m%s: Çıkış sahipliği başka kanala ait, başlatma reddedildi\x1b[0m", pCfg->pName);
         pH->runtime.op.start = 0U;
     }
 
@@ -549,7 +564,7 @@ static void monopolar_aktiflestir(Monopolar_Handle_t *pH) {
     pH->runtime.durum = MONOPOLAR_DURUM_AKTIF;
     monopolar_ledAc(pH->pCfg, true);
 
-    LOG_INF("%s ON : mode=%lu user=%luW pol=%dW dac=%u", pH->pCfg->pName, (unsigned long)pH->runtime.user_mode, 
+    LOG_INF("%s AÇIK : mod=%lu user=%luW pol=%dW dac=%u", pH->pCfg->pName, (unsigned long)pH->runtime.user_mode, 
                                 (unsigned long)pH->runtime.user_watt, (int)pH->runtime.pol, (unsigned)gDacVeri);
 }
 
@@ -598,7 +613,7 @@ static void monopolar_stopCut(Monopolar_Handle_t *pH) {
     pH->runtime.yuz_start = 0U;
 
     monopolar_ledAc(pCfg, false);
-    LOG_INF("%s OFF", pCfg->pName);
+    LOG_INF("%s KAPALI", pCfg->pName);
     
     genx_serbestBirak(&pH->runtime.op);
     genx_delay(300U);
@@ -654,7 +669,7 @@ static void monopolar_cutBlend1(Monopolar_Handle_t *pH) {
             uint16_t korumaVeri = (uint16_t)((0.000186f * p * p * p) - (0.0928f * p * p) + (23.777f * p) + (548.8f));
 
             if ((p >= 30.0f) && (guc > (uint32_t)korumaVeri)) {
-                LOG_ERR("%s: output overload adc=%lu > limit %u (pol %dW)", pH->pCfg->pName,
+                LOG_ERR("\x1b[1;30m%s: çıkış aşırı yüklendi ADC=%lu > limit %u (pol %dW)\x1b[0m", pH->pCfg->pName,
                                             (unsigned long)guc, (unsigned)korumaVeri, (int)p);
                 *pH->pCfg->pHataBayrak = 1U;
             }
@@ -711,7 +726,7 @@ static void monopolar_cutBlend2(Monopolar_Handle_t *pH) {
             uint16_t korumaVeri = (uint16_t)((0.000115f * p * p * p) - (0.058f * p * p) + (18.493f * p) + (704.0f));
 
             if ((p >= 30.0f) && (guc > (uint32_t)korumaVeri)) {
-                LOG_ERR("%s: output overload adc=%lu > limit %u (pol %dW)", pH->pCfg->pName,
+                LOG_ERR("\x1b[1;30m%s: çıkış aşırı yüklendi ADC=%lu > limit %u (pol %dW)\x1b[0m", pH->pCfg->pName,
                                             (unsigned long)guc, (unsigned)korumaVeri, (int)p);
                 *pH->pCfg->pHataBayrak = 1U;
             }
@@ -767,7 +782,7 @@ static void monopolar_cutBlend3(Monopolar_Handle_t *pH) {
             uint16_t korumaVeri = (uint16_t)((0.000465f * p * p * p) - (0.1818f * p * p) + (34.623f * p) + (319.0f));
 
             if ((p >= 30.0f) && (guc > (uint32_t)korumaVeri)) {
-                LOG_ERR("%s: output overload adc=%lu > limit %u (pol %dW)", pH->pCfg->pName,
+                LOG_ERR("\x1b[1;30m%s: çıkış aşırı yüklendi ADC=%lu > limit %u (pol %dW)\x1b[0m", pH->pCfg->pName,
                                             (unsigned long)guc, (unsigned)korumaVeri, (int)p);
                 *pH->pCfg->pHataBayrak = 1U;
             }
@@ -840,7 +855,7 @@ static void monopolar_yonetCoag(Monopolar_Handle_t *pH) {
         if ((true == gPwrYeni) && (pRt->user_watt >= 10U) && (pRt->user_watt <= 120U)) {
 
             if (gHighVolt <= 2U) {
-                LOG_ERR("%s: HV rail dead, ADC=%lu", pH->pCfg->pName, (unsigned long)gHighVolt);
+                LOG_ERR("\x1b[1;30m%s: kısa devre, ADC=%lu\x1b[0m", pH->pCfg->pName, (unsigned long)gHighVolt);
                 gPwrKoruma = 1U;
             }
 
@@ -965,7 +980,7 @@ static void monopolar_stopCoag(Monopolar_Handle_t *pH) {
     HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
     pH->runtime.durum = MONOPOLAR_DURUM_BOSTA;
     monopolar_ledAc(pCfg, false);
-    LOG_INF("%s OFF", pCfg->pName);
+    LOG_INF("%s KAPALI", pCfg->pName);
     genx_serbestBirak(&pH->runtime.op);
     genx_delay(300U);
     (void)genx_sendCmd("tsw 255,1");

@@ -16,12 +16,17 @@ target_sources(genx_flash INTERFACE ${GENX_COMMON_DIR}/Src/flash.c)
 target_include_directories(genx_flash INTERFACE ${GENX_COMMON_DIR}/Inc)
 target_link_libraries(genx_flash INTERFACE genx_hal_headers)
 
+# Common nanoprintf
+add_library(genx_nanoprintf INTERFACE)
+target_sources(genx_nanoprintf INTERFACE ${GENX_COMMON_DIR}/Src/nanoprintf.c)
+target_include_directories(genx_nanoprintf INTERFACE ${GENX_COMMON_DIR}/Inc)
+
 # Debug logging (gives `DEBUG` configuration if linked)
 add_library(genx_dbglog INTERFACE)
 target_sources(genx_dbglog INTERFACE $<$<CONFIG:Debug>:${GENX_COMMON_DIR}/Src/dbglog.c>)
 target_compile_definitions(genx_dbglog INTERFACE $<$<CONFIG:Debug>:DEBUG>)
 target_include_directories(genx_dbglog INTERFACE ${GENX_COMMON_DIR}/Inc)
-target_link_libraries(genx_dbglog INTERFACE genx_hal_headers)
+target_link_libraries(genx_dbglog INTERFACE genx_hal_headers genx_nanoprintf)
 
 # -lgcc instead of libc
 add_library(genx_libc_min INTERFACE)

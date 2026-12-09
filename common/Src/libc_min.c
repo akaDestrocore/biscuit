@@ -81,7 +81,7 @@ void* memcpy(void *dst0, const void *src0, size_t len) {
  * @param n number of bytes to copy
  * @return a copy of dest
  */
-void *memmove(void *dest, const void *src, size_t n) {
+void* memmove(void *dest, const void *src, size_t n) {
 
     uint8_t *pD = (uint8_t *)dest;
     const uint8_t *pS = (const uint8_t *)src;
@@ -278,7 +278,7 @@ int strncmp(const char *s1, const char *s2, size_t len) {
   * @param len Size of the destination
   * @retval dst0
   */
-char *strncpy(char *dst0, const char *src0, size_t len) {
+char* strncpy(char *dst0, const char *src0, size_t len) {
 
     size_t i = 0U;
 

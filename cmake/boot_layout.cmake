@@ -115,7 +115,7 @@ add_custom_command(
     VERBATIM
 )
 add_custom_target(firmware ALL DEPENDS ${BOOT_FIRMWARE_BIN})
-add_dependencies(firmware bootloader ${APP_TARGET})
+add_dependencies(firmware boot ${APP_TARGET})
 
 # ----------------------------------------------------------------------------
 # Flash target
@@ -127,7 +127,7 @@ if(STM32_PROGRAMMER_CLI)
         COMMENT "Flashing bootloader.bin at ${BOOT_BL_BASE}"
         VERBATIM
     )
-    add_dependencies(flash_boot bootloader)
+    add_dependencies(flash_boot boot)
 
     add_custom_target(flash_app
         COMMAND "${STM32_PROGRAMMER_CLI}" -c ${BOOT_PROG_CONNECT}

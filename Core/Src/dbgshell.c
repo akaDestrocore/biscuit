@@ -52,33 +52,33 @@ static const DbgShell_Cmd_t gCmdTable[] = {
   */
 void dbgShell_process(void) {
 
-    int32_t byte = dbgLogPort_read();
+    int32_t byte = dbgPort_read();
 
     while (byte >= 0) {
 
         if ('\r' == byte) {
 
-            dbgLog_printf("\r\n");
+            dbg_print("\r\n");
             dbgShell_execute();
 
         } else if (('\b' == byte) || (0x7F == byte)) {
 
             if (gLineLen > 0U) {
                 gLineLen--;
-                dbgLog_printf("\b \b");
+                dbg_print("\b \b");
             }
 
         } else if ((byte >= 0x20) && (byte <= 0x7E) && (gLineLen < (DBGSHELL_LINE_MAX - 1U))) {
 
             gLineBuff[gLineLen] = (char)byte;
             gLineLen++;
-            dbgLog_printf("%c", (int)byte);
+            dbg_print("%c", (int)byte);
 
         } else {
             // ignore LF and everything else
         }
 
-        byte = dbgLogPort_read();
+        byte = dbgPort_read();
     }
 }
 
@@ -126,11 +126,11 @@ static void dbgShell_execute(void) {
         }
 
         if (false == isFound) {
-            dbgLog_printf("unknown command '%s', try 'help'\r\n", ppArgv[0]);
+            dbg_print("unknown command '%s', try 'help'\r\n", ppArgv[0]);
         }
     }
 
-    dbgLog_printf(DBGSHELL_PROMPT);
+    dbg_print(DBGSHELL_PROMPT);
 }
 
 /**
@@ -147,7 +147,7 @@ static void cbShell_help(uint32_t argc, char *ppArgv[]) {
     (void)ppArgv;
 
     for (i = 0U; i < DBGSHELL_CMD_COUNT; i++) {
-        dbgLog_printf("  %-8s %s\r\n", gCmdTable[i].pName, gCmdTable[i].pHelp);
+        dbg_print("  %-8s %s\r\n", gCmdTable[i].pName, gCmdTable[i].pHelp);
     }
 }
 
@@ -164,7 +164,7 @@ static void cbShell_uptime(uint32_t argc, char *ppArgv[]) {
     (void)argc;
     (void)ppArgv;
 
-    dbgLog_printf("up %lu.%03lu s\r\n", (unsigned long)(tick / 1000U), (unsigned long)(tick % 1000U));
+    dbg_print("up %lu.%03lu s\r\n", (unsigned long)(tick / 1000U), (unsigned long)(tick % 1000U));
 }
 
 /**
@@ -178,10 +178,10 @@ static void cbShell_flags(uint32_t argc, char *ppArgv[]) {
     (void)argc;
     (void)ppArgv;
 
-    dbgLog_printf("pedal3=%u pwr=%u biPwr=%u monoPwr=%u bipolar=%u mono1=%u mono2=%u\r\n",
+    dbg_print("pedal3=%u pwr=%u biPwr=%u monoPwr=%u bipolar=%u mono1=%u mono2=%u\r\n",
                   (unsigned)gPedalError3, (unsigned)gPwrKoruma, (unsigned)gBiPwrKoruma, (unsigned)gMonoPwrKoruma,
                   (unsigned)gBipolarKoruma, (unsigned)gMono1Koruma, (unsigned)gMono2Koruma);
-    dbgLog_printf("highVolt=%lu page=%u plate=%lu over=%u alarmPlate=%u\r\n",
+    dbg_print("highVolt=%lu page=%u plate=%lu over=%u alarmPlate=%u\r\n",
                   (unsigned long)gHighVolt, (unsigned)gAcikSayfa, (unsigned long)gPlate,
                   (unsigned)gPlate100Overresistance, (unsigned)gAlarmPlate);
 }
@@ -201,7 +201,7 @@ static void cbShell_adc(uint32_t argc, char *ppArgv[]) {
     (void)ppArgv;
 
     for (i = 0U; i < (uint32_t)ADC_CH_COUNT; i++) {
-        dbgLog_printf("  %-8s %u\r\n", pNames[i], (unsigned)gAdc1DmaBuff[i]);
+        dbg_print("  %-8s %u\r\n", pNames[i], (unsigned)gAdc1DmaBuff[i]);
     }
 }
 
@@ -216,7 +216,7 @@ static void cbShell_reset(uint32_t argc, char *ppArgv[]) {
     (void)argc;
     (void)ppArgv;
 
-    dbgLog_printf("resetting...\r\n");
+    dbg_print("resetting...\r\n");
     HAL_Delay(20U);     // let the TX ring drain
     NVIC_SystemReset();
 }

@@ -45,7 +45,7 @@ typedef struct {
     uint8_t gcm_tag[16];                            // GCM auth tag'i
     uint8_t sha256[IMAGE_SHA256_LEN];               // Text halindeki aygıt yazılımı verileri üzerinde SHA-256
     uint8_t ecdsa_signature[IMAGE_ECDSA_SIG_LEN];   // ECDSA imza
-    char    git_sha[IMAGE_GIT_SHA_LEN];             // 8 karakterlik hexadecimal SHA + NUL
+    char    git_sha[IMAGE_GIT_SHA_LEN];             // 16 karakterlik hexadecimal SHA + NUL
     uint16_t series;                                // ilk açılışta ilklendirildi mi
     uint16_t submodel;                              // ilk açılışta ilklendirildi mi
     uint8_t  reserved[IMAGE_HDR_RESERVED_SIZE];     // Tam olarak IMAGE_HDR_SIZE byte olacak şekilde doldurma

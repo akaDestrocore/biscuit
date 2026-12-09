@@ -10,12 +10,7 @@
  * @date    2026
  */
 
-#include <stdio.h>
-#include <string.h>
-#include "bipolar.h"
-#include "core.h"
 #include "genx.h"
-#include "monopolar.h"
 #define LOG_TAG "touch"
 
 /* ============================================================
@@ -99,7 +94,7 @@ void touch_yonet(void) {
             uint16_t objName = NEXTION_TOUCH_KEY(frame.data[0], frame.data[1]);
 
             gAcikSayfa = (UI_Page_e)frame.data[0];
-            LOG_DBG("page %u comp %u %s", (unsigned)frame.data[0], (unsigned)frame.data[1],(1U == frame.data[2]) ? "down" : "up");
+            // LOG_DBG("sayfa %u nesne %u %s", (unsigned)frame.data[0], (unsigned)frame.data[1],(1U == frame.data[2]) ? "basıldı" : "bırakıldı");
 
             if (1U == frame.data[2]) {
                 if (false == genx_baskaAktifVarMi(NULL)) {
@@ -112,7 +107,7 @@ void touch_yonet(void) {
                     gMonopolarCutSes = 2U;
                 }
             } else {
-                LOG_WRN("unexpected frame: type %u code 0x%02X len %u", (unsigned)frame.type, (unsigned)frame.code, (unsigned)frame.length);
+                LOG_WRN("\x1b[1;33mbeklenmeyen bir frame: tipi %u kodu 0x%02X boyutu %u", (unsigned)frame.type, (unsigned)frame.code, (unsigned)frame.length);
                 LOG_HEX(frame.data, (frame.length < 16U) ? frame.length : 16U);
             }
         }
@@ -296,11 +291,13 @@ static void touch_basmaOlayi(uint16_t objName) {
             if (PEDAL_MONO1 == gSeciliPedal) {
                 
                 gSeciliPedal = PEDAL_NONE;
+                LOG_DBG("monopolar1 pedal seçimi kaldırıldı");
                 (void)genx_sendCmd("S1_anasayfa.p4.pic=6");
             
             } else {
                 
                 (void)genx_sendCmd("S1_anasayfa.p4.pic=0");
+                LOG_DBG("monopolar1 pedal seçildi");
                 touch_tumPedalKapat(PEDAL_MONO1);
             }
             break;
@@ -308,13 +305,14 @@ static void touch_basmaOlayi(uint16_t objName) {
 
         case S1__MONO2_PEDAL_BUTTON: {
             if (PEDAL_MONO2 == gSeciliPedal) {
-                
+                LOG_DBG("monopolar2 pedal seçimi kaldırıldı");
                 gSeciliPedal = PEDAL_NONE;
                 (void)genx_sendCmd("S1_anasayfa.p5.pic=6");
             
             } else {
 
                 (void)genx_sendCmd("S1_anasayfa.p5.pic=0");
+                LOG_DBG("monopolar2 pedal seçildi");
                 touch_tumPedalKapat(PEDAL_MONO2);
             }
             break;
@@ -325,6 +323,7 @@ static void touch_basmaOlayi(uint16_t objName) {
             if (PEDAL_BIPOLAR1 == gSeciliPedal) {
                 
                 gSeciliPedal = PEDAL_NONE;
+                LOG_DBG("bipolar1 pedal seçimi kaldırıldı");
                 (void)genx_sendCmd("S1_anasayfa.p6.pic=5");
                 touch_bipolarRoleUygula();
             
@@ -341,7 +340,8 @@ static void touch_basmaOlayi(uint16_t objName) {
                 if ((NULL != pModBilgi) && (BIPOLAR_TRIGGER_HAND == pModBilgi->trigger) && (false == pModBilgi->ligature_mu)) {
                     
                     gBipolar1Coag.runtime.user_mode = BIPOLAR_STD_COAGMODE_STANDARD;
-                    touch_polGuncelle();
+                    bipolar_polHesap(&gBipolar1Coag);
+                    LOG_WRN("\x1b[1;33mhand modları pedal seçili iken çalışmaz\x1b[0m");
                     (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "S13_b1_cog_mod.USER_MODE.val=", (int16_t)BIPOLAR_STD_COAGMODE_STANDARD);
                     (void)genx_sendCmd("S1_anasayfa.p20.pic=52");
                 }
@@ -354,11 +354,12 @@ static void touch_basmaOlayi(uint16_t objName) {
             if (PEDAL_BIPOLAR2 == gSeciliPedal) {
 
                 gSeciliPedal = PEDAL_NONE;
+                LOG_DBG("bipolar2 pedal seçimi kaldırıldı");
                 (void)genx_sendCmd("S1_anasayfa.p7.pic=5");
                 touch_bipolarRoleUygula();
 
             } else {
-                
+                LOG_DBG("bipolar2 pedal seçildi");
                 (void)genx_sendCmd("S1_anasayfa.p7.pic=4");
                 touch_tumPedalKapat(PEDAL_BIPOLAR2);
             }
@@ -491,9 +492,8 @@ static void touch_basmaOlayi(uint16_t objName) {
         case S12__OK_BUTTON: {
             
             (void)genx_getVarRetry(&gBipolar1Cut.runtime.user_mode, gBipolar1Cut.pCfg->pModeGetCmd, sizeof(gBipolar1Cut.runtime.user_mode));
-    
+            
             if (true == bipolar_modKontrol(&gBipolar1Cut)) {
-                
                 touch_varsayilanModYaz(gBipolar1Cut.pCfg->pModeGetCmd, gBipolar1Cut.pCfg->varsayilan_mod);
                 return;
             }
@@ -508,7 +508,6 @@ static void touch_basmaOlayi(uint16_t objName) {
                 (void)genx_getVarRetry(&gBipolar2Cut.runtime.user_mode, gBipolar2Cut.pCfg->pModeGetCmd, sizeof(gBipolar2Cut.runtime.user_mode));
         
                 if (true == bipolar_modKontrol(&gBipolar2Cut)) {
-                    
                     touch_varsayilanModYaz(gBipolar2Cut.pCfg->pModeGetCmd, gBipolar2Cut.pCfg->varsayilan_mod);
                     return;
                 }
@@ -524,7 +523,6 @@ static void touch_basmaOlayi(uint16_t objName) {
             (void)genx_getVarRetry(&gBipolar1Coag.runtime.user_mode, gBipolar1Coag.pCfg->pModeGetCmd, sizeof(gBipolar1Coag.runtime.user_mode));
     
             if (true == bipolar_modKontrol(&gBipolar1Coag)) {
-                
                 touch_varsayilanModYaz(gBipolar1Coag.pCfg->pModeGetCmd, gBipolar1Coag.pCfg->varsayilan_mod);
                 return;
             }
@@ -540,7 +538,6 @@ static void touch_basmaOlayi(uint16_t objName) {
                 (void)genx_getVarRetry(&gBipolar2Coag.runtime.user_mode, gBipolar2Coag.pCfg->pModeGetCmd, sizeof(gBipolar2Coag.runtime.user_mode));
         
                 if (true == bipolar_modKontrol(&gBipolar2Coag)) {
-                    
                     touch_varsayilanModYaz(gBipolar2Coag.pCfg->pModeGetCmd, gBipolar2Coag.pCfg->varsayilan_mod);
                     return;
                 }
@@ -552,7 +549,7 @@ static void touch_basmaOlayi(uint16_t objName) {
         }
 
         case S31__OK_BUTTON: {
-            // Mono2'nin endocut sayfası bu değil
+            
             if ( ((MONOPOLAR_CUTMODE_POLYPECTOMY == gMono1Cut.runtime.user_mode) && (true == genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY))) \
                 || ((MONOPOLAR_CUTMODE_PAPILLOTOMES == gMono1Cut.runtime.user_mode) && (true == genx_modEtkinMi(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES))) ) {
                 
@@ -560,8 +557,9 @@ static void touch_basmaOlayi(uint16_t objName) {
                 (void)genx_getVarRetry(&gEndoCoagKademe, "get S31_endo_ayar.COAG_KADEME.val", sizeof(gEndoCoagKademe));
                 (void)genx_getVarRetry(&gEndoCutSure, "get S31_endo_ayar.CUT_SURE.val", sizeof(gEndoCutSure));
                 (void)genx_getVarRetry(&gEndoCoagSure, "get S31_endo_ayar.COAG_SURE.val", sizeof(gEndoCoagSure));
-               
+
                 monopolar_endoHesap(&gMono1Cut);
+                LOG_DBG("%s için seçilen mod: %lu", gMono1Cut.pCfg->pName,(unsigned long)gMono1Cut.runtime.user_mode);
                 (void)genx_setPage(UI_PAGE_MAIN);
             }
 
@@ -603,6 +601,7 @@ static void touch_basmaOlayi(uint16_t objName) {
                 gMonopolarCutSes = 1U;
                 gVolumeData++;
                 touch_sesUygula(gVolumeData);
+                LOG_DBG("SES +");
                 (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "S25_ses_ayar.j0.val=", (int16_t)(gVolumeData * 25U));
             }
             break;
@@ -614,6 +613,7 @@ static void touch_basmaOlayi(uint16_t objName) {
                 gMonopolarCutSes = 1U;
                 gVolumeData--;
                 touch_sesUygula(gVolumeData);
+                LOG_DBG("SES -");
                 (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), "S25_ses_ayar.j0.val=", (int16_t)(gVolumeData * 25U));
             }
             break;
@@ -639,7 +639,7 @@ static void touch_basmaOlayi(uint16_t objName) {
         }
 
         default: {
-            LOG_DBG("Unhandled touch object 0x%04X", (unsigned)objName);
+            LOG_DBG("Dokunan nesne bilinmiyor 0x%04X", (unsigned)objName);
             break;
         }
     }
@@ -663,24 +663,28 @@ static void touch_tumPedalKapat(Pedal_e haric) {
             case PEDAL_MONO1: {
                 
                 (void)genx_sendCmd("S1_anasayfa.p4.pic=6");
+                LOG_DBG("mono1 pedalı açığa alındı");
                 break;
             }
 
             case PEDAL_MONO2: {
                 
                 (void)genx_sendCmd("S1_anasayfa.p5.pic=6");
+                LOG_DBG("mono2 pedalı açığa alındı");
                 break;
             }
 
             case PEDAL_BIPOLAR1: {
                 
                 (void)genx_sendCmd("S1_anasayfa.p6.pic=5");
+                LOG_DBG("bipolar1 pedalı açığa alındı");
                 break;
             }
 
             case PEDAL_BIPOLAR2: {
                 
                 (void)genx_sendCmd("S1_anasayfa.p7.pic=5");
+                LOG_DBG("bipolar2 pedalı açığa alındı");
                 break;
             }
 
@@ -704,7 +708,8 @@ static void touch_tumPedalKapat(Pedal_e haric) {
 static void touch_monoWattOk(Monopolar_Handle_t *pH) {
 
     (void)genx_getVarRetry(&pH->runtime.user_watt, pH->pCfg->pWattGetCmd, sizeof(pH->runtime.user_watt));
-    touch_polGuncelle();
+    monopolar_polHesap(pH);
+    LOG_DBG("%s için seçilen değer: %lu", pH->pCfg->pName,(unsigned long)pH->runtime.user_watt);
     (void)genx_sendCmd(pH->pCfg->pMainSetCmd);
     (void)genx_setPage(UI_PAGE_MAIN);
 }
@@ -741,16 +746,18 @@ static void touch_monoModOk(Monopolar_Handle_t *pH) {
     (void)genx_getVarRetry(&pH->runtime.user_mode, pH->pCfg->pModeGetCmd, sizeof(pH->runtime.user_mode));
 
     if (true == monopolar_modKontrol(pH)) {
-        
         touch_varsayilanModYaz(pH->pCfg->pModeGetCmd, pH->pCfg->varsayilan_mod);
         return;
     }
-    
-    touch_polGuncelle();
+
+    monopolar_polHesap(pH);
 
     if ((pH->runtime.user_watt > 0U) && (pH->runtime.user_watt <= genx_modeMaxWatt(&pH->runtime.op, pH->runtime.user_mode))) {
+        LOG_DBG("%s için seçilen mod: %lu", pH->pCfg->pName, (unsigned long)pH->runtime.user_mode);
         (void)genx_setPage(UI_PAGE_MAIN);
     }
+    LOG_ERR_IF((pH->runtime.user_watt == 0U) || (pH->runtime.user_watt > genx_modeMaxWatt(&pH->runtime.op, pH->runtime.user_mode)), "\x1b[1;31m%lu. mod için W değeri %lu değeri geçmemeli\x1b[0m", 
+    (unsigned long)pH->runtime.user_mode, (unsigned long)genx_modeMaxWatt(&pH->runtime.op, pH->runtime.user_mode));
 }
 
 /**
@@ -774,7 +781,7 @@ static void touch_veriKayitOku(void) {
 
     Nextion_Status_e status;
 
-    LOG_INF("Restoring %u settings from display EEPROM", (unsigned)VAR_COUNT);
+    LOG_INF("Ekranın EEPROM'undan %u değişken yüklenmekte", (unsigned)VAR_COUNT);
 
     for (uint8_t i = 0U; i < VAR_COUNT; i++) {
         const Get_Eeprom_t *pAdim = &gSaveSteps[i];
@@ -790,7 +797,7 @@ static void touch_veriKayitOku(void) {
     }
 
     (void)genx_sendCmd("S0_acilma.t1.txt=\"OK\"");
-    LOG_OK("Settings restored from display");
+    LOG_OK("Değişkenler ekrandan yüklendi!");
 
     // Kayıtlı mod bu kanalda kapalıysa varsayılana dönülür
     touch_modDogrula();
@@ -887,7 +894,8 @@ static void touch_modDogrula(void) {
 static void touch_bipolarWattOk(Bipolar_Handle_t *pH) {
 
     (void)genx_getVarRetry(&pH->runtime.user_watt, pH->pCfg->pWattGetCmd, sizeof(pH->runtime.user_watt));
-    touch_polGuncelle();
+    bipolar_polHesap(pH);
+    LOG_DBG("%s için seçilen değer: %lu", pH->pCfg->pName,(unsigned long)pH->runtime.user_watt);
     (void)genx_sendCmd(pH->pCfg->pMainSetCmd);
     (void)genx_setPage(UI_PAGE_MAIN);
 }
@@ -904,8 +912,12 @@ static void touch_bipolarSayfaDonus(const Bipolar_Handle_t *pH) {
     }
 
     if ((pH->runtime.user_watt > 0U) && (pH->runtime.user_watt <= genx_modeMaxWatt(&pH->runtime.op, pH->runtime.user_mode))) {
+        LOG_DBG("%s için seçilen mod: %lu", pH->pCfg->pName, (unsigned long)pH->runtime.user_mode);
         (void)genx_setPage(UI_PAGE_MAIN);
     }
+    LOG_ERR_IF((pH->runtime.user_watt == 0U) || (pH->runtime.user_watt > genx_modeMaxWatt(&pH->runtime.op, pH->runtime.user_mode)), "\x1b[1;31m%lu. mod için W değeri %lu değeri geçmemeli\x1b[0m", 
+    (unsigned long)pH->runtime.user_mode, (unsigned long)genx_modeMaxWatt(&pH->runtime.op, pH->runtime.user_mode));
+
 }
 
 /**
@@ -941,7 +953,6 @@ static void touch_bipolarRoleUygula(void) {
     
     } else if (PEDAL_BIPOLAR2 == gSeciliPedal) {
         pAktif = &gBipolar2Coag;
-    
     } else if (PEDAL_BIPOLAR1 == gSeciliPedal) {
         pAktif = &gBipolar1Coag;
     
@@ -950,6 +961,7 @@ static void touch_bipolarRoleUygula(void) {
     }
 
     if (NULL != pAktif) {
+        LOG_DBG("bipolar hand çıkış sahibi -> %s", pAktif->pCfg->pName);
         pModBilgi = bipolar_modBul(pAktif->pCfg->function, pAktif->runtime.user_mode);
 
         if (NULL != pModBilgi) {
@@ -961,6 +973,7 @@ static void touch_bipolarRoleUygula(void) {
     gBipolarHand = (NULL != gBipolarHandSahibi) ? 1U : 0U;
     gLigasureStart = (true == ligature) ? 1U : 0U;
     gBipolarAutoStop = (true == autostop) ? 1U : 0U;
+    LOG_DBG("hand=%u, ligature=%u, autostop=%u", (unsigned int)gBipolarHand, (unsigned int)gLigasureStart, (unsigned int)gBipolarAutoStop);
 
     HAL_GPIO_WritePin(HAND_RELAY_GPIO_Port, HAND_RELAY_Pin, (1U == gBipolarHand) ? GPIO_PIN_SET : GPIO_PIN_RESET);
     HAL_GPIO_WritePin(LIGASURE_R1_GPIO_Port, LIGASURE_R1_Pin | LIGASURE_R2_Pin | LIGASURE_R3_Pin, (true == ligature) ? GPIO_PIN_SET : GPIO_PIN_RESET);
@@ -1009,14 +1022,26 @@ static void touch_bipolarCoagModUygula(Bipolar_Handle_t *pH) {
 static void touch_varsayilanModYaz(const char *pVar, uint32_t varsayilanMod) {
 
     char varsayilanModStr[64];
+    size_t len = strlen(pVar);
 
-    // = ve \0 için 2 bayt
-    if ((strlen(pVar) + 2U) <= sizeof(varsayilanModStr)) {
+    // '=' ve '\0' için 2 bayt
+    if ((len + 2U) <= sizeof(varsayilanModStr)) {
 
-        (void)snprintf(varsayilanModStr, sizeof(varsayilanModStr), "%s=", pVar);
+        (void)memcpy(varsayilanModStr, pVar, len);
+        varsayilanModStr[len] = '=';
+        varsayilanModStr[len + 1U] = '\0';
         (void)genx_sendNum(gNumBuff, sizeof(gNumBuff), varsayilanModStr, (int16_t)varsayilanMod);
+
+#if defined(DEBUG)
+        if ((pVar != gBipolar1Coag.pCfg->pModeGetCmd) && (pVar != gBipolar2Coag.pCfg->pModeGetCmd)) {
+            LOG_WRN_IF(BIPOLAR_STD_COAGMODE_START != varsayilanMod, "\x1b[1;33mMod %lu bu modelde(*_%lu) mevcut değildir. Yerine varsayılan atandı!\x1b[0m", 
+            (unsigned long)varsayilanMod, (unsigned long)(*(const Image_Hdr_t *)APP_ADDR).submodel);
+        }
+#endif /* DEBUG */
+        
     }
 }
+
 
 /**
   * @brief Kayıtlı hand tetikli autostart COAG modunu kanalın varsayılan moduna döndürür
@@ -1034,6 +1059,7 @@ static void touch_autoStartIptal(Bipolar_Handle_t *pH, const char *pCmd) {
 
             pH->runtime.user_mode = pH->pCfg->varsayilan_mod;
             touch_varsayilanModYaz(pH->pCfg->pModeGetCmd, pH->pCfg->varsayilan_mod);
+            LOG_WRN("\x1b[1;33mAutostop modu varsayılan ile değiştirildi.\x1b[0m");
 
             if (NULL != pCmd) {
                 (void)genx_sendCmd(pCmd);

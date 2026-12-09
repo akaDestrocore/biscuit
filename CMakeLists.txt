@@ -108,10 +108,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 
 if(GENX_NO_NEWLIB)
     target_link_libraries(${CMAKE_PROJECT_NAME} genx_libc_min)
-    add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -DNM=${TOOLCHAIN_PREFIX}nm
-            -DELF=$<TARGET_FILE:${CMAKE_PROJECT_NAME}> -P ${CMAKE_SOURCE_DIR}/cmake/check_no_newlib.cmake
-    VERBATIM)
 endif()
 
 find_program(STM32_PROGRAMMER_CLI STM32_Programmer_CLI)

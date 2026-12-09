@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "bipolar.h"
+#include "dbglog.h"
 #include "genx.h"
 #include "nextion.h"
 /* USER CODE END Includes */
@@ -72,7 +73,10 @@ static void MX_TIM2_Init(void);
 static void MX_TIM13_Init(void);
 static void MX_TIM14_Init(void);
 static void MX_TIM5_Init(void);
+
+#if defined(DEBUG)
 static void MX_USART1_UART_Init(void);
+#endif
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -82,7 +86,6 @@ static void MX_USART1_UART_Init(void);
 
  
 #if defined(DEBUG)
-
 static char gNextionLastErrCmd[NEXTION_CMD_MAX_LEN + 1U];
 static uint32_t gNextionErrRepeat = 0U;
 
@@ -93,63 +96,63 @@ static const char *nextionDbg_respName(uint8_t code) {
     switch (code) {
 
         case NEXTION_RESP_INVALID_INSTR: { 
-			pName = "Invalid Instruction"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_INVALID_CMP_ID: { 
-			pName = "Invalid Component ID"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_INVALID_PAGE_ID: { 
-			pName = "Invalid Page ID"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_INVALID_PIC_ID: { 
-			pName = "Invalid Picture ID"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_INVALID_FONT_ID: { 
-			pName = "Invalid Font ID"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_INVALID_VAR: { 
-			pName = "Invalid Variable name or attribute"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_INVALID_VAR_OP: { 
-			pName = "Invalid Variable Operation"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_ASSIGN_FAIL: { 
-			pName = "Assignment failed to assign"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_PARAM_CNT_INVALID: { 
-			pName = "Invalid Quantity of Parameters"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_VAR_TOO_LONG: { 
-			pName = "Variable name too long"; 
-			break; 
-		}
-        
-		case NEXTION_RESP_SERIAL_BUF_OVF: { 
-			pName = "Serial Buffer Overflow"; 
-			break; 
-		}
+            pName = "Invalid Instruction";
+            break;
+        }
+            
+        case NEXTION_RESP_INVALID_CMP_ID: { 
+            pName = "Invalid Component ID";
+            break;
+        }
+            
+        case NEXTION_RESP_INVALID_PAGE_ID: { 
+            pName = "Invalid Page ID";
+            break;
+        }
+            
+        case NEXTION_RESP_INVALID_PIC_ID: { 
+            pName = "Invalid Picture ID";
+            break;
+        }
+            
+        case NEXTION_RESP_INVALID_FONT_ID: { 
+            pName = "Invalid Font ID";
+            break;
+        }
+            
+        case NEXTION_RESP_INVALID_VAR: { 
+            pName = "Invalid Variable name or attribute";
+            break;
+        }
+            
+        case NEXTION_RESP_INVALID_VAR_OP: { 
+            pName = "Invalid Variable Operation";
+            break;
+        }
+            
+        case NEXTION_RESP_ASSIGN_FAIL: { 
+            pName = "Assignment failed to assign";
+            break;
+        }
+            
+        case NEXTION_RESP_PARAM_CNT_INVALID: { 
+            pName = "Invalid Quantity of Parameters";
+            break;
+        }
+            
+        case NEXTION_RESP_VAR_TOO_LONG: { 
+            pName = "Variable name too long";
+            break;
+        }
+            
+        case NEXTION_RESP_SERIAL_BUF_OVF: {
+            pName = "Serial Buffer Overflow";
+            break;
+        }
 
-        default: { 
-			break; 
-		}
+        default: {
+            break;
+        }
     }
 
     return pName;
@@ -168,14 +171,13 @@ static void cbNextion_error(Nextion_Status_e status, uint8_t respCode, const cha
     if ((0U == gNextionErrRepeat) || (0U == (gNextionErrRepeat % 200U))) {
 
         if (NEXTION_STATUS_TIMEOUT == status) {
-            LOG_WRN("display: no ACK for '%s' (repeat %lu)", pCmd, (unsigned long)gNextionErrRepeat);
+            LOG_WRN("\x1b[1;33mekran: '%s' için ACK gelmedi (%lu tekrar)\x1b[0m", pCmd, (unsigned long)gNextionErrRepeat);
         } else {
-            LOG_ERR("display: NACK 0x%02X (%s) for '%s' (repeat %lu)",
-                    (unsigned)respCode, nextionDbg_respName(respCode), pCmd, (unsigned long)gNextionErrRepeat);
+            LOG_ERR("\x1b[1;30mekran: '%s' için NACK 0x%02X (%s) (%lu tekrar)\x1b[0m", pCmd, (unsigned)respCode, nextionDbg_respName(respCode), 
+                (unsigned long)gNextionErrRepeat);
         }
     }
 }
-
 #endif /* DEBUG */
 
 /**
@@ -219,6 +221,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *pHtim) {
         if (gBeepTick < 25U) {
             HAL_GPIO_WritePin(ALARM_PWM_S_GPIO_Port, ALARM_PWM_S_Pin, GPIO_PIN_SET);
         }
+
         else {
             HAL_GPIO_WritePin( ALARM_PWM_S_GPIO_Port, ALARM_PWM_S_Pin, GPIO_PIN_RESET);
         }
@@ -226,41 +229,41 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *pHtim) {
 		
     if ((TIM5 == pHtim->Instance) && (true == genx_endoEtkinMi())) {
 
-      Monopolar_Handle_t *pH = gEndoMutex;
+        Monopolar_Handle_t *pH = gEndoMutex;
 
-      if ((NULL != pH) && (1U == pH->runtime.op.start)) {
+        if ((NULL != pH) && (1U == pH->runtime.op.start)) {
 
-        float cutWatt = gEndoCutWattPol;
-        float coagWatt = gEndoCoagWattPol;
-        uint32_t cutTicks = gEndoCutTicks;
-        uint8_t say = gEndoCutSay;
-        float dacVal;
+          float cutWatt = gEndoCutWattPol;
+          float coagWatt = gEndoCoagWattPol;
+          uint32_t cutTicks = gEndoCutTicks;
+          uint8_t say = gEndoCutSay;
+          float dacVal;
 
-        say++;
-        if (say <= cutTicks) {
+          say++;
+          if (say <= cutTicks) {
 
-          dacVal = ((0.000022f * cutWatt * cutWatt * cutWatt) - (0.0205f * cutWatt * cutWatt) + (10.25f * cutWatt) + 287.0f);
-          dacVal /= 10.0f;
+              dacVal = ((0.000022f * cutWatt * cutWatt * cutWatt) - (0.0205f * cutWatt * cutWatt) + (10.25f * cutWatt) + 287.0f);
+              dacVal /= 10.0f;
 
-          genx_dacUygula(dacVal);
-        }
+              genx_dacUygula(dacVal);
+          }
 
-        if (say > cutTicks) {
-          __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 108U);
-          HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
+          if (say > cutTicks) {
+              __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 108U);
+              HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
 
-          dacVal = ((0.000075f * coagWatt * coagWatt * coagWatt) - (0.0212f * coagWatt * coagWatt) + (3.2617f * coagWatt) + 34.4f);
+              dacVal = ((0.000075f * coagWatt * coagWatt * coagWatt) - (0.0212f * coagWatt * coagWatt) + (3.2617f * coagWatt) + 34.4f);
 
-          genx_dacUygula(dacVal);
-        }
+              genx_dacUygula(dacVal);
+          }
 
-        if (say >= (gEndoCoagTimer + cutTicks)) {
-          
-          say = 0U;
-          HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
-        }
+          if (say >= (gEndoCoagTimer + cutTicks)) {
+            
+              say = 0U;
+              HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);
+          }
 
-        gEndoCutSay = say;
+          gEndoCutSay = say;
       }
     }
 }
@@ -280,38 +283,41 @@ int main(void)
   /* MCU Configuration--------------------------------------------------------*/
 
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
-  HAL_Init();
+    HAL_Init();
 
   /* USER CODE BEGIN Init */
 
   /* USER CODE END Init */
 
   /* Configure the system clock */
-  SystemClock_Config();
+    SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
 
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
-  MX_GPIO_Init();
-  MX_DMA_Init();
-  MX_ADC1_Init();
-  MX_TIM9_Init();
-  MX_DAC_Init();
-  MX_TIM4_Init();
-  MX_TIM2_Init();
-  MX_TIM13_Init();
-  MX_TIM14_Init();
-  MX_TIM5_Init();
-  MX_USART1_UART_Init();
+    MX_GPIO_Init();
+    MX_DMA_Init();
+    MX_ADC1_Init();
+    MX_TIM9_Init();
+    MX_DAC_Init();
+    MX_TIM4_Init();
+    MX_TIM2_Init();
+    MX_TIM13_Init();
+    MX_TIM14_Init();
+    MX_TIM5_Init();
+#if defined(DEBUG)
+    MX_USART1_UART_Init();
+    dbg_init();
+    dbg_printBanner();
+#endif
   /* USER CODE BEGIN 2 */
-	  LOG_INIT();
 
     if (true == genx_initConfig()) {
-        LOG_OK("GENX%u: Ref %u.%u", (unsigned)gSeri, (unsigned)gRefNo, (unsigned)gRefNo);
+        LOG_OK("GENX%u: Ref %u.%u", (unsigned)gSeri, (unsigned)gSeri, (unsigned)gRefNo);
     } else {
-        LOG_ERR("MODEL GEÇERSİZ");
+        LOG_ERR("\x1b[1;30mMODEL GEÇERSİZ\x1b[0m");
     }
 
     HAL_TIM_PWM_Stop(&htim13, TIM_CHANNEL_1);
@@ -352,29 +358,29 @@ int main(void)
     genx_dacUygula(10.0f);
 
     // NEXTION ilklendirme
-    #if defined(DEBUG)
+#if defined(DEBUG)
     	nextion_setErrorCallback(cbNextion_error);
-	#endif
+#endif
 
     LOG_INF("Ekran: @ USART3, bkcmd yanıtı bekleniyor...");
     NEXTION_Init();
     LOG_OK("Ekran: hazır");
 
     if (HAL_OK == HAL_ADC_Start_DMA(&hadc1, (uint32_t *)gAdc1DmaBuff, ADC_CH_COUNT)) {
-        LOG_OK("ADC: DMA started (%u channels)", (unsigned)ADC_CH_COUNT);
+        LOG_OK("ADC: DMA başlatıldı (%u kanal)", (unsigned)ADC_CH_COUNT);
     } else {
-        LOG_ERR("ADC: DMA start failed");
+        LOG_ERR("\x1b[1;30mADC: DMA başlatılamadı\x1b[0m");
     }
 
 	selftest();
 
     monopolar_init();
     bipolar_init();
-	LOG_OK("İlklendirme tamamlandı, ana döngüye giriliyor");
+	  LOG_OK("İlklendirme tamamlandı, ana döngüye giriliyor");
 
     while (1)
     {
-		    LOG_LOOP();
+		    // dbg_loopMonitor();
         alarm_yonet();
         nextion_process();
         plate_yonet();
@@ -841,6 +847,7 @@ static void MX_TIM14_Init(void)
 
 }
 
+#if defined(DEBUG)
 /**
   * @brief USART1 Initialization Function
   * @param None
@@ -873,6 +880,7 @@ static void MX_USART1_UART_Init(void)
   /* USER CODE END USART1_Init 2 */
 
 }
+#endif
 
 /**
   * Enable DMA controller clock

@@ -24,14 +24,14 @@ typedef enum {
 #if defined(DEBUG)
 static const char *selftest_stageName(Bist_State_e stage) {
 
-    const char *pName = "Bipolar board (E-16)";
+    const char *pName = "Bipolar board";
 
     if (BIST_PWR_SUPPLY == stage) {
 
-        pName = "power supply (E-14)";
+        pName = "Power supply";
     } else if (BIST_MONO_BOARD == stage) {
         
-        pName = "monopolar board (E-15)";
+        pName = "Monopolar board";
     } else {
         // bipolar
     }
@@ -53,7 +53,7 @@ void selftest(void) {
     bool basladi = false;
     uint32_t baslangicTick = HAL_GetTick();
 
-    LOG_INF("Selftest started");
+    LOG_INF("Selftest başladı");
 
     while (BIST_OK != durum) {
         if ((HAL_GetTick() - baslangicTick) >= 1U) {
@@ -91,7 +91,7 @@ void selftest(void) {
                 gecikme = 0U;
 
                 if (gHighVolt <= esik) {
-                    LOG_ERR("%s FAILED: adc=%lu <= limit %lu, system halted",
+                    LOG_ERR("\x1b[1;30m%s HATA: ADC=%lu <= limit %lu, sistem sonlandırıldı\x1b[0m",
                     selftest_stageName(durum), (unsigned long)gHighVolt, (unsigned long)esik);
                     gDusukOncelikAlarm = 1U;
                     gAcikSayfa = UI_PAGE_ERROR;
@@ -109,7 +109,7 @@ void selftest(void) {
                     }               // GCOVR_EXCL_STOP
                 }
 
-                LOG_OK("%s passed (ADC=%lu > %lu)", selftest_stageName(durum), (unsigned long)gHighVolt, (unsigned long)esik);
+                LOG_OK("%s geçti (ADC=%lu > %lu)", selftest_stageName(durum), (unsigned long)gHighVolt, (unsigned long)esik);
 
                 if (BIST_PWR_SUPPLY == durum) {
                     durum = BIST_MONO_BOARD;
@@ -120,7 +120,7 @@ void selftest(void) {
                     HAL_GPIO_WritePin(BIPOLAR_ON_R_GPIO_Port, BIPOLAR_ON_R_Pin | PWR_ON_R_Pin, GPIO_PIN_RESET);
                     genx_dacUygula((float)0.0f);
                     durum = BIST_OK;
-                    LOG_OK("Selftest complete!");
+                    LOG_OK("Selftest geçti!");
                 }
             }
         }
