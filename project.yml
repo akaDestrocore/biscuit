@@ -15,7 +15,7 @@
 
   # optional features. If you don't need them, keep them turned off for performance
   :use_mocks: TRUE
-  :use_test_preprocessor: :tests  # options are :none, :mocks, :tests, or :all
+  :use_test_preprocessor: :all  # options are :none, :mocks, :tests, or :all
   :use_backtrace: :gdb          # options are :none, :simple, or :gdb
 
   # tweak the way ceedling handles automatic tasks
@@ -143,8 +143,6 @@
     - TEST # Simple list option to add symbol 'TEST' to compilation of all files in all test executables
     - STM32F407xx
     - USE_HAL_DRIVER
-    - REF_203
-    - POWER_400W
   :release: []
 
   # Enable to inject name of a test as a unique compilation symbol into its respective executable build. 

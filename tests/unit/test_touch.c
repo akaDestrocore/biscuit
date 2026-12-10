@@ -21,6 +21,7 @@
 #include "mock_nextion.h"
 #include "mock_monopolar.h"
 #include "mock_bipolar.h"
+#include "model_setup.h"
 
 /* =========================================================================
  * touch.c'nin beklediği değişkenler
@@ -56,14 +57,8 @@ uint8_t gLigasureStart;
 uint8_t gBipolarAutoStop;
 uint8_t gAutoStop2;
 uint8_t gBipolarHand;
-
-#if (0 != BIPOLAR2_CUT_MASK)
 Bipolar_Handle_t gBipolar2Cut;
-#endif
-
-#if (0 != BIPOLAR2_COAG_MASK)
 Bipolar_Handle_t gBipolar2Coag;
-#endif
 
 /* =========================================================================
  * Özel değişkenler
@@ -73,7 +68,6 @@ Bipolar_Handle_t gBipolar2Coag;
 static const Monopolar_Config_t gTestMonoCutCfg = {
     .function = MONOPOLAR_ISLEV_CUT,
     .varsayilan_mod = MONOPOLAR_CUTMODE_CUT,
-    .max_watt = 400U,
     .pWattGetCmd = "S2_m1_cut_watt.USER_VALUE.val",
     .pModeGetCmd = "S3_m1_cut_mod.USER_MODE.val",
     .pMainSetCmd = "S1_anasayfa.n0.val=S2_m1_cut_watt.USER_VALUE.val"
@@ -82,7 +76,6 @@ static const Monopolar_Config_t gTestMonoCutCfg = {
 static const Monopolar_Config_t gTestMonoCoagCfg = {
     .function = MONOPOLAR_ISLEV_COAG,
     .varsayilan_mod = MONOPOLAR_COAGMODE_CONTACT,
-    .max_watt = 120U,
     .pWattGetCmd = "S4_m1_cog_watt.USER_VALUE.val",
     .pModeGetCmd = "S5_m1_cog_mod.USER_MODE.val",
     .pMainSetCmd = "S1_anasayfa.n1.val=S4_m1_cog_watt.USER_VALUE.val"
@@ -107,7 +100,6 @@ static const Bipolar_Config_t gTestBipolarCoagCfg = {
 static const Bipolar_ModeInfo_t gModeStd = {
     .function = BIPOLAR_ISLEV_COAG,
     .trigger = BIPOLAR_TRIGGER_PEDAL,
-    .max_watt = 400U,
     .stop_high = 0U,
     .ligature_mu = false
 };
@@ -115,7 +107,6 @@ static const Bipolar_ModeInfo_t gModeStd = {
 static const Bipolar_ModeInfo_t gModeLigature = {
     .function = BIPOLAR_ISLEV_COAG,
     .trigger = BIPOLAR_TRIGGER_HAND,
-    .max_watt = 400U,
     .stop_high = 550U,
     .stop_low = 450U,
     .ligature_mu = true
@@ -124,7 +115,6 @@ static const Bipolar_ModeInfo_t gModeLigature = {
 static const Bipolar_ModeInfo_t gModeHand = {
     .function = BIPOLAR_ISLEV_COAG,
     .trigger = BIPOLAR_TRIGGER_HAND,
-    .max_watt = 400U,
     .stop_high = 0U,
     .ligature_mu = false
 };
@@ -135,6 +125,8 @@ static uint8_t gAlarmPlateSeen = 0xFFU;
 static Nextion_Frame_t gTestFrame;
 
 static const char gLongModeCmd[] = "S1000_cok_uzun_test_sayfasi_ismi.COK_UZUN_OBJE_ISMI.USER_MODE.val";
+
+static uint32_t gFakeMaxWatt = 400U;
 
 /* =========================================================================
  * Yardımcı fonksiyonlar
@@ -226,6 +218,7 @@ static void ignoreHelperCalls(const Bipolar_ModeInfo_t *pModeInfo) {
     bipolar_polHesap_Ignore();
     monopolar_endoHesap_Ignore();
     bipolar_modBul_IgnoreAndReturn(pModeInfo);
+    genx_endoEtkinMi_IgnoreAndReturn(false);
 }
 
 /**
@@ -282,6 +275,52 @@ static Nextion_Status_e cbNextionGetVarBlocking(void *pContent, const char *pCmd
     return status;
 }
 
+/**
+ * @brief Tüm kanalların REF_203 mod maskelerini ve gerçek başlangıç modlarını
+ * yazar
+ * @retval None
+ */
+static void applyModelMasks(void) {
+
+    gMono1Cut.runtime.op.mode_mask = REF203_MONO1_CUT;
+    gMono1Coag.runtime.op.mode_mask = REF203_MONO_COAG;
+    gMono2Cut.runtime.op.mode_mask = REF203_MONO2_CUT;
+    gMono2Coag.runtime.op.mode_mask = REF203_MONO_COAG;
+    gBipolar1Cut.runtime.op.mode_mask = REF203_BIP_CUT;
+    gBipolar1Coag.runtime.op.mode_mask = REF203_BIP1_COAG;
+    gBipolar2Cut.runtime.op.mode_mask = REF203_BIP_CUT;
+    gBipolar2Coag.runtime.op.mode_mask = REF203_BIP2_COAG;
+
+    gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_CUT;
+    gMono1Coag.runtime.user_mode = MONOPOLAR_COAGMODE_CONTACT;
+    gMono2Cut.runtime.user_mode = MONOPOLAR_CUTMODE_CUT;
+    gMono2Coag.runtime.user_mode = MONOPOLAR_COAGMODE_CONTACT;
+    gBipolar1Cut.runtime.user_mode = BIPOLAR_CUTMODE_CUTTING;
+    gBipolar1Coag.runtime.user_mode = BIPOLAR_STD_COAGMODE_STANDARD;
+    gBipolar2Cut.runtime.user_mode = BIPOLAR_CUTMODE_CUTTING;
+    gBipolar2Coag.runtime.user_mode = BIPOLAR_SEAL_COAGMODE_LIGATION;
+}
+
+/**
+ * @brief genx_modeMaxWatt() için CMock callback'i. Mod kapalıysa 0, açıksa
+ * gFakeMaxWatt döner
+ * @param pCh Kanalın ortak yapısı
+ * @param modeId Mod değeri
+ * @param numCalls CMock çağrı sayacı (kullanılmıyor)
+ * @retval Modun UI üst sınırı
+ */
+static uint32_t cbGenxModeMaxWatt(const Core_Channel_t *pCh, uint32_t modeId, int numCalls) {
+
+    uint32_t maxWatt = 0U;
+    (void)numCalls;
+
+    if ((modeId < 32U) && (0U != (pCh->mode_mask & CORE_BIT(modeId)))) {
+        maxWatt = gFakeMaxWatt;
+    }
+
+    return maxWatt;
+}
+
 /* =========================================================================
  * setUp / tearDown
  * ========================================================================= */
@@ -292,6 +331,7 @@ void setUp(void) {
 
     HAL_GPIO_WritePin_StubWithCallback(cbHalGpioWritePin);
     nextion_readFrame_StubWithCallback(cbNextionReadFrame);
+    genx_modeMaxWatt_StubWithCallback(cbGenxModeMaxWatt);
 
     // touch.c durumu
     (void)memset(&gMono1Cut, 0x00U, sizeof(gMono1Cut));
@@ -315,18 +355,17 @@ void setUp(void) {
     gMono2Coag.runtime.user_watt = 4U;
     gBipolar1Cut.runtime.user_watt = 5U;
     gBipolar1Coag.runtime.user_watt = 6U;
-
-#if (0 != BIPOLAR2_CUT_MASK)
     (void)memset(&gBipolar2Cut, 0x00U, sizeof(gBipolar2Cut));
     gBipolar2Cut.pCfg = &gTestBipolarCutCfg;
     gBipolar2Cut.runtime.user_watt = 7U;
-#endif
 
-#if (0 != BIPOLAR2_COAG_MASK)
     (void)memset(&gBipolar2Coag, 0x00U, sizeof(gBipolar2Coag));
     gBipolar2Coag.pCfg = &gTestBipolarCoagCfg;
     gBipolar2Coag.runtime.user_watt = 8U;
-#endif
+
+    applyModelMasks();
+    gFakeMaxWatt = 400U;
+    gAcilisYukle = false;
 
     gBipolarHandSahibi = NULL;
     gAcikSayfa = UI_PAGE_MAIN;
@@ -568,92 +607,74 @@ void test_touch_basma_plateInvalid_sendsNothing(void) {
  * @brief Mono1 CUT watt butonu watt sayfasını açmalı
  */
 void test_touch_basma_mono1CutWatt_normalMode_opensWattPage(void) {
-#if (0 != mono1_cut_cut)
 // -- Test için hazırlık adımları ------------------------------
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_CUT_WATT, GENX_SUCCESS);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S1__MONO1_CUT_WATT_BUTTON);
-
-#endif /* (0 != mono1_cut_cut) */
 }
 
 /**
  * @brief Mono1 CUT watt butonu POLYPECTOMY modunda endo sayfasını açmalı
  */
 void test_touch_basma_mono1CutWatt_polypectomy_opensEndoPage(void) {
-#if (0 != mono1_cut_polypectomy)
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_POLYPECTOMY;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, true);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY, true);
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_ENDO, GENX_SUCCESS);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S1__MONO1_CUT_WATT_BUTTON);
-
-#endif /* (0 != mono1_cut_polypectomy) */
 }
 
 /**
  * @brief Mono1 CUT watt butonu PAPILLOTOMES modunda endo sayfasını açmalı
  */
 void test_touch_basma_mono1CutWatt_papillotomes_opensEndoPage(void) {
-#if (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_PAPILLOTOMES;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, true);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES, true);
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_ENDO, GENX_SUCCESS);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S1__MONO1_CUT_WATT_BUTTON);
-
-#endif /* (0 != mono1_cut_papillotomes) */
 }
 
 /**
  * @brief Kayıtlı mod endo ama bu kanalda kapalıysa normal watt sayfası açılmalı
  */
 void test_touch_basma_mono1CutWatt_endoModeDisabled_opensWattPage(void) {
-#if (0 != mono1_cut_polypectomy)
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_POLYPECTOMY;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, false);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY, false);
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_CUT_WATT, GENX_SUCCESS);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S1__MONO1_CUT_WATT_BUTTON);
-
-#endif /* (0 != mono1_cut_polypectomy) */
 }
 
 /**
  * @brief Mono2 CUT watt butonu normal modda watt sayfasını açmalı
  */
 void test_touch_basma_mono2CutWatt_normalMode_opensWattPage(void) {
-#if (0 != mono2_cut_cut)
 // -- Test için hazırlık adımları ------------------------------
     gMono2Cut.runtime.user_mode = MONOPOLAR_CUTMODE_CUT;
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO2_CUT_WATT, GENX_SUCCESS);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S1__MONO2_CUT_WATT_BUTTON);
-
-#endif /* (0 != MONO2_CUT_EN_СUT) */
 }
 
 /**
  * @brief Mono2'nin endo sayfası yok, endo modunda sayfa değiştirilmemeli
  */
 void test_touch_basma_mono2CutWatt_endoMode_doesNotChangePage(void) {
-#if (1 != mono2_cut_polypectomy)
 // -- Test için hazırlık adımları ------------------------------
     gMono2Cut.runtime.user_mode = MONOPOLAR_CUTMODE_POLYPECTOMY;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono2Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, true);
+    genx_modEtkinMi_ExpectAndReturn(&gMono2Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY, true);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S1__MONO2_CUT_WATT_BUTTON);
-
-#endif /* (0 != mono2_cut_polypectomy) */
 }
 
 /**
@@ -661,32 +682,23 @@ void test_touch_basma_mono2CutWatt_endoMode_doesNotChangePage(void) {
  */
 void test_touch_basma_monopolarButtons_openOwnPages(void) {
 
-#if (0 != MONO1_CUT_MASK)
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_CUT_MODE, GENX_SUCCESS);
     touch_basmaOlayi(S1__MONO1_CUT_MODE_BUTTON);
-#endif /* (0 != MONO1_CUT_MASK) */
 
-#if (0 != MONO1_COAG_MASK)
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_COAG_WATT, GENX_SUCCESS);
     touch_basmaOlayi(S1__MONO1_COAG_WATT_BUTTON);
 
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_COAG_MODE, GENX_SUCCESS);
     touch_basmaOlayi(S1__MONO1_COAG_MODE_BUTTON);
-#endif /* (0 != MONO1_COAG_MASK) */
 
-#if (0 != MONO2_CUT_MASK)
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO2_CUT_MODE, GENX_SUCCESS);
     touch_basmaOlayi(S1__MONO2_CUT_MODE_BUTTON);
-#endif /* (0 != MONO2_CUT_MASK) */
 
-#if (0 != MONO2_COAG_MASK)
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO2_COAG_WATT, GENX_SUCCESS);
     touch_basmaOlayi(S1__MONO2_COAG_WATT_BUTTON);
 
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO2_COAG_MODE, GENX_SUCCESS);
     touch_basmaOlayi(S1__MONO2_COAG_MODE_BUTTON);
-#endif /* (0 != MONO2_COAG_MASK) */
-
 }
 
 /**
@@ -694,38 +706,29 @@ void test_touch_basma_monopolarButtons_openOwnPages(void) {
  */
 void test_touch_basma_bipolarButtons_openOwnPages(void) {
 
-#if (0 != BIPOLAR1_CUT_MASK)
     genx_setPage_ExpectAndReturn(UI_PAGE_BIPOLAR1_CUT_WATT, GENX_SUCCESS);
     touch_basmaOlayi(S1__BIPOLAR1_CUT_WATT_BUTTON);
 
     genx_setPage_ExpectAndReturn(UI_PAGE_BIPOLAR1_CUT_MODE, GENX_SUCCESS);
     touch_basmaOlayi(S1__BIPOLAR1_CUT_MODE_BUTTON);
-#endif /* #if (0 != BIPOLAR1_CUT_MASK) */
 
-#if (0 != BIPOLAR1_COAG_MASK)
     genx_setPage_ExpectAndReturn(UI_PAGE_BIPOLAR1_COAG_WATT, GENX_SUCCESS);
     touch_basmaOlayi(S1__BIPOLAR1_COAG_WATT_BUTTON);
 
     genx_setPage_ExpectAndReturn(UI_PAGE_BIPOLAR1_COAG_MODE, GENX_SUCCESS);
     touch_basmaOlayi(S1__BIPOLAR1_COAG_MODE_BUTTON);
-#endif /* (0 != BIPOLAR1_COAG_MASK) */
 
-#if (0 != BIPOLAR2_CUT_MASK)
     genx_setPage_ExpectAndReturn(UI_PAGE_BIPOLAR2_CUT_WATT, GENX_SUCCESS);
     touch_basmaOlayi(S1__BIPOLAR2_CUT_WATT_BUTTON);
 
     genx_setPage_ExpectAndReturn(UI_PAGE_BIPOLAR2_CUT_MODE, GENX_SUCCESS);
     touch_basmaOlayi(S1__BIPOLAR2_CUT_MODE_BUTTON);
-#endif /* (0 != BIPOLAR2_CUT_MASK) */
 
-#if (0 != BIPOLAR2_COAG_MASK)
     genx_setPage_ExpectAndReturn(UI_PAGE_BIPOLAR2_COAG_WATT, GENX_SUCCESS);
     touch_basmaOlayi(S1__BIPOLAR2_COAG_WATT_BUTTON);
 
     genx_setPage_ExpectAndReturn(UI_PAGE_BIPOLAR2_COAG_MODE, GENX_SUCCESS);
     touch_basmaOlayi(S1__BIPOLAR2_COAG_MODE_BUTTON);
-#endif /* (0 != BIPOLAR2_COAG_MASK) */
-
 }
 
 /**
@@ -1088,8 +1091,8 @@ void test_touch_monoModOk_wattOutOfRange_staysOnPage(void) {
 
     gMono1Cut.runtime.user_watt = 0U;
     touch_monoModOk(&gMono1Cut);
-
-    gMono1Cut.runtime.user_watt = gTestMonoCutCfg.max_watt + 1U;
+    
+    gMono1Cut.runtime.user_watt = gFakeMaxWatt + 1U;
     touch_monoModOk(&gMono1Cut);
 }
 
@@ -1098,7 +1101,7 @@ void test_touch_monoModOk_wattOutOfRange_staysOnPage(void) {
  */
 void test_touch_monoModOk_wattAtLimit_returnsToMain(void) {
 // -- Test için hazırlık adımları ------------------------------
-    gMono1Cut.runtime.user_watt = gTestMonoCutCfg.max_watt;
+    gMono1Cut.runtime.user_watt = gFakeMaxWatt;
     genx_getVarRetry_ExpectAndReturn(&gMono1Cut.runtime.user_mode, gTestMonoCutCfg.pModeGetCmd, sizeof(gMono1Cut.runtime.user_mode), GENX_SUCCESS);
     monopolar_modKontrol_ExpectAndReturn(&gMono1Cut, false);
     monopolar_polHesap_Ignore();
@@ -1163,7 +1166,7 @@ void test_touch_basma_monoModOkButtons_readOwnChannel(void) {
  */
 void test_touch_basma_polypectomyButton_enabled_setsModeAndOpensEndoPage(void) {
 // -- Test için hazırlık adımları ------------------------------
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, true);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY, true);
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_ENDO, GENX_SUCCESS);
 // -------------------------------------------------------------
 
@@ -1178,7 +1181,7 @@ void test_touch_basma_polypectomyButton_enabled_setsModeAndOpensEndoPage(void) {
 void test_touch_basma_polypectomyButton_disabled_doesNothing(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_CUT;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, false);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY, false);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S3__POLYPECTOMY_BUTTON);
@@ -1191,7 +1194,7 @@ void test_touch_basma_polypectomyButton_disabled_doesNothing(void) {
  */
 void test_touch_basma_papillotomesButton_enabled_setsModeAndOpensEndoPage(void) {
 // -- Test için hazırlık adımları ------------------------------
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, true);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES, true);
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_ENDO, GENX_SUCCESS);
 // -------------------------------------------------------------
 
@@ -1206,7 +1209,7 @@ void test_touch_basma_papillotomesButton_enabled_setsModeAndOpensEndoPage(void) 
 void test_touch_basma_papillotomesButton_disabled_doesNothing(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_CUT;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, false);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES, false);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S3__PAPILLOTOMES_BUTTON);
@@ -1218,10 +1221,9 @@ void test_touch_basma_papillotomesButton_disabled_doesNothing(void) {
  * @brief Dört değer okunmalı, endo hesabı yapılmalı, ana sayfaya dönülmeli
  */
 void test_touch_basma_endoOk_endoMode_readsValuesAndReturnsToMain(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_POLYPECTOMY;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, true);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY, true);
     genx_getVarRetry_ExpectAndReturn(&gEndoCutKademe, "get S31_endo_ayar.CUT_KADEME.val", sizeof(gEndoCutKademe), GENX_SUCCESS);
     genx_getVarRetry_ExpectAndReturn(&gEndoCoagKademe, "get S31_endo_ayar.COAG_KADEME.val", sizeof(gEndoCoagKademe), GENX_SUCCESS);
     genx_getVarRetry_ExpectAndReturn(&gEndoCutSure, "get S31_endo_ayar.CUT_SURE.val", sizeof(gEndoCutSure), GENX_SUCCESS);
@@ -1231,18 +1233,15 @@ void test_touch_basma_endoOk_endoMode_readsValuesAndReturnsToMain(void) {
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S31__OK_BUTTON);
-
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
  * @brief PAPILLOTOMES modunda da değerler okunmalı
  */
 void test_touch_basma_endoOk_papillotomesMode_returnsToMain(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_PAPILLOTOMES;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, true);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES, true);
     genx_getVarRetry_ExpectAndReturn(&gEndoCutKademe, "get S31_endo_ayar.CUT_KADEME.val", sizeof(gEndoCutKademe), GENX_SUCCESS);
     genx_getVarRetry_ExpectAndReturn(&gEndoCoagKademe, "get S31_endo_ayar.COAG_KADEME.val", sizeof(gEndoCoagKademe), GENX_SUCCESS);
     genx_getVarRetry_ExpectAndReturn(&gEndoCutSure, "get S31_endo_ayar.CUT_SURE.val", sizeof(gEndoCutSure), GENX_SUCCESS);
@@ -1252,8 +1251,6 @@ void test_touch_basma_endoOk_papillotomesMode_returnsToMain(void) {
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S31__OK_BUTTON);
-
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
@@ -1272,7 +1269,7 @@ void test_touch_basma_endoOk_nonEndoMode_doesNothing(void) {
 void test_touch_basma_endoOk_endoModeDisabled_doesNothing(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_POLYPECTOMY;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, false);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY, false);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S31__OK_BUTTON);
@@ -1298,20 +1295,16 @@ void test_touch_basma_bipolarModOkButtons_defaultModeCmdTooLong_sendNothing(void
     genx_getVarRetry_ExpectAndReturn(&gBipolar1Coag.runtime.user_mode, gLongModeCmd, sizeof(gBipolar1Coag.runtime.user_mode), GENX_SUCCESS);
     bipolar_modKontrol_ExpectAndReturn(&gBipolar1Coag, true);
     touch_basmaOlayi(S13__OK_BUTTON);
-
-#if (0 != BIPOLAR2_CUT_MASK)
+      
     gBipolar2Cut.pCfg = &cutCfg;
     genx_getVarRetry_ExpectAndReturn(&gBipolar2Cut.runtime.user_mode, gLongModeCmd, sizeof(gBipolar2Cut.runtime.user_mode), GENX_SUCCESS);
     bipolar_modKontrol_ExpectAndReturn(&gBipolar2Cut, true);
     touch_basmaOlayi(S16__OK_BUTTON);
-#endif
-
-#if (0 != BIPOLAR2_COAG_MASK)
+      
     gBipolar2Coag.pCfg = &coagCfg;
     genx_getVarRetry_ExpectAndReturn(&gBipolar2Coag.runtime.user_mode, gLongModeCmd, sizeof(gBipolar2Coag.runtime.user_mode), GENX_SUCCESS);
     bipolar_modKontrol_ExpectAndReturn(&gBipolar2Coag, true);
     touch_basmaOlayi(S17__OK_BUTTON);
-#endif
 }
 
 /* =========================================================================
@@ -1329,12 +1322,8 @@ void test_touch_polGuncelle_allChannels_recalculatedInOrder(void) {
     monopolar_polHesap_Expect(&gMono2Coag);
     bipolar_polHesap_Expect(&gBipolar1Cut);
     bipolar_polHesap_Expect(&gBipolar1Coag);
-#if (0 != BIPOLAR2_CUT_MASK)
     bipolar_polHesap_Expect(&gBipolar2Cut);
-#endif
-#if (0 != BIPOLAR2_COAG_MASK)
     bipolar_polHesap_Expect(&gBipolar2Coag);
-#endif
 // -------------------------------------------------------------
 
     touch_polGuncelle();
@@ -1479,11 +1468,11 @@ void test_touch_veriKayitOku_validHandMode_lastAppliedBecomesOwner(void) {
 
     touch_veriKayitOku();
 
-#if (0 != BIPOLAR2_COAG_MASK)
-    TEST_ASSERT_EQUAL_PTR(&gBipolar2Coag, gBipolarHandSahibi);
-#else
-    TEST_ASSERT_EQUAL_PTR(&gBipolar1Coag, gBipolarHandSahibi);
-#endif
+    if (0 != BIPOLAR2_COAG_MASK) {
+        TEST_ASSERT_EQUAL_PTR(&gBipolar2Coag, gBipolarHandSahibi);
+    } else {
+        TEST_ASSERT_EQUAL_PTR(&gBipolar1Coag, gBipolarHandSahibi);
+    }
 }
 
 /**
@@ -1495,9 +1484,7 @@ void test_touch_veriKayitOku_invalidWatt_noHandOwner(void) {
     ignoreHelperCalls(&gModeHand);
     ignoreDisplayCalls();
     gBipolar1Coag.runtime.user_watt = 0U;
-#if (0 != BIPOLAR2_COAG_MASK)
     gBipolar2Coag.runtime.user_watt = 0U;
-#endif
 // -------------------------------------------------------------
 
     touch_veriKayitOku();
@@ -1506,12 +1493,45 @@ void test_touch_veriKayitOku_invalidWatt_noHandOwner(void) {
 }
 
 /**
+ * @brief Bipolar2 modelde yoksa hand sahibi Bipolar1 COAG olmalı
+ * @retval None
+ */
+void test_touch_veriKayitOku_bipolar2Absent_bipolar1CoagBecomesOwner(void) {
+// -- Test için hazırlık adımları ------------------------------
+    gBipolar2Coag.runtime.op.mode_mask = 0U;
+    nextion_getVarBlocking_IgnoreAndReturn(NEXTION_STATUS_OK);
+    ignoreHelperCalls(&gModeHand);
+    ignoreDisplayCalls();
+// -------------------------------------------------------------
+
+    touch_veriKayitOku();
+
+    TEST_ASSERT_EQUAL_PTR(&gBipolar1Coag, gBipolarHandSahibi);
+}
+
+/**
+ * @brief Maskesi 0 olan Bipolar2 OK butonları hiçbir şey yapmamalı
+ * @retval None
+ */
+void test_touch_basma_bipolar2OkButtons_maskZero_doNothing(void) {
+// -- Test için hazırlık adımları ------------------------------
+    gBipolar2Cut.runtime.op.mode_mask = 0U;
+    gBipolar2Coag.runtime.op.mode_mask = 0U;
+// -------------------------------------------------------------
+
+    touch_basmaOlayi(S14__OK_BUTTON);
+    touch_basmaOlayi(S15__OK_BUTTON);
+    touch_basmaOlayi(S16__OK_BUTTON);
+    touch_basmaOlayi(S17__OK_BUTTON);
+}
+
+/**
  * @brief Mono1 CUT watt butonu: PAPILLOTOMES kayıtlı ama kanalda kapalıysa normal watt sayfası açılmalı
  */
 void test_touch_basma_mono1CutWatt_papillotomesDisabled_opensWattPage(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_PAPILLOTOMES;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, false);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES, false);
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO1_CUT_WATT, GENX_SUCCESS);
 // -------------------------------------------------------------
 
@@ -1524,7 +1544,7 @@ void test_touch_basma_mono1CutWatt_papillotomesDisabled_opensWattPage(void) {
 void test_touch_basma_mono2CutWatt_polypectomyDisabled_opensWattPage(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono2Cut.runtime.user_mode = MONOPOLAR_CUTMODE_POLYPECTOMY;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono2Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, false);
+    genx_modEtkinMi_ExpectAndReturn(&gMono2Cut.runtime.op, MONOPOLAR_CUTMODE_POLYPECTOMY, false);
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO2_CUT_WATT, GENX_SUCCESS);
 // -------------------------------------------------------------
 
@@ -1537,7 +1557,7 @@ void test_touch_basma_mono2CutWatt_polypectomyDisabled_opensWattPage(void) {
 void test_touch_basma_mono2CutWatt_papillotomesEnabled_doesNotChangePage(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono2Cut.runtime.user_mode = MONOPOLAR_CUTMODE_PAPILLOTOMES;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono2Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, true);
+    genx_modEtkinMi_ExpectAndReturn(&gMono2Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES, true);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S1__MONO2_CUT_WATT_BUTTON);
@@ -1549,7 +1569,7 @@ void test_touch_basma_mono2CutWatt_papillotomesEnabled_doesNotChangePage(void) {
 void test_touch_basma_mono2CutWatt_papillotomesDisabled_opensWattPage(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono2Cut.runtime.user_mode = MONOPOLAR_CUTMODE_PAPILLOTOMES;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono2Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, false);
+    genx_modEtkinMi_ExpectAndReturn(&gMono2Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES, false);
     genx_setPage_ExpectAndReturn(UI_PAGE_MONO2_CUT_WATT, GENX_SUCCESS);
 // -------------------------------------------------------------
 
@@ -1562,7 +1582,7 @@ void test_touch_basma_mono2CutWatt_papillotomesDisabled_opensWattPage(void) {
 void test_touch_basma_endoOk_papillotomesDisabled_doesNothing(void) {
 // -- Test için hazırlık adımları ------------------------------
     gMono1Cut.runtime.user_mode = MONOPOLAR_CUTMODE_PAPILLOTOMES;
-    monopolar_modEtkinMi_ExpectAndReturn(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, false);
+    genx_modEtkinMi_ExpectAndReturn(&gMono1Cut.runtime.op, MONOPOLAR_CUTMODE_PAPILLOTOMES, false);
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S31__OK_BUTTON);
@@ -1583,15 +1603,11 @@ void test_touch_basma_bipolarWattOkButtons_readOwnChannel(void) {
     expectWattOkCalls(&gBipolar1Coag.runtime.user_watt, gTestBipolarCoagCfg.pWattGetCmd, gTestBipolarCoagCfg.pMainSetCmd);
     touch_basmaOlayi(S11__OK_BUTTON);
 
-#if (0 != BIPOLAR2_CUT_MASK)
     expectWattOkCalls(&gBipolar2Cut.runtime.user_watt, gTestBipolarCutCfg.pWattGetCmd, gTestBipolarCutCfg.pMainSetCmd);
     touch_basmaOlayi(S14__OK_BUTTON);
-#endif
 
-#if (0 != BIPOLAR2_COAG_MASK)
     expectWattOkCalls(&gBipolar2Coag.runtime.user_watt, gTestBipolarCoagCfg.pWattGetCmd, gTestBipolarCoagCfg.pMainSetCmd);
     touch_basmaOlayi(S15__OK_BUTTON);
-#endif
 }
 
 /**
@@ -1674,7 +1690,6 @@ void test_touch_basma_bipolar1CoagModOk_invalidMode_sendsDefaultMode(void) {
  * @brief Bipolar2 CUT geçerli mod ve watt ile ana sayfaya dönülmeli
  */
 void test_touch_basma_bipolar2CutModOk_validMode_returnsToMain(void) {
-#if (0 != BIPOLAR2_CUT_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gBipolar2Cut.runtime.user_mode = BIPOLAR_CUTMODE_SCISSORS;
     gBipolar2Cut.runtime.user_watt = 100U;
@@ -1685,15 +1700,12 @@ void test_touch_basma_bipolar2CutModOk_validMode_returnsToMain(void) {
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S16__OK_BUTTON);
-
-#endif /* (0 != BIPOLAR2_CUT_MASK) */
 }
 
 /**
  * @brief Bipolar2 CUT kapalı mod seçilmişse varsayılan mod yazılmalı
  */
 void test_touch_basma_bipolar2CutModOk_invalidMode_sendsDefaultMode(void) {
-#if (0 != BIPOLAR2_CUT_MASK)
 // -- Test için hazırlık adımları ------------------------------
     genx_getVarRetry_ExpectAndReturn(&gBipolar2Cut.runtime.user_mode, gTestBipolarCutCfg.pModeGetCmd, sizeof(gBipolar2Cut.runtime.user_mode), GENX_SUCCESS);
     bipolar_modKontrol_ExpectAndReturn(&gBipolar2Cut, true);
@@ -1701,15 +1713,12 @@ void test_touch_basma_bipolar2CutModOk_invalidMode_sendsDefaultMode(void) {
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S16__OK_BUTTON);
-
-#endif /* (0 != BIPOLAR2_CUT_MASK) */
 }
 
 /**
  * @brief Bipolar2 COAG geçerli mod uygulanmalı ve ana sayfaya dönülmeli
  */
 void test_touch_basma_bipolar2CoagModOk_validMode_returnsToMain(void) {
-#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gBipolar2Coag.runtime.user_watt = 100U;
     bipolar_modBul_IgnoreAndReturn(&gModeStd);
@@ -1719,15 +1728,12 @@ void test_touch_basma_bipolar2CoagModOk_validMode_returnsToMain(void) {
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S17__OK_BUTTON);
-
-#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /**
  * @brief Bipolar2 COAG kapalı mod seçilmişse varsayılan mod yazılmalı
  */
 void test_touch_basma_bipolar2CoagModOk_invalidMode_sendsDefaultMode(void) {
-#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     genx_getVarRetry_ExpectAndReturn(&gBipolar2Coag.runtime.user_mode, gTestBipolarCoagCfg.pModeGetCmd, sizeof(gBipolar2Coag.runtime.user_mode), GENX_SUCCESS);
     bipolar_modKontrol_ExpectAndReturn(&gBipolar2Coag, true);
@@ -1735,8 +1741,6 @@ void test_touch_basma_bipolar2CoagModOk_invalidMode_sendsDefaultMode(void) {
 // -------------------------------------------------------------
 
     touch_basmaOlayi(S17__OK_BUTTON);
-
-#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /* =========================================================================
@@ -1946,12 +1950,8 @@ void test_touch_modDogrula_allModesValid_sendsNothing(void) {
     monopolar_modKontrol_ExpectAndReturn(&gMono2Coag, false);
     bipolar_modKontrol_ExpectAndReturn(&gBipolar1Cut, false);
     bipolar_modKontrol_ExpectAndReturn(&gBipolar1Coag, false);
-#if (0 != BIPOLAR2_CUT_MASK)
     bipolar_modKontrol_ExpectAndReturn(&gBipolar2Cut, false);
-#endif
-#if (0 != BIPOLAR2_COAG_MASK)
     bipolar_modKontrol_ExpectAndReturn(&gBipolar2Coag, false);
-#endif
 // -------------------------------------------------------------
 
     touch_modDogrula();
@@ -1974,14 +1974,10 @@ void test_touch_modDogrula_allModesInvalid_sendsDefaultForEachChannel(void) {
     genx_sendNum_ExpectAndReturn(gNumBuff, sizeof(gNumBuff), "S12_b1_cut_mod.USER_MODE.val=", gBipolar1Cut.pCfg->varsayilan_mod, GENX_SUCCESS);
     bipolar_modKontrol_ExpectAndReturn(&gBipolar1Coag, true);
     genx_sendNum_ExpectAndReturn(gNumBuff, sizeof(gNumBuff), "S13_b1_cog_mod.USER_MODE.val=", gBipolar1Coag.pCfg->varsayilan_mod, GENX_SUCCESS);
-#if (0 != BIPOLAR2_CUT_MASK)
     bipolar_modKontrol_ExpectAndReturn(&gBipolar2Cut, true);
     genx_sendNum_ExpectAndReturn(gNumBuff, sizeof(gNumBuff), "S16_b2_cut_mod.USER_MODE.val=", gBipolar2Cut.pCfg->varsayilan_mod, GENX_SUCCESS);
-#endif
-#if (0 != BIPOLAR2_COAG_MASK)
     bipolar_modKontrol_ExpectAndReturn(&gBipolar2Coag, true);
     genx_sendNum_ExpectAndReturn(gNumBuff, sizeof(gNumBuff), "S17_b2_cog_mod.USER_MODE.val=", gBipolar2Coag.pCfg->varsayilan_mod, GENX_SUCCESS);
-#endif
 // -------------------------------------------------------------
 
     touch_modDogrula();
@@ -2088,7 +2084,6 @@ void test_touch_bipolarRoleUygula_handOwnerAndPedal_ownerWins(void) {
  * @brief Seçili Bipolar2 pedalının modu Bipolar2 COAG kanalından okunmalı
  */
 void test_touch_bipolarRoleUygula_bipolar2Pedal_usesBipolar2Coag(void) {
-#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gSeciliPedal = PEDAL_BIPOLAR2;
     gBipolar2Coag.runtime.user_mode = BIPOLAR_SEAL_COAGMODE_SEALSURE;
@@ -2100,7 +2095,6 @@ void test_touch_bipolarRoleUygula_bipolar2Pedal_usesBipolar2Coag(void) {
     TEST_ASSERT_EQUAL(0U, gBipolarHand);
     TEST_ASSERT_EQUAL(0U, gLigasureStart);
 
-#endif /* (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /* =========================================================================
@@ -2195,39 +2189,36 @@ void test_touch_bipolarSayfaDonus_nullHandle_doesNothing(void) {
 }
 
 /**
- * @brief Mod bilgisi bulunamazsa sayfa değişmemeli
+ * @brief Mod maskede yoksa sayfa değişmemeli
+ * @retval None
  */
 void test_touch_bipolarSayfaDonus_unknownMode_staysOnPage(void) {
 
     gBipolar1Coag.runtime.user_mode = 42U;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, 42U, NULL);
 
     touch_bipolarSayfaDonus(&gBipolar1Coag);
 }
 
 /**
- * @brief Watt 0 ve modun sınırından büyükse sayfa değişmemeli, 1 ve sınırda değişmeli
+ * @brief Watt 0 ve modun sınırından büyükse sayfa değişmemeli, 1 ve sınırda
+ * değişmeli
+ * @retval None
  */
 void test_touch_bipolarSayfaDonus_wattBoundaries(void) {
-// -- Test için hazırlık adımları ------------------------------
+
     gBipolar1Coag.runtime.user_mode = BIPOLAR_STD_COAGMODE_STANDARD;
-// -------------------------------------------------------------
 
     gBipolar1Coag.runtime.user_watt = 0U;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, BIPOLAR_STD_COAGMODE_STANDARD, &gModeStd);
     touch_bipolarSayfaDonus(&gBipolar1Coag);
 
-    gBipolar1Coag.runtime.user_watt = gModeStd.max_watt + 1U;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, BIPOLAR_STD_COAGMODE_STANDARD, &gModeStd);
+    gBipolar1Coag.runtime.user_watt = gFakeMaxWatt + 1U;
     touch_bipolarSayfaDonus(&gBipolar1Coag);
 
     gBipolar1Coag.runtime.user_watt = 1U;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, BIPOLAR_STD_COAGMODE_STANDARD, &gModeStd);
     genx_setPage_ExpectAndReturn(UI_PAGE_MAIN, GENX_SUCCESS);
     touch_bipolarSayfaDonus(&gBipolar1Coag);
 
-    gBipolar1Coag.runtime.user_watt = gModeStd.max_watt;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, BIPOLAR_STD_COAGMODE_STANDARD, &gModeStd);
+    gBipolar1Coag.runtime.user_watt = gFakeMaxWatt;
     genx_setPage_ExpectAndReturn(UI_PAGE_MAIN, GENX_SUCCESS);
     touch_bipolarSayfaDonus(&gBipolar1Coag);
 }
@@ -2250,7 +2241,6 @@ void test_touch_bipolarWattKontrol_nullHandle_returnsFalse(void) {
 void test_touch_bipolarWattKontrol_unknownMode_returnsFalse(void) {
 
     gBipolar1Coag.runtime.user_mode = 42U;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, 42U, NULL);
 
     TEST_ASSERT_FALSE(touch_bipolarWattKontrol(&gBipolar1Coag));
 }
@@ -2264,18 +2254,14 @@ void test_touch_bipolarWattKontrol_wattBoundaries(void) {
 // -------------------------------------------------------------
 
     gBipolar1Coag.runtime.user_watt = 0U;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, BIPOLAR_STD_COAGMODE_STANDARD, &gModeStd);
     TEST_ASSERT_FALSE(touch_bipolarWattKontrol(&gBipolar1Coag));
 
     gBipolar1Coag.runtime.user_watt = 1U;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, BIPOLAR_STD_COAGMODE_STANDARD, &gModeStd);
     TEST_ASSERT_TRUE(touch_bipolarWattKontrol(&gBipolar1Coag));
 
-    gBipolar1Coag.runtime.user_watt = gModeStd.max_watt;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, BIPOLAR_STD_COAGMODE_STANDARD, &gModeStd);
+    gBipolar1Coag.runtime.user_watt = gBipolar1Coag.runtime.op.max->watt[GENX400];
     TEST_ASSERT_TRUE(touch_bipolarWattKontrol(&gBipolar1Coag));
 
-    gBipolar1Coag.runtime.user_watt = gModeStd.max_watt + 1U;
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_COAG, BIPOLAR_STD_COAGMODE_STANDARD, &gModeStd);
+    gBipolar1Coag.runtime.user_watt = gBipolar1Coag.runtime.op.max->watt[GENX400];
     TEST_ASSERT_FALSE(touch_bipolarWattKontrol(&gBipolar1Coag));
 }

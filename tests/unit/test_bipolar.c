@@ -11,13 +11,13 @@
 #include <string.h>
 #include <stdint.h>
 #include <stddef.h>
-#include <math.h>
 
 #include "bipolar.c"
 #include "memory_setup.h"
 #include "mock_stm32f4xx_hal.h"
 #include "mock_stm32f4xx_hal_gpio.h"
 #include "mock_core.h"
+#include "model_setup.h"
 
 /* =========================================================================
  * bipolar.c'nin beklediği değişkenler
@@ -25,6 +25,8 @@
 static uint32_t gFakeTickMs = 0U;
 static Core_Channel_t *pChannels[CORE_MAX_CH];
 static uint32_t gChannelCalls = 0U;
+static Core_Bus_e gBuses[CORE_MAX_CH];
+static uint32_t gFakePolLimit = 0U;
 
 static const Core_Channel_t *pOwner = NULL;
 static Genx_Status_t gOwnResult = GENX_SUCCESS;
@@ -48,13 +50,16 @@ bool gPwrYeni;
  * Özel değişkenler ve sabitler
  * ========================================================================= */
 
-#define ASSERT_POL(pHandle, mode, watt, expected) \
-do { \
+#define ASSERT_POL(pHandle, mode, watt, limit, expected) \
+  do { \
+    gFakePolLimit = (uint32_t)(limit); \
     (pHandle)->runtime.user_mode = (uint32_t)(mode); \
     (pHandle)->runtime.user_watt = (uint32_t)(watt); \
     bipolar_polHesap((pHandle)); \
-    TEST_ASSERT_EQUAL((expected), (pHandle)->runtime.pol); \
+    TEST_ASSERT_EQUAL_FLOAT((float)(expected), (pHandle)->runtime.pol); \
 } while (0)
+
+static Core_Bus_e gBuses[CORE_MAX_CH];
 
 /* =========================================================================
  * Yardımcı fonksiyonlar
@@ -69,7 +74,9 @@ do { \
  */
 static void resetHandle(Bipolar_Handle_t *pH, uint32_t mode, float pol) {
 
+    uint32_t savedMask = pH->runtime.op.mode_mask;
     (void)memset(&pH->runtime, 0x00U, sizeof(pH->runtime));
+    pH->runtime.op.mode_mask = savedMask;
     pH->runtime.watt = 10.0f;
     pH->runtime.user_watt = 10U;
     pH->runtime.user_mode = mode;
@@ -79,18 +86,22 @@ static void resetHandle(Bipolar_Handle_t *pH, uint32_t mode, float pol) {
 /**
  * @brief genx_kanalUygula() için CMock callback'i
  * @param pCh Kayda eklenen kanal
+ * @param bus Kanalın bus ID
  * @param numCalls CMock çağrı sayacı (kullanılmıyor)
- * @retval None
+ * @retval GENX_SUCCESS
  */
-static void cbGenxKanalUygula(Core_Channel_t *pCh, int numCalls) {
+static Genx_Status_t cbGenxKanalUygula(Core_Channel_t *pCh, Core_Bus_e bus, int numCalls) {
 
     (void)numCalls;
 
     if (gChannelCalls < CORE_MAX_CH) {
         pChannels[gChannelCalls] = pCh;
+        gBuses[gChannelCalls] = bus;
     }
 
     gChannelCalls++;
+
+    return GENX_SUCCESS;
 }
 
 /**
@@ -192,6 +203,57 @@ static void cbHalGpioWritePin(GPIO_TypeDef *pPort, uint16_t pin, GPIO_PinState s
     }
 }
 
+/**
+ * @brief Bipolar kanallarına REF203 mod maskelerini yazar
+ * @retval None
+ * @note Gerçekte bunu genx_kanalUygula() yazar
+ */
+static void applyModelMasks(void) {
+
+    gBipolar1Cut.runtime.op.mode_mask = REF203_BIP_CUT;
+    gBipolar1Coag.runtime.op.mode_mask = REF203_BIP1_COAG;
+    gBipolar2Cut.runtime.op.mode_mask = REF203_BIP_CUT;
+    gBipolar2Coag.runtime.op.mode_mask = REF203_BIP2_COAG;
+}
+
+/**
+ * @brief genx_modEtkinMi() için CMock callback'i. Gerçek core.c gibi mod maskesine bakar
+ * @param pCh Kanalın ortak yapısı
+ * @param modeId Mod değeri
+ * @param numCalls CMock çağrı sayacı (kullanılmıyor)
+ * @retval true maske biti açık, false kapalı
+ */
+static bool cbGenxModEtkinMi(const Core_Channel_t *pCh, uint32_t modeId, int numCalls) {
+
+    bool isEnabled = false;
+    (void)numCalls;
+
+    if ((modeId < 32U) && (0U != (pCh->mode_mask & CORE_BIT(modeId)))) {
+        isEnabled = true;
+    }
+
+    return isEnabled;
+}
+
+/**
+ * @brief genx_modePolLimit() için CMock callback'i. Mod kapalıysa 0, açıksa gFakePolLimit döner
+ * @param pCh Kanalın ortak yapısı
+ * @param modeId Mod değeri
+ * @param numCalls CMock çağrı sayacı (kullanılmıyor)
+ * @retval İşlenmiş watt limiti
+ */
+static uint32_t cbGenxModePolLimit(const Core_Channel_t *pCh, uint32_t modeId, int numCalls) {
+
+    uint32_t limit = 0U;
+    (void)numCalls;
+
+    if (true == cbGenxModEtkinMi(pCh, modeId, 0)) {
+        limit = gFakePolLimit;
+    }
+
+    return limit;
+}
+
 /* =========================================================================
  * setUp / tearDown
  * ========================================================================= */
@@ -203,6 +265,8 @@ void setUp(void) {
     HAL_GetTick_StubWithCallback(cbHalGetTick);
     HAL_GPIO_WritePin_StubWithCallback(cbHalGpioWritePin);
     genx_kanalUygula_StubWithCallback(cbGenxKanalUygula);
+    genx_modEtkinMi_StubWithCallback(cbGenxModEtkinMi);
+    genx_modePolLimit_StubWithCallback(cbGenxModePolLimit);
     genx_sahiplendir_StubWithCallback(cbGenxSahiplendir);
     genx_serbestBirak_StubWithCallback(cbGenxSerbestBirak);
     genx_dacUygula_StubWithCallback(cbGenxDacUygula);
@@ -213,14 +277,9 @@ void setUp(void) {
     // bipolar.c durumu
     resetHandle(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 10.0f);
     resetHandle(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_STANDARD, 10.0f);
-
-#if (0 != BIPOLAR2_CUT_MASK)
     resetHandle(&gBipolar2Cut, BIPOLAR_CUTMODE_CUTTING, 10.0f);
-#endif
-
-#if (0 != BIPOLAR2_COAG_MASK)
     resetHandle(&gBipolar2Coag, BIPOLAR_SEAL_COAGMODE_LIGATION, 10.0f);
-#endif
+    applyModelMasks();
 
     // ana durumlar
     gAcikSayfa = UI_PAGE_MAIN;
@@ -263,18 +322,11 @@ void tearDown(void) {
  * ========================================================================= */
 
 /**
- * @brief Bipolar1 CUT ve COAG kanalları kanal kaydına tanımlı sırayla eklenmeli
+ * @brief Dört bipolar kanal da kanal kaydına doğru bus ile tanımlı sırayla
+ * eklenmeli
+ * @retval None
  */
-void test_bipolar_init_registersBipolar1ChannelsInOrder(void) {
-
-    bipolar_init();
-
-    TEST_ASSERT_EQUAL_PTR(&gBipolar1Cut.runtime.op, pChannels[0]);
-    TEST_ASSERT_EQUAL_PTR(&gBipolar1Coag.runtime.op, pChannels[1]);
-}
-
 void test_bipolar_init_registersFourChannelsInOrder(void) {
-#if (0 != BIPOLAR2_CUT_MASK) && (0 != BIPOLAR2_COAG_MASK)
 
     bipolar_init();
 
@@ -283,8 +335,6 @@ void test_bipolar_init_registersFourChannelsInOrder(void) {
     TEST_ASSERT_EQUAL_PTR(&gBipolar1Coag.runtime.op, pChannels[1]);
     TEST_ASSERT_EQUAL_PTR(&gBipolar2Cut.runtime.op, pChannels[2]);
     TEST_ASSERT_EQUAL_PTR(&gBipolar2Coag.runtime.op, pChannels[3]);
-
-#endif /* (0 != BIPOLAR2_CUT_MASK) && (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /* =========================================================================
@@ -403,7 +453,6 @@ void test_bipolar_yonet_coagStartThenRelease_returnsToIdle(void) {
  * @brief Yalnızca Bipolar2 CUT start verildiğinde yalnızca o kanal çalışmalı
  */
 void test_bipolar_yonet_bipolar2CutStart_runsOnlyBipolar2Cut(void) {
-#if (0 != BIPOLAR2_CUT_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gBipolar2Cut.runtime.op.start = 1U;
 
@@ -418,14 +467,12 @@ void test_bipolar_yonet_bipolar2CutStart_runsOnlyBipolar2Cut(void) {
     TEST_ASSERT_EQUAL_INT(BIPOLAR_STATE_ACTIVE, gBipolar2Cut.runtime.durum);
     TEST_ASSERT_EQUAL_INT(BIPOLAR_STATE_IDLE, gBipolar1Cut.runtime.durum);
 
-#endif /* (0 != BIPOLAR2_CUT_MASK) */
 }
 
 /**
  * @brief Yalnızca Bipolar2 COAG start verildiğinde yalnızca o kanal çalışmalı
  */
 void test_bipolar_yonet_bipolar2CoagStart_runsOnlyBipolar2Coag(void) {
-#if (0 != BIPOLAR2_COAG_MASK)
 // -- Test için hazırlık adımları ------------------------------
     gBipolar2Coag.runtime.op.start = 1U;
 
@@ -439,34 +486,21 @@ void test_bipolar_yonet_bipolar2CoagStart_runsOnlyBipolar2Coag(void) {
     TEST_ASSERT_EQUAL_PTR(&gBipolar2Coag.runtime.op, pOwner);
     TEST_ASSERT_EQUAL_INT(BIPOLAR_STATE_ACTIVE, gBipolar2Coag.runtime.durum);
     TEST_ASSERT_EQUAL_INT(BIPOLAR_STATE_IDLE, gBipolar1Coag.runtime.durum);
-
-#endif /* (0 != BIPOLAR2_COAG_MASK) */
-}
-
-/* =========================================================================
- * bipolar_modEtkinMi() testleri
- * ========================================================================= */
-
-/**
- * @brief Bipolar1 CUT'ta CUTTING açık olmalı
- */
-void test_bipolar_modEtkinMi_bipolar1Cut_allDefinedModesEnabled(void) {
-
-    TEST_ASSERT_TRUE(bipolar_modEtkinMi(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING));
 }
 
 /**
- * @brief Tanımsız mod değerleri (0, 31 sınırı ve 
- *      32 üzerindeki değerler) kapalı sayılmalı
+ * @brief Maskesi 0 olan kanal bipolar_yonet() tarafından atlanmalı
+ * @retval None
  */
-void test_bipolar_modEtkinMi_undefinedModes_returnFalse(void) {
+void test_bipolar_yonet_maskZero_channelIsSkipped(void) {
 
-    TEST_ASSERT_FALSE(bipolar_modEtkinMi(&gBipolar1Cut, 0U));
-    TEST_ASSERT_FALSE(bipolar_modEtkinMi(&gBipolar1Cut, 31U));
+    gBipolar2Cut.runtime.op.mode_mask = 0U;
+    gBipolar2Cut.runtime.op.start = 1U;
 
-    TEST_ASSERT_FALSE(bipolar_modEtkinMi(&gBipolar1Cut, 32U));
-    TEST_ASSERT_FALSE(bipolar_modEtkinMi(&gBipolar1Cut, 33U));
-    TEST_ASSERT_FALSE(bipolar_modEtkinMi(&gBipolar1Cut, UINT32_MAX));
+    bipolar_yonet();
+
+    TEST_ASSERT_NULL(pOwner);
+    TEST_ASSERT_EQUAL_INT(BIPOLAR_STATE_IDLE, gBipolar2Cut.runtime.durum);
 }
 
 /* =========================================================================
@@ -474,52 +508,36 @@ void test_bipolar_modEtkinMi_undefinedModes_returnFalse(void) {
  * ========================================================================= */
 
 /**
- * @brief CUT modlarında üst sınır (sınır geçer, sınır+1 kırpılır)
+ * @brief İşlenmiş watt modun limitine kırpılmalı (limit geçer, limit+1 kırpılır)
+ * @retval None
  */
-void test_bipolar_polHesap_cutModes_limit185(void) {
+void test_bipolar_polHesap_upperLimit_clampsToModeLimit(void) {
 
-    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 10U, 10.0f);
-    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 185U, 185.0f);
-    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 186U, 185.0f);
-
-    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_SCISSORS, 185U, 185.0f);
-    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_SCISSORS, 186U, 185.0f);
-
-    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_BIVAPO, 185U, 185.0f);
-    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_BIVAPO, 186U, 185.0f);
-
-    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_BIREZO, 185U, 185.0f);
-    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_BIREZO, 186U, 185.0f);
+    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 10U, 185U, 10.0f);
+    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 185U, 185U, 185.0f);
+    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 186U, 185U, 185.0f);
+    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_STOP, 120U, 120U, 120.0f);
+    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_STOP, 121U, 120U, 120.0f);
 }
 
 /**
- * @brief Standart COAG modlarının üst sınırları
+ * @brief 10 W altındaki değer 10 W'a yükseltilmeli
+ * @retval None
  */
-void test_bipolar_polHesap_standardCoagModes_upperLimits(void) {
+void test_bipolar_polHesap_lowWatt_raisedTo10(void) {
 
-    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_STANDARD, 150U, 150.0f);
-    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_STANDARD, 151U, 150.0f);
-
-    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_FORCED, 150U, 150.0f);
-    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_FORCED, 151U, 150.0f);
-
-    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_STOP, 120U, 120.0f);
-    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_STOP, 121U, 120.0f);
-
-    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_START, 120U, 120.0f);
-    ASSERT_POL(&gBipolar1Coag, BIPOLAR_STD_COAGMODE_START, 121U, 120.0f);
+    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 0U, 185U, 10.0f);
+    ASSERT_POL(&gBipolar1Cut, BIPOLAR_CUTMODE_CUTTING, 9U, 185U, 10.0f);
 }
 
 /**
- * @brief Tanımsız modda varsayılan sınırlar uygulanmalı
+ * @brief Kanalda kapalı mod için limit 0 döner, işlenmiş watt 0 olur
+ * @retval None
  */
-void test_bipolar_polHesap_unknownMode_usesDefaultLimit(void) {
+void test_bipolar_polHesap_disabledMode_polIsZero(void) {
 
-    ASSERT_POL(&gBipolar1Cut, 42U, 100U, 100.0f);
-    ASSERT_POL(&gBipolar1Cut, 42U, 200U, 185.0f);
-
-    ASSERT_POL(&gBipolar1Coag, 42U, 100U, 100.0f);
-    ASSERT_POL(&gBipolar1Coag, 42U, 200U, 130.0f);
+    ASSERT_POL(&gBipolar1Cut, 42U, 100U, 185U, 0.0f);
+    ASSERT_POL(&gBipolar1Coag, BIPOLAR_SEAL_COAGMODE_LIGATION, 100U, 350U, 0.0f);    // Bipolar1'de seal yok
 }
 
 /* =========================================================================
@@ -566,14 +584,11 @@ void test_bipolar_modKontrol_undefinedMode_fallsBackToDefault(void) {
  * @brief Bipolar2 COAG'da kapalı olan standart mod varsayılan LIGATION moduna dönmeli
  */
 void test_bipolar_modKontrol_bipolar2CoagDisabledStandardMode_fallsBackToLigation(void) {
-#if (0 == bipolar2_coag_standard) && (0 != BIPOLAR2_COAG_MASK)
 
     gBipolar2Coag.runtime.user_mode = BIPOLAR_STD_COAGMODE_STANDARD;
 
     TEST_ASSERT_TRUE(bipolar_modKontrol(&gBipolar2Coag));
     TEST_ASSERT_EQUAL_UINT32(BIPOLAR_SEAL_COAGMODE_LIGATION, gBipolar2Coag.runtime.user_mode);
-
-#endif /* (0 == bipolar2_coag_standard) && (0 != BIPOLAR2_COAG_MASK) */
 }
 
 /* =========================================================================

@@ -11,13 +11,13 @@
 #include <string.h>
 #include <stdint.h>
 #include <stddef.h>
-#include <math.h>
 
 #include "monopolar.c"
 #include "memory_setup.h"
 #include "mock_stm32f4xx_hal.h"
 #include "mock_stm32f4xx_hal_gpio.h"
 #include "mock_core.h"
+#include "model_setup.h"
 
 /* =========================================================================
  * monopolar.c'nin beklediği değişkenler
@@ -42,6 +42,21 @@ uint32_t gEndoCoagKademe;
 uint32_t gEndoCutSure;
 uint32_t gEndoCoagSure;
 
+// Çalışma anında core.c'nin genx_seriUygula() ile belirlediği değerler
+float POWER_POLYPECTOMY_CUT_MULTIPLIER;
+float POWER_PAPILLOTOMES_CUT_MULTIPLIER;
+float POWER_POLYPECTOMY_COAG_MULTIPLIER;
+float POWER_PAPILLOTOMES_COAG_MULTIPLIER;
+uint8_t ENDO_CUT_KADEME_MAX;
+uint8_t ENDO_CUT_KADEME_MIN;
+uint8_t ENDO_COAG_KADEME_MAX;
+uint8_t ENDO_COAG_KADEME_MIN;
+uint8_t ENDO_CUT_TICKS_MAX;
+uint8_t ENDO_CUT_TICKS_MIN;
+uint8_t ENDO_COAG_TICKS_MAX;
+uint8_t ENDO_COAG_TICKS_MIN;
+
+
 /* =========================================================================
  * Özel değişkenler ve sabitler
  * ========================================================================= */
@@ -54,6 +69,8 @@ static uint32_t gFakeTickMs = 0U;
 static uint32_t gCcrAtStart = 0U;
 static Core_Channel_t *pChannels[CORE_MAX_CH];
 static uint32_t gChannelCalls = 0U;
+static Core_Bus_e gBuses[CORE_MAX_CH];
+static uint32_t gFakePolLimit = 0U;
 
 static uint32_t gCounterCalls = 0U;
 static bool gCounterDone = false;
@@ -77,12 +94,15 @@ static uint8_t gMonoAcMux = 0xFFU;
 
 static uint8_t gMuxCh = 0xFFU;
 
-#define ASSERT_POL(pHandle, mode, watt, expected) \
+static Core_Bus_e gBuses[CORE_MAX_CH];
+
+#define ASSERT_POL(pHandle, mode, watt, limit, expected) \
     do { \
+        gFakePolLimit = (uint32_t)(limit); \
         (pHandle)->runtime.user_mode = (uint32_t)(mode); \
         (pHandle)->runtime.user_watt = (uint32_t)(watt); \
         monopolar_polHesap((pHandle)); \
-        TEST_ASSERT_EQUAL((expected), (pHandle)->runtime.pol); \
+        TEST_ASSERT_EQUAL_FLOAT((float)(expected), (pHandle)->runtime.pol); \
     } while (0)
 
 #define TEST_VALUE_UNCHANGED    (-10.0f)
@@ -289,18 +309,60 @@ HAL_StatusTypeDef HAL_TIM_Base_Stop_IT(TIM_HandleTypeDef *pHtim) {
 /**
  * @brief genx_kanalUygula() için CMock callback'i
  * @param pCh Kayda eklenen kanal
+ * @param bus Kanalın bus ID
  * @param numCalls CMock çağrı sayacı (kullanılmıyor)
- * @retval None
+ * @retval GENX_SUCCESS
  */
-static void cbGenxKanalUygula(Core_Channel_t *pCh, int numCalls) {
+static Genx_Status_t cbGenxKanalUygula(Core_Channel_t *pCh, Core_Bus_e bus, int numCalls) {
 
     (void)numCalls;
 
     if (gChannelCalls < CORE_MAX_CH) {
         pChannels[gChannelCalls] = pCh;
+        gBuses[gChannelCalls] = bus;
     }
 
     gChannelCalls++;
+
+    return GENX_SUCCESS;
+}
+
+/**
+ * @brief genx_modEtkinMi() için CMock callback'i. Gerçek core.c gibi mod maskesine bakar
+ * @param pCh Kanalın ortak yapısı
+ * @param modeId Mod değeri
+ * @param numCalls CMock çağrı sayacı (kullanılmıyor)
+ * @retval true maske biti açık, false kapalı
+ */
+static bool cbGenxModEtkinMi(const Core_Channel_t *pCh, uint32_t modeId, int numCalls) {
+
+    bool isEnabled = false;
+    (void)numCalls;
+
+    if ((modeId < 32U) && (0U != (pCh->mode_mask & CORE_BIT(modeId)))) {
+        isEnabled = true;
+    }
+
+    return isEnabled;
+}
+
+/**
+ * @brief genx_modePolLimit() için CMock callback'i. Mod kapalıysa 0, açıksa gFakePolLimit döner
+ * @param pCh Kanalın ortak yapısı
+ * @param modeId Mod değeri
+ * @param numCalls CMock çağrı sayacı (kullanılmıyor)
+ * @retval İşlenmiş watt limiti
+ */
+static uint32_t cbGenxModePolLimit(const Core_Channel_t *pCh, uint32_t modeId, int numCalls) {
+
+    uint32_t limit = 0U;
+    (void)numCalls;
+
+    if (true == cbGenxModEtkinMi(pCh, modeId, 0)) {
+        limit = gFakePolLimit;
+    }
+
+    return limit;
 }
 
 /**
@@ -443,6 +505,41 @@ static void cbGenxDelay(uint32_t ms, int numCalls) {
     (void)ms;
 }
 
+/**
+ * @brief Monopolar kanallarına REF203 mod maskelerini yazar
+ * @retval None
+ * @note Gerçekte genx_kanalUygula() yazar
+ */
+static void applyModelMasks(void) {
+
+    gMono1Cut.runtime.op.mode_mask = REF203_MONO1_CUT;
+    gMono1Coag.runtime.op.mode_mask = REF203_MONO_COAG;
+    gMono2Cut.runtime.op.mode_mask = REF203_MONO2_CUT;
+    gMono2Coag.runtime.op.mode_mask = REF203_MONO_COAG;
+}
+
+/**
+ * @brief Seri parametrelerini GENX400 değerlerine ayarlar
+ * @retval None
+ * @note Gerçekte genx_kanalUygula() yazar
+ */
+static void applySeriesParameters(void) {
+
+    // Değerler core.c genx_seriUygula() ile aynı olmalı, eşitlik test_core.c'de doğrulanır
+    POWER_POLYPECTOMY_CUT_MULTIPLIER = 50.0f;
+    POWER_PAPILLOTOMES_CUT_MULTIPLIER = 22.0f;
+    POWER_POLYPECTOMY_COAG_MULTIPLIER = 20.0f;
+    POWER_PAPILLOTOMES_COAG_MULTIPLIER = 10.0f;
+    ENDO_CUT_KADEME_MAX = 7U;
+    ENDO_CUT_KADEME_MIN = 1U;
+    ENDO_COAG_KADEME_MAX = 7U;
+    ENDO_COAG_KADEME_MIN = 1U;
+    ENDO_CUT_TICKS_MAX = 5U;
+    ENDO_CUT_TICKS_MIN = 3U;
+    ENDO_COAG_TICKS_MAX = 150U;
+    ENDO_COAG_TICKS_MIN = 10U;
+}
+
 /* =========================================================================
  * setUp / tearDown
  * ========================================================================= */
@@ -466,6 +563,8 @@ void setUp(void) {
     HAL_GPIO_ReadPin_StubWithCallback(cbHalGpioReadPin);
     HAL_GPIO_WritePin_StubWithCallback(cbHalGpioWritePin);
     genx_kanalUygula_StubWithCallback(cbGenxKanalUygula);
+    genx_modEtkinMi_StubWithCallback(cbGenxModEtkinMi);
+    genx_modePolLimit_StubWithCallback(cbGenxModePolLimit);
     genx_sayacBittiMi_StubWithCallback(cbGenxSayacBittiMi);
     genx_baskaAktifVarMi_StubWithCallback(cbGenxBaskaAktifVarMi);
     genx_sahiplendir_StubWithCallback(cbGenxSahiplendir);
@@ -481,6 +580,8 @@ void setUp(void) {
     resetHandle(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT, 10.0f);
     resetHandle(&gMono2Cut, MONOPOLAR_CUTMODE_CUT, 10.0f);
     resetHandle(&gMono2Coag, MONOPOLAR_COAGMODE_CONTACT, 10.0f);
+    applyModelMasks();
+    applySeriesParameters();
 
     gEndoCutSay = 0U;
     gEndoMutex = NULL;
@@ -582,9 +683,8 @@ void test_monopolar_config_mono1Cut_matchesHardware(void) {
     TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_CUT_Pin, pCfg->pedal.pin);
     TEST_ASSERT_EQUAL_INT(PEDAL_MONO1, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono1Koruma, pCfg->pHataBayrak);
-    TEST_ASSERT_EQUAL_HEX32(MONO1_CUT_MASK, pCfg->etkin_maske);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_CUTMODE_CUT, pCfg->varsayilan_mod);
-    TEST_ASSERT_EQUAL_UINT32(400U, pCfg->max_watt);
+    TEST_ASSERT_EQUAL_UINT32(400U, gMono1Cut.runtime.op.max->watt[GENX400]);
     TEST_ASSERT_EQUAL_STRING("S2_m1_cut_watt.USER_VALUE.val", pCfg->pWattGetCmd);
     TEST_ASSERT_EQUAL_STRING("S3_m1_cut_mod.USER_MODE.val", pCfg->pModeGetCmd);
     TEST_ASSERT_EQUAL_STRING("S1_anasayfa.n0.val=S2_m1_cut_watt.USER_VALUE.val", pCfg->pMainSetCmd);
@@ -612,9 +712,8 @@ void test_monopolar_config_mono1Coag_matchesHardwareMap(void) {
     TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_COAG_Pin, pCfg->pedal.pin);
     TEST_ASSERT_EQUAL(PEDAL_MONO1, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono1Koruma, pCfg->pHataBayrak);
-    TEST_ASSERT_EQUAL_HEX32(MONO1_COAG_MASK, pCfg->etkin_maske);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_COAGMODE_CONTACT, pCfg->varsayilan_mod);
-    TEST_ASSERT_EQUAL_UINT32(120U, pCfg->max_watt);
+    TEST_ASSERT_EQUAL_UINT32(120U, gMono1Coag.runtime.op.max->watt[GENX400]);
     TEST_ASSERT_EQUAL_STRING("S4_m1_cog_watt.USER_VALUE.val", pCfg->pWattGetCmd);
     TEST_ASSERT_EQUAL_STRING("S5_m1_cog_mod.USER_MODE.val", pCfg->pModeGetCmd);
     TEST_ASSERT_EQUAL_STRING("S1_anasayfa.n1.val=S4_m1_cog_watt.USER_VALUE.val", pCfg->pMainSetCmd);
@@ -642,9 +741,8 @@ void test_monopolar_config_mono2Cut_matchesHardwareMap(void) {
     TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_CUT_Pin, pCfg->pedal.pin);
     TEST_ASSERT_EQUAL(PEDAL_MONO2, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono2Koruma, pCfg->pHataBayrak);
-    TEST_ASSERT_EQUAL_HEX32(MONO2_CUT_MASK, pCfg->etkin_maske);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_CUTMODE_CUT, pCfg->varsayilan_mod);
-    TEST_ASSERT_EQUAL_UINT32(400U, pCfg->max_watt);
+    TEST_ASSERT_EQUAL_UINT32(400U, gMono1Cut.runtime.op.max->watt[GENX400]);
     TEST_ASSERT_EQUAL_STRING("S6_m2_cut_watt.USER_VALUE.val", pCfg->pWattGetCmd);
     TEST_ASSERT_EQUAL_STRING("S7_m2_cut_mod.USER_MODE.val", pCfg->pModeGetCmd);
     TEST_ASSERT_EQUAL_STRING("S1_anasayfa.n2.val=S6_m2_cut_watt.USER_VALUE.val", pCfg->pMainSetCmd);
@@ -672,9 +770,8 @@ void test_monopolar_config_mono2Coag_matchesHardwareMap(void) {
     TEST_ASSERT_EQUAL_UINT16(CIFT_PEDAL_COAG_Pin, pCfg->pedal.pin);
     TEST_ASSERT_EQUAL(PEDAL_MONO2, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono2Koruma, pCfg->pHataBayrak);
-    TEST_ASSERT_EQUAL_HEX32(MONO2_COAG_MASK, pCfg->etkin_maske);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_COAGMODE_CONTACT, pCfg->varsayilan_mod);
-    TEST_ASSERT_EQUAL_UINT32(120U, pCfg->max_watt);
+    TEST_ASSERT_EQUAL_UINT32(120U, gMono1Coag.runtime.op.max->watt[GENX400]);
     TEST_ASSERT_EQUAL_STRING("S8_m2_cog_watt.USER_VALUE.val", pCfg->pWattGetCmd);
     TEST_ASSERT_EQUAL_STRING("S9_m2_cog_mod.USER_MODE.val", pCfg->pModeGetCmd);
     TEST_ASSERT_EQUAL_STRING("S1_anasayfa.n3.val=S8_m2_cog_watt.USER_VALUE.val", pCfg->pMainSetCmd);
@@ -1072,110 +1169,6 @@ void test_monopolar_girisTara_mono2Coag_readsOwnPins(void) {
 }
 
 /* =========================================================================
- * monopolar_modEtkinMi() testleri
- * ========================================================================= */
-/**
-* @brief Mod maskeleri REF_203 yapılandırmasındaki mod bitlerini üretmeli
- */
-void test_monopolar_modMask_valuesMatchModelConfig(void) {
-#if defined (REF_203)
-
-    TEST_ASSERT_EQUAL_HEX32(0x187EU, MONO1_CUT_MASK);   // bit 1-6, 11, 12
-    TEST_ASSERT_EQUAL_HEX32(0x181EU, MONO2_CUT_MASK);   // bit 1-4, 11, 12 (endo kapalı)
-    TEST_ASSERT_EQUAL_HEX32(0x003EU, MONO1_COAG_MASK);  // bit 1-5
-    TEST_ASSERT_EQUAL_HEX32(0x003EU, MONO2_COAG_MASK);  // bit 1-5
-
-#endif /* (REF_203) */
-}
-
-/**
-* @brief Mono1 CUT'ta tanımlı tüm modlar açık olmalı
- */
-void test_monopolar_modEtkinMi_mono1Cut_allDefinedModesEnabled(void) {
-#if defined (REF_203)
-
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_CUT));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND2));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND3));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2));
-
-#endif /* (REF_203) */
-}
-
-/**
-* @brief Mono2 CUT'ta endocut modları kapalı, diğerleri açık olmalı
- */
-void test_monopolar_modEtkinMi_mono2Cut_endoModesDisabled(void) {
-#if defined (REF_203)
-
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_CUT));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_BLEND1));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_BLEND2));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_BLEND3));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_POLYPECTOMY));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_RESECTION1));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Cut, MONOPOLAR_CUTMODE_RESECTION2));
-
-#endif /* (REF_203) */
-}
-
-/**
-* @brief Her iki COAG kanalında tanımlı tüm modlar açık olmalı
- */
-void test_monopolar_modEtkinMi_coag_allDefinedModesEnabled(void) {
-#if defined (REF_203)
-
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY1));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY2));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY3));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono1Coag, MONOPOLAR_COAGMODE_FULGURATION));
-
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_CONTACT));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_SPRAY1));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_SPRAY2));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_SPRAY3));
-    TEST_ASSERT_TRUE(monopolar_modEtkinMi(&gMono2Coag, MONOPOLAR_COAGMODE_FULGURATION));
-
-#endif /* (REF_203) */
-}
-
-/**
- * @brief Tanımsız mod değerleri (0, boşluklar, 31 sınırı ve 
- *      32 üzerindeki değerler) kapalı sayılmalı
- */
-void test_monopolar_modEtkinMi_undefinedModes_returnFalse(void) {
-#if defined (REF_203)
-
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 0U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 7U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 10U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 13U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 31U));
-
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 32U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, 33U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Cut, UINT32_MAX));
-
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 0U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 6U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 31U));
-
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 32U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, 33U));
-    TEST_ASSERT_FALSE(monopolar_modEtkinMi(&gMono1Coag, UINT32_MAX));
-
-#endif /* REF_203 */
-}
-
-
-
-/* =========================================================================
  * monopolar_polHesap() testleri
  * ========================================================================= */
 
@@ -1184,19 +1177,22 @@ void test_monopolar_modEtkinMi_undefinedModes_returnFalse(void) {
  */
 void test_monopolar_polHesap_cutModesWithOffset_subtractsBelow16W(void) {
 
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, 10U, 5.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, 15U, 10.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, 16U, 16.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, 10U, 400U, 5.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, 15U, 400U, 10.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, 16U, 400U, 16.0f);
 
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1, 10U, 5.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1, 16U, 16.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1, 10U, 400U, 5.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1, 16U, 400U, 16.0f);
 
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, 10U, 6.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, 15U, 11.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, 16U, 16.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, 10U, 400U, 6.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, 15U, 400U, 11.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, 16U, 400U, 16.0f);
 
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, 10U, 6.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, 16U, 16.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, 10U, 400U, 6.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, 16U, 400U, 16.0f);
+
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, 16, 400U, 16.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, 16U, 400U, 16.0f);
 }
 
 /**
@@ -1204,93 +1200,36 @@ void test_monopolar_polHesap_cutModesWithOffset_subtractsBelow16W(void) {
  */
 void test_monopolar_polHesap_cutModesWithoutOffset_keepsValue(void) {
 
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND2, 10U, 10.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND3, 10U, 10.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, 10U, 10.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, 15U, 15.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND2, 10U, 400U, 10.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND3, 10U, 400U, 10.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, 10U, 400U, 10.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, 15U, 400U, 15.0f);
 }
 
 /**
- * @brief CUT/RESECTION üst sınırları (sınır geçer, sınır+1 kırpılır)
- */
-void test_monopolar_polHesap_cutAndResection_upperLimits(void) {
+  * @brief İşlenmiş watt modun limitine kırpılmalı (limit geçer, limit+1 kırpılır)
+  * @retval None
+  */
+void test_monopolar_polHesap_upperLimit_clampsToModeLimit(void) {
 
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, POWER_MAX_LIMIT, POWER_MAX_LIMIT);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, POWER_MAX_LIMIT + 1U, POWER_MAX_LIMIT);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, POWER_MAX_LIMIT * 1.05, POWER_MAX_LIMIT);
-
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, POWER_MONO_CUT_RESECTION1_MAX, POWER_MONO_CUT_RESECTION1_MAX);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, POWER_MONO_CUT_RESECTION1_MAX + 1U, POWER_MONO_CUT_RESECTION1_MAX);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, POWER_MONO_CUT_RESECTION2_MAX, POWER_MONO_CUT_RESECTION2_MAX);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, POWER_MONO_CUT_RESECTION2_MAX + 1U, POWER_MONO_CUT_RESECTION2_MAX);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, 400U, 400U, 400.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_CUT, 401U, 400U, 400.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1, 251U, 250U, 250.0f);
+    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, 351U, 350U, 350.0f);
+    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT, 10U, 120U, 10.0f);
+    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT, 121U, 120U, 120.0f);
+    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY1, 101U, 100U, 100.0f);
 }
 
 /**
- * @brief BLEND modlarının üst sınırları
- */
-void test_monopolar_polHesap_blendModes_upperLimits(void) {
+  * @brief Kanalda kapalı mod için limit 0 döner, işlenmiş watt 0 olur
+  * @retval None
+  */
+void test_monopolar_polHesap_disabledMode_polIsZero(void) {
 
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1, POWER_MONO_CUT_BLEND1_MAX, POWER_MONO_CUT_BLEND1_MAX);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND1, POWER_MONO_CUT_BLEND1_MAX + 1U, POWER_MONO_CUT_BLEND1_MAX);
-
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND2, POWER_MONO_CUT_BLEND2_MAX, POWER_MONO_CUT_BLEND2_MAX);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND2, POWER_MONO_CUT_BLEND2_MAX + 1U, POWER_MONO_CUT_BLEND2_MAX);
-
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND3, POWER_MONO_CUT_BLEND3_MAX, POWER_MONO_CUT_BLEND3_MAX);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_BLEND3, POWER_MONO_CUT_BLEND3_MAX + 1U, POWER_MONO_CUT_BLEND3_MAX);
-}
-
-/**
- * @brief Endocut modlarının üst sınırları
- */
-void test_monopolar_polHesap_endoModes_upperLimits(void) {
-
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, POWER_MONO_CUT_POLYPECTOMY_MAX, POWER_MONO_CUT_POLYPECTOMY_MAX);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, 351U, 350.0f);
-
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, 150U, 150.0f);
-    ASSERT_POL(&gMono1Cut, MONOPOLAR_CUTMODE_PAPILLOTOMES, 151U, 150.0f);
-}
-
-/**
- * @brief Tanımsız CUT modunda varsayılan 385 sınırı uygulanmalı
- */
-void test_monopolar_polHesap_cutUnknownMode_usesDefaultLimit(void) {
-
-    ASSERT_POL(&gMono1Cut, 42U, 10U, 10.0f);
-    ASSERT_POL(&gMono1Cut, 73U, 400U, 385.0f);
-}
-
-/**
- * @brief COAG: CONTACT sınırlanmalı (sınır: geçer, sınır+1 kırpılır),
- */
-void test_monopolar_polHesap_coagContact_limit120(void) {
-
-    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT, 10U, 10.0f);
-    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT, POWER_MONO_COAG_CONTACT_MAX, POWER_MONO_COAG_CONTACT_MAX);
-    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_CONTACT, POWER_MONO_COAG_CONTACT_MAX + 1U, POWER_MONO_COAG_CONTACT_MAX);
-}
-
-/**
- * @brief COAG: SPRAY1-3 ve FULGURATION sınırlanmalı
- */
-void test_monopolar_polHesap_coagSprayModes_limit100(void) {
-
-    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY1, POWER_MONO_COAG_SPRAY_MAX, POWER_MONO_COAG_SPRAY_MAX);
-    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY1, POWER_MONO_COAG_SPRAY_MAX + 1U, POWER_MONO_COAG_SPRAY_MAX);
-    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY2, POWER_MONO_COAG_SPRAY_MAX, POWER_MONO_COAG_SPRAY_MAX);
-    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_SPRAY3, POWER_MONO_COAG_SPRAY_MAX + 1U, POWER_MONO_COAG_SPRAY_MAX);
-    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_FULGURATION, POWER_MONO_COAG_FULGURATION_MAX, POWER_MONO_COAG_FULGURATION_MAX);
-    ASSERT_POL(&gMono1Coag, MONOPOLAR_COAGMODE_FULGURATION, POWER_MONO_COAG_FULGURATION_MAX * 1.05, POWER_MONO_COAG_FULGURATION_MAX);
-}
-
-/**
- * @brief COAG'de tanımsız modda varsayılan 120 W sınırı uygulanmalı
- */
-void test_monopolar_polHesap_coagUnknownMode_usesDefaultLimit(void) {
-
-    ASSERT_POL(&gMono2Coag, 42U, POWER_MONO_COAG_CONTACT_MAX, POWER_MONO_COAG_CONTACT_MAX);
-    ASSERT_POL(&gMono2Coag, 94U, POWER_MONO_COAG_CONTACT_MAX + 1U, POWER_MONO_COAG_CONTACT_MAX);
+    ASSERT_POL(&gMono1Cut, 42U, 100U, 400U, 0.0f);
+    ASSERT_POL(&gMono2Cut, MONOPOLAR_CUTMODE_POLYPECTOMY, 100U, 350U, 0.0f);    // Mono2'de endo kapalı
+    ASSERT_POL(&gMono2Coag, 94U, 100U, 120U, 0.0f);
 }
 
 /* =========================================================================
@@ -1790,12 +1729,11 @@ void test_monopolar_yonetCut_powerCheck_modeNotExecuted_isSkipped(void) {
  */
 void test_monopolar_yonetCut_enabledButUnhandledMode_isNotExecuted(void) {
 // -- Test için hazırlık adımları ------------------------------
-    Monopolar_Config_t cfg = gMono1CutCfg;
     Monopolar_Handle_t monoTest;
     (void)memset(&monoTest, 0x00U, sizeof(monoTest));
-    monoTest.pCfg = &cfg;
+    monoTest.pCfg = &gMono1CutCfg;
 
-    cfg.etkin_maske |= (1UL << 17U);
+    monoTest.runtime.op.mode_mask = CORE_BIT(17U);
     monoTest.runtime.user_mode = 17U;
     monoTest.runtime.op.start = 1U;
 // -------------------------------------------------------------
@@ -2733,12 +2671,11 @@ void test_monopolar_yonetCoag_powerCheck_wattRange(void) {
  */
 void test_monopolar_yonetCoag_enabledButUnhandledMode_isNotExecuted(void) {
 // -- Test için hazırlık adımları ------------------------------
-    Monopolar_Config_t cfg = gMono1CoagCfg;
     Monopolar_Handle_t monoTest;
     (void)memset(&monoTest, 0x00U, sizeof(monoTest));
-    monoTest.pCfg = &cfg;
+    monoTest.pCfg = &gMono1CoagCfg;
 
-    cfg.etkin_maske |= (1UL << 7U);
+    monoTest.runtime.op.mode_mask = CORE_BIT(17U);
     monoTest.runtime.user_mode = 7U;
     monoTest.runtime.op.start = 1U;
 // -------------------------------------------------------------

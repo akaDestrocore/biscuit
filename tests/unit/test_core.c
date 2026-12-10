@@ -5,6 +5,7 @@
  * @details core.c doğrudan include edilir (beyaz kutu): `gpChannels`, `gChannelCount` ve `gMutex` testler tarafından okunup sıfırlanabilir.
  */
 
+#include "core.h"
 #include "unity.h"
 
 #include <string.h>
@@ -15,19 +16,12 @@
 
 #include "core.c"
 #include "memory_setup.h"
+#include "model_setup.h"
+#include "flash_memory_sim.h"
+#include "host_mmap.h"
 #include "mock_stm32f4xx_hal.h"
 #include "mock_stm32f4xx_hal_gpio.h"
 #include "mock_nextion.h"
-
-#if !((1 == mono1_cut_cut) || (1 == mono2_cut_cut) || (1 == mono1_coag_contact) || (1 == mono2_coag_contact))
-#error "genx_monoAc() derlenmiyor!"
-#endif
-
-#if !((1 == bipolar1_cut_cutting) || (1 == bipolar2_cut_cutting) || (1 == bipolar1_coag_standard) \
-    || (1 == bipolar2_coag_standard) || (1 == bipolar1_coag_ligation) || (1 == bipolar2_coag_ligation))
-#error "genx_bipolarAc()/Kapat() derlenmiyor!"
-#endif
-
 
 /* =========================================================================
  * core.c'nin başka modüllerden beklediği değişkenler
@@ -59,6 +53,31 @@ static uint32_t gProcessCalls = 0U;
 static uint32_t gTimeoutCount = 0U;
 
 static Core_Channel_t gTestCh[CORE_MAX_CH + 1U];
+
+static const Monopolar_Config_t gMono1CutCfg = {
+    .function = MONOPOLAR_ISLEV_CUT,
+    .relay_pin = MONO1_RELAY_Pin,
+    .mux_ch = MUX_MONO_CUT,
+    .led_beyaz = { MONO1_LED_BEYAZ_GPIO_Port, MONO1_LED_BEYAZ_Pin },
+    .led_aktif = { MONO1_LED_SARI_GPIO_Port, MONO1_LED_SARI_Pin },
+    .kalem = { MONO1_KALEM_CUT_GPIO_Port, MONO1_KALEM_CUT_Pin },
+    .pedal = { CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin },
+    .pedal_id = PEDAL_MONO1,
+    .pHataBayrak = &gMono1Koruma,
+    .varsayilan_mod = MONOPOLAR_CUTMODE_CUT,
+    .pWattGetCmd = "S2_m1_cut_watt.USER_VALUE.val",
+    .pModeGetCmd = "S3_m1_cut_mod.USER_MODE.val",
+    .pMainSetCmd = "S1_anasayfa.n0.val=S2_m1_cut_watt.USER_VALUE.val"
+};
+
+Monopolar_Handle_t gMono1Cut = {
+    .pCfg = &gMono1CutCfg,
+    .runtime = {
+        .user_watt = 10U,
+        .user_mode = MONOPOLAR_CUTMODE_CUT,
+        .pol = 10.0f
+    }
+};
 
 #define ASSERT_DAC_OUTPUT(input, expected) \
     do { \
@@ -171,6 +190,42 @@ static Nextion_Status_e nextQueueResult(void) {
 }
 
 /**
+  * @brief Writes the header to the simulated flash and runs genx_initConfig()
+  * @param series 100, 200, 300 or 400
+  * @param refNo Reference number, e.g. 203
+  * @retval true if genx_initConfig() accepted the header
+  */
+static bool loadModel(uint16_t series, uint16_t refNo) {
+
+    gpModel = NULL;
+    gSeriesIdx = 0U;
+    modelSetup_writeHeader(series, refNo);
+
+    return genx_initConfig();
+}
+
+/**
+ * @brief gTestCh[bus]'i kendi yoluna kaydeder (dizi endeksi ile yol aynı sayıdır)
+ * @param bus Bus ID
+ * @retval genx_kanalUygula()'nın sonucu
+ */
+static Genx_Status_t registerBus(Core_Bus_e bus) {
+
+    return genx_kanalUygula(&gTestCh[bus], bus);
+}
+
+/**
+ * @brief Sekiz veri yolunun tümünü kaydeder
+ * @retval None
+ */
+static void registerAllBuses(void) {
+
+    for (uint32_t i = 0U; i < (uint32_t)BUS_COUNT; i++) {
+        (void)registerBus((Core_Bus_e)i);
+    }
+}
+
+/**
  * @brief nextion_sendCmd() için CMock callback'i
  * @param pCmd Komut
  * @param numCalls CMock çağrı sayacı (kullanılmıyor)
@@ -274,6 +329,7 @@ void setUp(void) {
     (void)memset(gpChannels, 0x00U, sizeof(gpChannels));
     gChannelCount = 0U;
     gMutex = NULL;
+    TEST_ASSERT_TRUE(loadModel(400U, 203U));    // GENX400, REF 203
     gPwrYeni = false;
     gHighVolt = 0U;
     gDacVeri = 0U;
@@ -384,59 +440,292 @@ void test_core_dacUygula_aboveRange_clampsTo255(void) {
  * ========================================================================= */
 
 /**
- * @brief NULL kanal kayda eklenmemeli
+ * @brief NULL kanal ve geçersiz bus kayda eklenmemeli
+ * @retval None
  */
-void test_core_kanalUygula_nullChannel_isIgnored(void) {
+void test_core_kanalUygula_invalidArguments_areIgnored(void) {
 
-    genx_kanalUygula(NULL);
-
+    TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_kanalUygula(NULL, BUS_MONO1_CUT));
+    TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_kanalUygula(&gTestCh[0], BUS_COUNT));
     TEST_ASSERT_EQUAL_UINT8(0U, gChannelCount);
 }
 
 /**
- * @brief Geçerli olan kanal kayda eklenmeli
+ * @brief Model yüklenmediyse kanal kayda eklenmemeli
+ * @retval None
  */
+void test_core_kanalUygula_modelNotLoaded_isIgnored(void) {
+
+    gpModel = NULL;
+
+    TEST_ASSERT_EQUAL_INT(GENX_ERROR, registerBus(BUS_MONO1_CUT));
+    TEST_ASSERT_EQUAL_UINT8(0U, gChannelCount);
+}
+
+/**
+  * @brief Kanal kaydedilmeli, maske, limit tablosu ve seri indeksi modelden gelmeli
+  * @retval None
+  */
 void test_core_kanalUygula_singleChannel_isRegistered(void) {
 
-    genx_kanalUygula(&gTestCh[0]);
+    TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, registerBus(BUS_MONO1_CUT));
 
     TEST_ASSERT_EQUAL_UINT8(1U, gChannelCount);
-    TEST_ASSERT_EQUAL_PTR(&gTestCh[0], gpChannels[0]);
+    TEST_ASSERT_EQUAL_PTR(&gTestCh[BUS_MONO1_CUT], gpChannels[0]);
+    TEST_ASSERT_EQUAL_HEX32(0x187EU, gTestCh[BUS_MONO1_CUT].mode_mask);
+    TEST_ASSERT_EQUAL_UINT8(GENX400, gTestCh[BUS_MONO1_CUT].seri_idx);
+    TEST_ASSERT_NOT_NULL(gTestCh[BUS_MONO1_CUT].max);
 }
 
 /**
  * @brief Kanallar çağrı sırasıyla kaydedilmeli
+ * @retval None
  */
 void test_core_kanalUygula_multipleChannels_keepRegOrder(void) {
 
-    genx_kanalUygula(&gTestCh[2]);
-    genx_kanalUygula(&gTestCh[0]);
-    genx_kanalUygula(&gTestCh[1]);
+    (void)registerBus(BUS_MONO2_CUT);
+    (void)registerBus(BUS_MONO1_CUT);
+    (void)registerBus(BUS_MONO1_COAG);
 
     TEST_ASSERT_EQUAL_UINT8(3U, gChannelCount);
-    TEST_ASSERT_EQUAL_PTR(&gTestCh[2], gpChannels[0]);
-    TEST_ASSERT_EQUAL_PTR(&gTestCh[0], gpChannels[1]);
-    TEST_ASSERT_EQUAL_PTR(&gTestCh[1], gpChannels[2]);
+    TEST_ASSERT_EQUAL_PTR(&gTestCh[BUS_MONO2_CUT], gpChannels[0]);
+    TEST_ASSERT_EQUAL_PTR(&gTestCh[BUS_MONO1_CUT], gpChannels[1]);
+    TEST_ASSERT_EQUAL_PTR(&gTestCh[BUS_MONO1_COAG], gpChannels[2]);
 }
 
 /**
- * @brief Kayıt CORE_MAX_CH kadar dolduğunda fazladan kanal reddedilmeli
- */
+  * @brief Kayıt CORE_MAX_CH kadar dolduğunda fazladan kanal reddedilmeli
+  * @retval None
+  */
 void test_core_kanalUygula_registryFull_ignoresExtraChannel(void) {
-// -- Test için hazırlık adımları ------------------------------  
-    for (uint32_t i = 0U; i < CORE_MAX_CH; i++) {
-        
-        genx_kanalUygula(&gTestCh[i]);
-    
-    }
+
+    registerAllBuses();
+    TEST_ASSERT_EQUAL_UINT8(CORE_MAX_CH, gChannelCount);
+
+    // Geçerli bus ile denenir, red sebebi yalnızca dolu kayıt olsun
+    TEST_ASSERT_EQUAL_INT(GENX_ERROR, genx_kanalUygula(&gTestCh[CORE_MAX_CH], BUS_MONO1_CUT));
+    TEST_ASSERT_EQUAL_UINT8(CORE_MAX_CH, gChannelCount);
+}
+
+/**
+  * @brief Modelde olmayan kanal (maske 0) kayda eklenmemeli
+  * @retval None
+  */
+void test_core_kanalUygula_ref101_bipolar2IsAbsent(void) {
+
+    TEST_ASSERT_TRUE(loadModel(100U, 101U));
+
+    TEST_ASSERT_EQUAL_INT(GENX_ERROR, registerBus(BUS_BIPOLAR2_CUT));
+    TEST_ASSERT_EQUAL_INT(GENX_ERROR, registerBus(BUS_BIPOLAR2_COAG));
+    TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, registerBus(BUS_MONO1_CUT));
+    TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, registerBus(BUS_BIPOLAR1_CUT));
+    TEST_ASSERT_EQUAL_UINT8(2U, gChannelCount);
+    TEST_ASSERT_EQUAL_HEX32(0x001EU, gTestCh[BUS_MONO1_CUT].mode_mask);   // endo ve turp yok
+    TEST_ASSERT_EQUAL_HEX32(0x0002U, gTestCh[BUS_BIPOLAR1_CUT].mode_mask);
+}
+
+/* =========================================================================
+ * genx_initConfig() testleri
+ * ========================================================================= */
+
+/**
+ * @brief Geçerli başlık modeli ve seriyi seçmeli
+ * @retval None
+ */
+void test_core_initConfig_validHeader_selectsModel(void) {
+
+    TEST_ASSERT_TRUE(loadModel(200U, 102U));
+
+    TEST_ASSERT_EQUAL_UINT16(200U, gSeri);
+    TEST_ASSERT_EQUAL_UINT16(102U, gRefNo);
+    TEST_ASSERT_EQUAL_UINT8(GENX200, gSeriesIdx);
+}
+
+/**
+ * @brief Silinmiş (0xFF) başlıkta model seçilmemeli
+ * @retval None
+ */
+void test_core_initConfig_erasedHeader_fails(void) {
+// -- Test için hazırlık adımları ------------------------------
+    gpModel = NULL;
+    modelSetup_eraseHeader();
 // -------------------------------------------------------------
 
-    TEST_ASSERT_EQUAL_UINT8(CORE_MAX_CH, gChannelCount);
+    TEST_ASSERT_FALSE(genx_initConfig());
+    TEST_ASSERT_NULL(gpModel);
+}
 
-    genx_kanalUygula(&gTestCh[CORE_MAX_CH]);
+/**
+ * @brief Bilinmeyen referans numarası ve geçersiz seri reddedilmeli
+ * @retval None
+ */
+void test_core_initConfig_unknownModelOrSeries_fails(void) {
 
-    TEST_ASSERT_EQUAL_UINT8(CORE_MAX_CH, gChannelCount);
-    TEST_ASSERT_EQUAL_PTR(&gTestCh[CORE_MAX_CH - 1U], gpChannels[CORE_MAX_CH - 1U]);
+    TEST_ASSERT_FALSE(loadModel(400U, 999U));
+    TEST_ASSERT_NULL(gpModel);
+
+    TEST_ASSERT_FALSE(loadModel(150U, 203U));
+    TEST_ASSERT_NULL(gpModel);
+
+    TEST_ASSERT_FALSE(loadModel(500U, 203U));
+    TEST_ASSERT_FALSE(loadModel(0U, 203U));
+}
+
+/**
+ * @brief REF_203 maskeleri eski derleme zamanı yapılandırmasıyla aynı olmalı
+ * @retval None
+ */
+void test_core_modelMasks_ref203_matchConfig(void) {
+// -- Test için hazırlık adımları ------------------------------
+    registerAllBuses();
+// -------------------------------------------------------------
+     
+    TEST_ASSERT_EQUAL_HEX32(0x187EU, gTestCh[BUS_MONO1_CUT].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(0x003EU, gTestCh[BUS_MONO1_COAG].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(0x001EU, gTestCh[BUS_MONO2_CUT].mode_mask); // endo kapalı
+    TEST_ASSERT_EQUAL_HEX32(0x003EU, gTestCh[BUS_MONO2_COAG].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(0x001EU, gTestCh[BUS_BIPOLAR1_CUT].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(0x001EU, gTestCh[BUS_BIPOLAR1_COAG].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(0x001EU, gTestCh[BUS_BIPOLAR2_CUT].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(0x01C0U, gTestCh[BUS_BIPOLAR2_COAG].mode_mask);
+
+    // Diğer testlerin kullandığı makrolar gerçek tabloyla aynı olmalı
+    TEST_ASSERT_EQUAL_HEX32(REF203_MONO1_CUT, gTestCh[BUS_MONO1_CUT].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(REF203_MONO2_CUT, gTestCh[BUS_MONO2_CUT].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(REF203_MONO_COAG, gTestCh[BUS_MONO1_COAG].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(REF203_BIP_CUT, gTestCh[BUS_BIPOLAR1_CUT].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(REF203_BIP1_COAG, gTestCh[BUS_BIPOLAR1_COAG].mode_mask);
+    TEST_ASSERT_EQUAL_HEX32(REF203_BIP2_COAG, gTestCh[BUS_BIPOLAR2_COAG].mode_mask);
+}
+
+/**
+ * @brief Tanımsız mod değerleri ve NULL kanal kapalı sayılmalı
+ * @retval None
+ */
+void test_core_modEtkinMi_undefinedModes_returnFalse(void) {
+// -- Test için hazırlık adımları ------------------------------
+    registerAllBuses();
+// -------------------------------------------------------------
+
+    TEST_ASSERT_TRUE(genx_modEtkinMi(&gTestCh[BUS_BIPOLAR1_CUT], BIPOLAR_CUTMODE_CUTTING));
+    TEST_ASSERT_FALSE(genx_modEtkinMi(&gTestCh[BUS_BIPOLAR1_CUT], 0U));
+    TEST_ASSERT_FALSE(genx_modEtkinMi(&gTestCh[BUS_BIPOLAR1_CUT], 31U));
+    TEST_ASSERT_FALSE(genx_modEtkinMi(&gTestCh[BUS_BIPOLAR1_CUT], 32U));
+    TEST_ASSERT_FALSE(genx_modEtkinMi(&gTestCh[BUS_BIPOLAR1_CUT], UINT32_MAX));
+    TEST_ASSERT_FALSE(genx_modEtkinMi(NULL, 1U));
+}
+
+/**
+ * @brief Mono2 CUT'ta endocut kapalı, Mono1 CUT'ta açık
+ * @retval None
+ */
+void test_core_modEtkinMi_ref203_endoOnlyOnMono1(void) {
+
+    registerAllBuses();
+
+    TEST_ASSERT_TRUE(genx_modEtkinMi(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_POLYPECTOMY));
+    TEST_ASSERT_TRUE(genx_modEtkinMi(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_PAPILLOTOMES));
+    TEST_ASSERT_FALSE(genx_modEtkinMi(&gTestCh[BUS_MONO2_CUT], MONOPOLAR_CUTMODE_POLYPECTOMY));
+    TEST_ASSERT_FALSE(genx_modEtkinMi(&gTestCh[BUS_MONO2_CUT], MONOPOLAR_CUTMODE_PAPILLOTOMES));
+    TEST_ASSERT_FALSE(genx_modEtkinMi(&gTestCh[BUS_MONO2_CUT], MONOPOLAR_CUTMODE_RESECTION1));
+}
+
+/**
+ * @brief Maskede açık olan mod, seride watt değeri 0 ise kapalı sayılmalı
+ *      (GENX200'de seal yok)
+ * @retval None
+ */
+void test_core_modEtkinMi_seriesWithoutWatt_isDisabled(void) {
+
+    TEST_ASSERT_TRUE(loadModel(200U, 203U));
+    (void)registerBus(BUS_BIPOLAR2_COAG);
+
+    TEST_ASSERT_BITS_HIGH(CORE_BIT(BIPOLAR_SEAL_COAGMODE_LIGATION), gTestCh[BUS_BIPOLAR2_COAG].mode_mask);
+    TEST_ASSERT_FALSE(genx_modEtkinMi(&gTestCh[BUS_BIPOLAR2_COAG], BIPOLAR_SEAL_COAGMODE_LIGATION));
+    TEST_ASSERT_EQUAL_UINT32(0U, genx_modeMaxWatt(&gTestCh[BUS_BIPOLAR2_COAG], BIPOLAR_SEAL_COAGMODE_LIGATION));
+    TEST_ASSERT_EQUAL_UINT32(0U, genx_modePolLimit(&gTestCh[BUS_BIPOLAR2_COAG], BIPOLAR_SEAL_COAGMODE_LIGATION));
+}
+
+/**
+ * @brief GENX400 monopolar UI ve işlenmiş watt limitleri
+ * @retval None
+ */
+void test_core_modeLimits_genx400_monopolar(void) {
+
+    registerAllBuses();
+
+    TEST_ASSERT_EQUAL_UINT32(400U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_CUT));
+    TEST_ASSERT_EQUAL_UINT32(400U, genx_modePolLimit(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_CUT));
+    TEST_ASSERT_EQUAL_UINT32(250U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_BLEND1));
+    TEST_ASSERT_EQUAL_UINT32(200U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_BLEND2));
+    TEST_ASSERT_EQUAL_UINT32(150U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_BLEND3));
+    TEST_ASSERT_EQUAL_UINT32(350U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_POLYPECTOMY));
+    TEST_ASSERT_EQUAL_UINT32(154U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_PAPILLOTOMES));
+    TEST_ASSERT_EQUAL_UINT32(300U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_CUT], MONOPOLAR_CUTMODE_RESECTION1));
+    TEST_ASSERT_EQUAL_UINT32(120U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_COAG], MONOPOLAR_COAGMODE_CONTACT));
+    TEST_ASSERT_EQUAL_UINT32(120U, genx_modePolLimit(&gTestCh[BUS_MONO1_COAG], MONOPOLAR_COAGMODE_CONTACT));
+    TEST_ASSERT_EQUAL_UINT32(100U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_COAG], MONOPOLAR_COAGMODE_SPRAY1));
+
+    // Mod maskede yoksa limit 0
+    TEST_ASSERT_EQUAL_UINT32(0U, genx_modeMaxWatt(&gTestCh[BUS_MONO1_CUT], 42U));
+    TEST_ASSERT_EQUAL_UINT32(0U, genx_modePolLimit(&gTestCh[BUS_MONO2_CUT], MONOPOLAR_CUTMODE_POLYPECTOMY));
+}
+
+/**
+ * @brief GENX400 bipolar UI ve işlenmiş watt limitleri
+ * @retval None
+ */
+void test_core_modeLimits_genx400_bipolar(void) {
+
+    registerAllBuses();
+
+    TEST_ASSERT_EQUAL_UINT32(200U, genx_modeMaxWatt(&gTestCh[BUS_BIPOLAR1_CUT], BIPOLAR_CUTMODE_CUTTING));
+    TEST_ASSERT_EQUAL_UINT32(185U, genx_modePolLimit(&gTestCh[BUS_BIPOLAR1_CUT], BIPOLAR_CUTMODE_CUTTING));
+    TEST_ASSERT_EQUAL_UINT32(150U, genx_modePolLimit(&gTestCh[BUS_BIPOLAR1_COAG], BIPOLAR_STD_COAGMODE_STANDARD));
+    TEST_ASSERT_EQUAL_UINT32(120U, genx_modePolLimit(&gTestCh[BUS_BIPOLAR1_COAG], BIPOLAR_STD_COAGMODE_STOP));
+    TEST_ASSERT_EQUAL_UINT32(120U, genx_modePolLimit(&gTestCh[BUS_BIPOLAR1_COAG], BIPOLAR_STD_COAGMODE_START));
+    TEST_ASSERT_EQUAL_UINT32(350U, genx_modeMaxWatt(&gTestCh[BUS_BIPOLAR2_COAG], BIPOLAR_SEAL_COAGMODE_LIGATION));
+    TEST_ASSERT_EQUAL_UINT32(310U, genx_modePolLimit(&gTestCh[BUS_BIPOLAR2_COAG], BIPOLAR_SEAL_COAGMODE_LIGATION));
+}
+
+/**
+ * @brief Seriye bağlı endo parametreleri uygulanmalı
+ * @retval None
+ */
+void test_core_seriUygula_setsEndoParametersPerSeries(void) {
+
+    // setUp: GENX400
+    TEST_ASSERT_EQUAL_FLOAT(50.0f, POWER_POLYPECTOMY_CUT_MULTIPLIER);
+    TEST_ASSERT_EQUAL_FLOAT(22.0f, POWER_PAPILLOTOMES_CUT_MULTIPLIER);
+    TEST_ASSERT_EQUAL_FLOAT(20.0f, POWER_POLYPECTOMY_COAG_MULTIPLIER);
+    TEST_ASSERT_EQUAL_FLOAT(10.0f, POWER_PAPILLOTOMES_COAG_MULTIPLIER);
+    TEST_ASSERT_EQUAL_UINT8(7U, ENDO_CUT_KADEME_MAX);
+    TEST_ASSERT_EQUAL_UINT8(7U, ENDO_COAG_KADEME_MAX);
+    TEST_ASSERT_EQUAL_UINT8(1U, ENDO_CUT_KADEME_MIN);
+    TEST_ASSERT_EQUAL_UINT8(1U, ENDO_COAG_KADEME_MIN);
+    TEST_ASSERT_EQUAL_UINT8(3U, ENDO_CUT_TICKS_MIN);
+    TEST_ASSERT_EQUAL_UINT8(5U, ENDO_CUT_TICKS_MAX);
+    TEST_ASSERT_EQUAL_UINT8(10U, ENDO_COAG_TICKS_MIN);
+    TEST_ASSERT_EQUAL_UINT8(150U, ENDO_COAG_TICKS_MAX);
+
+    TEST_ASSERT_TRUE(loadModel(200U, 203U));
+    TEST_ASSERT_EQUAL_FLOAT(30.0f, POWER_POLYPECTOMY_CUT_MULTIPLIER);
+    TEST_ASSERT_EQUAL_UINT8(11U, ENDO_CUT_KADEME_MAX);
+}
+
+/**
+ * @brief Endocut etkinliği Mono1 CUT'un çalışma anı maskesine bağlı olmalı
+ * @retval None
+ */
+void test_core_endoEtkinMi_followsRuntimeMask(void) {
+
+    (void)genx_kanalUygula(&gMono1Cut.runtime.op, BUS_MONO1_CUT);
+    TEST_ASSERT_TRUE(genx_endoEtkinMi());
+
+    TEST_ASSERT_TRUE(loadModel(100U, 101U));
+    gChannelCount = 0U;
+    (void)genx_kanalUygula(&gMono1Cut.runtime.op, BUS_MONO1_CUT);
+    TEST_ASSERT_FALSE(genx_endoEtkinMi());
 }
 
 /* =========================================================================
@@ -742,9 +1031,9 @@ void test_core_baskaAktifVarMi_noChannelsNoOwner_returnsFalse(void) {
  */
 void test_core_baskaAktifVarMi_allStartFlagsZero_returnsFalse(void) {
 
-    genx_kanalUygula(&gTestCh[0]);
-    genx_kanalUygula(&gTestCh[1]);
-    genx_kanalUygula(&gTestCh[2]);
+    (void)registerBus(BUS_MONO1_CUT);
+    (void)registerBus(BUS_MONO1_COAG);
+    (void)registerBus(BUS_MONO2_CUT);
 
     TEST_ASSERT_FALSE(genx_baskaAktifVarMi(&gTestCh[0]));
     TEST_ASSERT_FALSE(genx_baskaAktifVarMi(NULL));
@@ -755,8 +1044,8 @@ void test_core_baskaAktifVarMi_allStartFlagsZero_returnsFalse(void) {
  */
 void test_core_baskaAktifVarMi_otherChannelStarted_returnsTrue(void) {
 // -- Test için hazırlık adımları ------------------------------
-    genx_kanalUygula(&gTestCh[0]);
-    genx_kanalUygula(&gTestCh[1]);
+    (void)registerBus(BUS_MONO1_CUT);
+    (void)registerBus(BUS_MONO1_COAG);
     gTestCh[1].start = 1U;
 // -------------------------------------------------------------
 
@@ -768,8 +1057,8 @@ void test_core_baskaAktifVarMi_otherChannelStarted_returnsTrue(void) {
  */
 void test_core_baskaAktifVarMi_onlyOwnStartFlag_returnsFalse(void) {
 // -- Test için hazırlık adımları ------------------------------
-    genx_kanalUygula(&gTestCh[0]);
-    genx_kanalUygula(&gTestCh[1]);
+    (void)registerBus(BUS_MONO1_CUT);
+    (void)registerBus(BUS_MONO1_COAG);
     gTestCh[0].start = 1U;
 // -------------------------------------------------------------
 
@@ -782,8 +1071,8 @@ void test_core_baskaAktifVarMi_onlyOwnStartFlag_returnsFalse(void) {
  */
 void test_core_baskaAktifVarMi_nonZeroStartValue_countsAsActive(void) {
 // -- Test için hazırlık adımları ------------------------------
-    genx_kanalUygula(&gTestCh[0]);
-    genx_kanalUygula(&gTestCh[1]);
+    (void)registerBus(BUS_MONO1_CUT);
+    (void)registerBus(BUS_MONO1_COAG);
     gTestCh[1].start = 2U;
 // -------------------------------------------------------------
 
@@ -795,7 +1084,7 @@ void test_core_baskaAktifVarMi_nonZeroStartValue_countsAsActive(void) {
  */
 void test_core_baskaAktifVarMi_nullSelf_anyStartedChannelReturnsTrue(void) {
 // -- Test için hazırlık adımları ------------------------------
-    genx_kanalUygula(&gTestCh[0]);
+    (void)registerBus(BUS_MONO1_CUT);
     gTestCh[0].start = 1U;
 // -------------------------------------------------------------
 
@@ -807,8 +1096,8 @@ void test_core_baskaAktifVarMi_nullSelf_anyStartedChannelReturnsTrue(void) {
  */
 void test_core_baskaAktifVarMi_outputOwnedByOther_returnsTrue(void) {
 // -- Test için hazırlık adımları ------------------------------
-    genx_kanalUygula(&gTestCh[0]);
-    genx_kanalUygula(&gTestCh[1]);
+    (void)registerBus(BUS_MONO1_CUT);
+    (void)registerBus(BUS_MONO1_COAG);
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[1]));
 // -------------------------------------------------------------
 
@@ -821,7 +1110,7 @@ void test_core_baskaAktifVarMi_outputOwnedByOther_returnsTrue(void) {
  */
 void test_core_baskaAktifVarMi_outputOwnedBySelf_returnsFalse(void) {
 // -- Test için hazırlık adımları ------------------------------
-    genx_kanalUygula(&gTestCh[0]);
+    (void)registerBus(BUS_MONO1_CUT);
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
 // -------------------------------------------------------------
 
@@ -837,9 +1126,9 @@ void test_core_baskaAktifVarMi_outputOwnedBySelf_returnsFalse(void) {
  */
 void test_core_hepsiniDurdur_registeredChannels_allCleared(void) {
 // -- Test için hazırlık adımları ------------------------------
-    genx_kanalUygula(&gTestCh[0]);
-    genx_kanalUygula(&gTestCh[1]);
-    genx_kanalUygula(&gTestCh[2]);
+    (void)registerBus(BUS_MONO1_CUT);
+    (void)registerBus(BUS_MONO1_COAG);
+    (void)registerBus(BUS_MONO2_CUT);
     gTestCh[0].start = 1U;
     gTestCh[1].start = 1U;
     gTestCh[2].start = 1U;
@@ -857,7 +1146,7 @@ void test_core_hepsiniDurdur_registeredChannels_allCleared(void) {
  */
 void test_core_hepsiniDurdur_unregisteredChannel_untouched(void) {
 // -- Test için hazırlık adımları ------------------------------
-    genx_kanalUygula(&gTestCh[0]);
+    (void)registerBus(BUS_MONO1_CUT);
     gTestCh[0].start = 1U;
     gTestCh[1].start = 1U;
 // -------------------------------------------------------------
@@ -884,7 +1173,7 @@ void test_core_hepsiniDurdur_noChannels_doesNothing(void) {
  */
 void test_core_hepsiniDurdur_doesNotReleaseOutputOwnership(void) {
 
-    genx_kanalUygula(&gTestCh[0]);
+    (void)registerBus(BUS_MONO1_CUT);
     TEST_ASSERT_EQUAL_INT(GENX_SUCCESS, genx_sahiplendir(&gTestCh[0]));
     gTestCh[0].start = 1U;
 
@@ -1313,14 +1602,13 @@ void test_core_delay_tenMs_servicesNextionWhileWaiting(void) {
  * ========================================================================= */
 
 /**
- * @brief MODE_BIT yalnızca AcikMi == 1 iken ilgili biti üretmeli
+ * @brief CORE_BIT mod değerini ilgili bite çevirmeli
+ * @retval None
  */
-void test_core_modeBit_enabledAndDisabled(void) {
+void test_core_coreBit_shiftsModeIdToBit(void) {
 
-    TEST_ASSERT_EQUAL_HEX32(0x00000002U, MODE_BIT(1U, 1U));
-    TEST_ASSERT_EQUAL_HEX32(0x00001000U, MODE_BIT(12U, 1U));
-    TEST_ASSERT_EQUAL_HEX32(0U, MODE_BIT(12U, 0U));
-    TEST_ASSERT_EQUAL_HEX32(0U, MODE_BIT(12U, 2U)); // yalnızca 1U açık sayılır
+    TEST_ASSERT_EQUAL_HEX32(0x00000002U, CORE_BIT(1U));
+    TEST_ASSERT_EQUAL_HEX32(0x00001000U, CORE_BIT(12U));
 }
 
 /**

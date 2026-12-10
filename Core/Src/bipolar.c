@@ -201,7 +201,7 @@ void bipolar_polHesap(Bipolar_Handle_t *pH) {
         pol = limit;
     }
 
-    pBip->user_watt = pol;
+    pBip->pol = pol;
 }
 
 
