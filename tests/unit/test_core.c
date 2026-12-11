@@ -190,11 +190,12 @@ static Nextion_Status_e nextQueueResult(void) {
 }
 
 /**
-  * @brief Writes the header to the simulated flash and runs genx_initConfig()
-  * @param series 100, 200, 300 or 400
-  * @param refNo Reference number, e.g. 203
-  * @retval true if genx_initConfig() accepted the header
-  */
+ * @brief Simüle edilmiş flash belleğe başlık bilgisini yazar ve
+ *     genx_initConfig() fonksiyonunu çalıştırır
+ * @param series 100, 200, 300 veya 400
+ * @param refNo Ref No
+ * @retval genx_initConfig() başlığı kabul ettiyse true değerini döndürür
+ */
 static bool loadModel(uint16_t series, uint16_t refNo) {
 
     gpModel = NULL;

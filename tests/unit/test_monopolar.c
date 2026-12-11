@@ -120,7 +120,9 @@ static Core_Bus_e gBuses[CORE_MAX_CH];
   */
 static void resetHandle(Monopolar_Handle_t *pH, uint32_t mode, float pol) {
 
+    const uint32_t temp = pH->runtime.op.mode_mask;
     (void)memset(&pH->runtime, 0x00U, sizeof(pH->runtime));
+    pH->runtime.op.mode_mask = temp;
     pH->runtime.user_watt = 10U;
     pH->runtime.user_mode = mode;
     pH->runtime.pol = pol;
@@ -684,7 +686,6 @@ void test_monopolar_config_mono1Cut_matchesHardware(void) {
     TEST_ASSERT_EQUAL_INT(PEDAL_MONO1, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono1Koruma, pCfg->pHataBayrak);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_CUTMODE_CUT, pCfg->varsayilan_mod);
-    TEST_ASSERT_EQUAL_UINT32(400U, gMono1Cut.runtime.op.max->watt[GENX400]);
     TEST_ASSERT_EQUAL_STRING("S2_m1_cut_watt.USER_VALUE.val", pCfg->pWattGetCmd);
     TEST_ASSERT_EQUAL_STRING("S3_m1_cut_mod.USER_MODE.val", pCfg->pModeGetCmd);
     TEST_ASSERT_EQUAL_STRING("S1_anasayfa.n0.val=S2_m1_cut_watt.USER_VALUE.val", pCfg->pMainSetCmd);
@@ -742,7 +743,6 @@ void test_monopolar_config_mono2Cut_matchesHardwareMap(void) {
     TEST_ASSERT_EQUAL(PEDAL_MONO2, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono2Koruma, pCfg->pHataBayrak);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_CUTMODE_CUT, pCfg->varsayilan_mod);
-    TEST_ASSERT_EQUAL_UINT32(400U, gMono1Cut.runtime.op.max->watt[GENX400]);
     TEST_ASSERT_EQUAL_STRING("S6_m2_cut_watt.USER_VALUE.val", pCfg->pWattGetCmd);
     TEST_ASSERT_EQUAL_STRING("S7_m2_cut_mod.USER_MODE.val", pCfg->pModeGetCmd);
     TEST_ASSERT_EQUAL_STRING("S1_anasayfa.n2.val=S6_m2_cut_watt.USER_VALUE.val", pCfg->pMainSetCmd);
@@ -1518,12 +1518,14 @@ void test_monopolar_yonetCut_cutAndResectionModes_useCutCut(void) {
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION1, 50.0f);
     gMono1Cut.runtime.op.start = 1U;
     gCcrAtStart = 0U;
+    gDacVal = 0.0f;
     monopolar_yonetCut(&gMono1Cut);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 75.1f, gDacVal);
 
     resetHandle(&gMono1Cut, MONOPOLAR_CUTMODE_RESECTION2, 50.0f);
     gMono1Cut.runtime.op.start = 1U;
     gCcrAtStart = 0U;
+    gDacVal = 0.0f;
     monopolar_yonetCut(&gMono1Cut);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 75.1f, gDacVal);
 }

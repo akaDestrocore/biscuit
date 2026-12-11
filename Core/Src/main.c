@@ -372,7 +372,7 @@ int main(void)
         LOG_ERR("\x1b[1;30mADC: DMA başlatılamadı\x1b[0m");
     }
 
-	selftest();
+	  selftest();
 
     monopolar_init();
     bipolar_init();

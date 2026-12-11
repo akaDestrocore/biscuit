@@ -83,9 +83,9 @@ static uint32_t gHalFailOn = 0U;
 static uint32_t gHalCheckedCalls = 0U;
 
 /**
-  * @brief HAL stub'larının ortak sonucu
-  * @retval gHalFailOn iken HAL_ERROR, aksi halde HAL_OK
-  */
+ * @brief HAL stub'larının ortak sonucu
+ * @retval gHalFailOn iken HAL_ERROR, aksi halde HAL_OK
+ */
 static HAL_StatusTypeDef stubHalResult(void) {
 
     HAL_StatusTypeDef status = HAL_OK;
@@ -452,9 +452,9 @@ static void cbBipolarYonetExit(int numCalls) {
  * Yardımcı fonksiyonlar
  * ========================================================================= */
 
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 static Monopolar_Handle_t gTestEndoHandle;
-#endif
+static bool gIsEndoEnabled = false;
+
 
 /**
  * @brief Beklenen Nextion yapılandırmasını hazırlar
@@ -482,21 +482,19 @@ static void buildExpectedNextionCfg(uint32_t pclk1Freq) {
 
 /**
  * @brief main() için beklenen tüm çağrıları sırayla hazırlar
+ * @param isModelValid true veya false
  * @retval None
  * @note Döngüdeki son çağrı (bipolar_yonet) longjmp() ile main()'den çıkar
  */
-static void expectMainCalls(void) {
+static void expectMainCalls(bool isModelValid) {
 
     // Sıra önemli: açılış
     HAL_Init_ExpectAndReturn(HAL_OK);
+    genx_initConfig_ExpectAndReturn(isModelValid);
     nextion_init_ExpectAndReturn(&gExpectedCfg, NEXTION_STATUS_OK);
     selftest_Expect();
     monopolar_init_Expect();
     bipolar_init_Expect();
-
-#if (0U != bipolar2_coag_ligation) || (0U != bipolar2_coag_sealsure) || (0U != bipolar2_coag_tissuelock)
-    genx_sendCmd_ExpectAndReturn("S0_acilma.sealOn.val=1", GENX_SUCCESS);
-#endif
 
     // Sıra önemli: ana döngü
     alarm_yonet_Expect();
@@ -520,7 +518,7 @@ static void runMain(void) {
 
     buildExpectedNextionCfg(21000000U);
     genx_dacUygula_StubWithCallback(cbGenxDacUygulaBoot);
-    expectMainCalls();
+    expectMainCalls(true);
 
     if (0 == setjmp(gJmpBuf)) {
 
@@ -531,7 +529,27 @@ static void runMain(void) {
     TEST_ASSERT_FALSE_MESSAGE(isReturned, "main() donmemeli");
 }
 
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
+/**
+ * @brief main() içinde ilklendirme başarısız olur
+ * @retval None
+ */
+static void runMainFail(bool failed) {
+
+    volatile bool isReturned = false;
+
+    buildExpectedNextionCfg(21000000U);
+    genx_dacUygula_StubWithCallback(cbGenxDacUygulaBoot);
+    expectMainCalls(!failed);
+
+    if (0 == setjmp(gJmpBuf)) {
+
+        (void)appMain();
+        isReturned = true;
+    }
+
+    TEST_ASSERT_FALSE_MESSAGE(isReturned, "main() donmemeli");
+}
+
 /**
  * @brief Endocut kesmesini, belirtilen sayaç değeriyle çalışmaya hazır duruma getirir
  * @param startSay gEndoCutSay başlangıç değeri
@@ -551,7 +569,18 @@ static void prepareEndoCycle(uint8_t startSay) {
 
     genx_dacUygula_StubWithCallback(cbGenxDacUygula);
 }
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
+
+/**
+ * @brief genx_endoEtkinMi() için CMock callback'i
+ * @param numCalls CMock çağrı sayacı (kullanılmıyor)
+ * @retval gIsEndoEnabled değeri
+ */
+static bool cbGenxEndoEtkinMi(int numCalls) {
+
+    (void)numCalls;
+
+    return gIsEndoEnabled;
+}
 
 /* =========================================================================
  * setUp / tearDown
@@ -595,6 +624,8 @@ void setUp(void) {
     gpAdcDmaBuf = NULL;
     gAdcDmaLen = 0U;
     (void)memset(&gExpectedCfg, 0x00U, sizeof(gExpectedCfg));
+    gIsEndoEnabled = false;
+    genx_endoEtkinMi_StubWithCallback(cbGenxEndoEtkinMi);
 }
 
 void tearDown(void) {
@@ -611,6 +642,14 @@ void tearDown(void) {
 void test_main_sequence_bootThenLoopOrderMatchesDesign(void) {
 
     runMain();
+}
+
+/**
+ * @brief Açılış sırası ve ana döngü sırası tasarımla birebir aynı olmalı
+ */
+void test_main_boot_invalidModel_bootContinues(void) {
+
+    runMainFail(true);
 }
 
 /**
@@ -728,14 +767,6 @@ void test_main_boot_adcDmaStartedWithConfiguredLength(void) {
     TEST_ASSERT_EQUAL_UINT32(hadc1.Init.NbrOfConversion, gAdcDmaLen);
 }
 
-/**
- * @brief Seal modlarından biri açıksa ekrana sealOn komutu gönderilmeli, hiçbiri açık değilse gönderilmemeli.
- */
-void test_main_boot_sealCommand_dependsOnSealModes(void) {
-
-    runMain();
-}
-
 /* =========================================================================
  * NEXTION_Init() testleri
  * ========================================================================= */
@@ -790,9 +821,7 @@ void test_main_timPeriodElapsed_otherTimer_doesNothing(void) {
     gBeepTick = 10U;
     ALARM_PWM_S_GPIO_Port->ODR &= ~((uint32_t)ALARM_PWM_S_Pin);
     TIM2->CCER = 0U;
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
     prepareEndoCycle(5U);
-#endif
 // -------------------------------------------------------------
 
     HAL_TIM_PeriodElapsedCallback(&htim2);
@@ -802,9 +831,7 @@ void test_main_timPeriodElapsed_otherTimer_doesNothing(void) {
     TEST_ASSERT_BITS_LOW(ALARM_PWM_S_Pin, ALARM_PWM_S_GPIO_Port->ODR);
     TEST_ASSERT_EQUAL_HEX32(0U, TIM2->CCER);
     TEST_ASSERT_EQUAL_FLOAT(-42.0f, gDacVal);
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
     TEST_ASSERT_EQUAL(5U, gEndoCutSay);
-#endif
 }
 
 /**
@@ -875,7 +902,6 @@ void test_main_timPeriodElapsed_beepPattern_boundaries(void) {
  * @brief Sahip kanal yokken endocut kesmesi hiçbir şey yapmamalı
  */
 void test_main_timPeriodElapsed_endoMutexNull_doesNothing(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     prepareEndoCycle(5U);
     gEndoMutex = NULL;
@@ -886,15 +912,12 @@ void test_main_timPeriodElapsed_endoMutexNull_doesNothing(void) {
     TEST_ASSERT_EQUAL(5U, gEndoCutSay);
     TEST_ASSERT_EQUAL_FLOAT(-42.0f, gDacVal);
     TEST_ASSERT_EQUAL_HEX32(0U, TIM2->CCER);
-
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
  * @brief Kanalın start bayrağı düşükse endocut kesmesi hiçbir şey yapmamalı
  */
 void test_main_timPeriodElapsed_endoStartCleared_doesNothing(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     prepareEndoCycle(5U);
     gTestEndoHandle.runtime.op.start = 0U;
@@ -905,15 +928,12 @@ void test_main_timPeriodElapsed_endoStartCleared_doesNothing(void) {
     TEST_ASSERT_EQUAL(5U, gEndoCutSay);
     TEST_ASSERT_EQUAL_FLOAT(-42.0f, gDacVal);
     TEST_ASSERT_EQUAL_HEX32(0U, TIM2->CCER);
-
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
-  * @brief CUT fazında yalnızca CUT DAC değeri uygulanmalı, PWM başlatılmamalı
-  */
+ * @brief CUT fazında yalnızca CUT DAC değeri uygulanmalı, PWM başlatılmamalı
+ */
 void test_main_timPeriodElapsed_endoCutPhase_appliesCutDacOnly(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     prepareEndoCycle(0U);
 // -------------------------------------------------------------
@@ -923,15 +943,12 @@ void test_main_timPeriodElapsed_endoCutPhase_appliesCutDacOnly(void) {
     TEST_ASSERT_EQUAL(1U, gEndoCutSay);
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 75.1f, gDacVal);
     TEST_ASSERT_BITS_LOW(TEST_PWM_BIT(TIM_CHANNEL_1), TIM2->CCER);
-
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
  * @brief CUT süresinin son tick'inde hala CUT fazında olunmalı
  */
 void test_main_timPeriodElapsed_endoLastCutTick_stillCutPhase(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     prepareEndoCycle(3U - 1U);
 // -------------------------------------------------------------
@@ -941,15 +958,12 @@ void test_main_timPeriodElapsed_endoLastCutTick_stillCutPhase(void) {
     TEST_ASSERT_EQUAL(3U, gEndoCutSay);
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 75.1f, gDacVal);
     TEST_ASSERT_BITS_LOW(TEST_PWM_BIT(TIM_CHANNEL_1), TIM2->CCER);
-
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
  * @brief CUT süresi aşılınca COAG fazı başlamalı
  */
 void test_main_timPeriodElapsed_endoFirstCoagTick_startsPwmAndAppliesCoagDac(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     prepareEndoCycle(3U);
 // -------------------------------------------------------------
@@ -960,14 +974,12 @@ void test_main_timPeriodElapsed_endoFirstCoagTick_startsPwmAndAppliesCoagDac(voi
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 91.754f, gDacVal);
     TEST_ASSERT_EQUAL_UINT32(108U, TIM2->CCR1);
     TEST_ASSERT_BITS_HIGH(TEST_PWM_BIT(TIM_CHANNEL_1), TIM2->CCER);
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
  * @brief COAG süresi dolmadan PWM durdurulmamalı
  */
 void test_main_timPeriodElapsed_endoOneTickBeforeEnd_doesNotStopPwm(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     prepareEndoCycle(3U + 10U - 2U);
 // -------------------------------------------------------------
@@ -976,15 +988,12 @@ void test_main_timPeriodElapsed_endoOneTickBeforeEnd_doesNotStopPwm(void) {
 
     TEST_ASSERT_EQUAL(3U + 10U - 1U, gEndoCutSay);
     TEST_ASSERT_BITS_HIGH(TEST_PWM_BIT(TIM_CHANNEL_1), TIM2->CCER);
-
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
  * @brief Döngü bitiminde (COAG süresi + CUT süresi) PWM durdurulmalı ve sayaç sıfırlanmalı
  */
 void test_main_timPeriodElapsed_endoCycleEnd_stopsPwmAndResetsCounter(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     prepareEndoCycle(3U + 10U - 1U);
 // -------------------------------------------------------------
@@ -994,8 +1003,6 @@ void test_main_timPeriodElapsed_endoCycleEnd_stopsPwmAndResetsCounter(void) {
     TEST_ASSERT_EQUAL(0U, gEndoCutSay);
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 91.754f, gDacVal);
     TEST_ASSERT_BITS_LOW(TEST_PWM_BIT(TIM_CHANNEL_1), TIM2->CCER);
-
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
@@ -1003,7 +1010,6 @@ void test_main_timPeriodElapsed_endoCycleEnd_stopsPwmAndResetsCounter(void) {
  * @retval None
  */
 void test_main_timPeriodElapsed_endoFullCycle_followsCutCoagThenRestarts(void) {
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
     prepareEndoCycle(0U);
 // -------------------------------------------------------------
@@ -1038,31 +1044,28 @@ void test_main_timPeriodElapsed_endoFullCycle_followsCutCoagThenRestarts(void) {
     TEST_ASSERT_EQUAL(1U, gEndoCutSay);
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 75.1f, gDacVal);
     TEST_ASSERT_BITS_LOW(TEST_PWM_BIT(TIM_CHANNEL_1), TIM2->CCER);
-
-#endif /* (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes) */
 }
 
 /**
-  * @brief Endocut modları kapalı yapılandırmada TIM5 kesmesi DAC'a dokunmamalı
-  * @retval None
-  */
+ * @brief Endocut modları kapalı yapılandırmada TIM5 kesmesi DAC'a dokunmamalı
+ * @retval None
+ */
 void test_main_timPeriodElapsed_endoDisabled_doesNotTouchDac(void) {
-#if (0 == mono1_cut_polypectomy) && (0 == mono1_cut_papillotomes)
 // -- Test için hazırlık adımları ------------------------------
-    gEndoMutex = NULL;
-// -------------------------------------------------------------
-
+    prepareEndoCycle(5U);
+    gIsEndoEnabled = false;
+    // -------------------------------------------------------------
+    
     HAL_TIM_PeriodElapsedCallback(&htim5);
 
+    TEST_ASSERT_EQUAL(5U, gEndoCutSay);
     TEST_ASSERT_EQUAL_FLOAT(-42.0f, gDacVal);
-
-#endif /* (0 == mono1_cut_polypectomy) && (0 == mono1_cut_papillotomes) */
 }
 
 /**
-  * @brief Kontrol edilen her HAL çağrısı hata dönerse Error_Handler() çalışmalı, kullanıcı başlatma kodu çalışmamalı
-  * @retval None
-  */
+ * @brief Kontrol edilen her HAL çağrısı hata dönerse Error_Handler() çalışmalı, kullanıcı başlatma kodu çalışmamalı
+ * @retval None
+ */
 void test_main_halInitFailure_everyCheckedCall_haltsBeforeUserInit(void) {
 // -- Test için hazırlık adımları ------------------------------
     uint32_t total;

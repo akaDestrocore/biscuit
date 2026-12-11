@@ -1618,8 +1618,6 @@ void test_touch_basma_bipolar1CutModOk_validMode_returnsToMain(void) {
     gBipolar1Cut.runtime.user_mode = BIPOLAR_CUTMODE_CUTTING;
     gBipolar1Cut.runtime.user_watt = 100U;
     genx_getVarRetry_ExpectAndReturn(&gBipolar1Cut.runtime.user_mode, gTestBipolarCutCfg.pModeGetCmd, sizeof(gBipolar1Cut.runtime.user_mode), GENX_SUCCESS);
-    bipolar_modKontrol_ExpectAndReturn(&gBipolar1Cut, false);
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_CUT, BIPOLAR_CUTMODE_CUTTING, &gModeStd);
     genx_setPage_ExpectAndReturn(UI_PAGE_MAIN, GENX_SUCCESS);
 // -------------------------------------------------------------
 
@@ -1695,7 +1693,6 @@ void test_touch_basma_bipolar2CutModOk_validMode_returnsToMain(void) {
     gBipolar2Cut.runtime.user_watt = 100U;
     genx_getVarRetry_ExpectAndReturn(&gBipolar2Cut.runtime.user_mode, gTestBipolarCutCfg.pModeGetCmd, sizeof(gBipolar2Cut.runtime.user_mode), GENX_SUCCESS);
     bipolar_modKontrol_ExpectAndReturn(&gBipolar2Cut, false); // ayarlanan zaten geçerli, varsayılan atanmadı
-    bipolar_modBul_ExpectAndReturn(BIPOLAR_ISLEV_CUT, BIPOLAR_CUTMODE_SCISSORS, &gModeStd);
     genx_setPage_ExpectAndReturn(UI_PAGE_MAIN, GENX_SUCCESS);
 // -------------------------------------------------------------
 
@@ -2205,8 +2202,9 @@ void test_touch_bipolarSayfaDonus_unknownMode_staysOnPage(void) {
  * @retval None
  */
 void test_touch_bipolarSayfaDonus_wattBoundaries(void) {
-
+// -- Test için hazırlık adımları ------------------------------
     gBipolar1Coag.runtime.user_mode = BIPOLAR_STD_COAGMODE_STANDARD;
+// -------------------------------------------------------------
 
     gBipolar1Coag.runtime.user_watt = 0U;
     touch_bipolarSayfaDonus(&gBipolar1Coag);
@@ -2259,9 +2257,9 @@ void test_touch_bipolarWattKontrol_wattBoundaries(void) {
     gBipolar1Coag.runtime.user_watt = 1U;
     TEST_ASSERT_TRUE(touch_bipolarWattKontrol(&gBipolar1Coag));
 
-    gBipolar1Coag.runtime.user_watt = gBipolar1Coag.runtime.op.max->watt[GENX400];
+    gBipolar1Coag.runtime.user_watt = gFakeMaxWatt;
     TEST_ASSERT_TRUE(touch_bipolarWattKontrol(&gBipolar1Coag));
 
-    gBipolar1Coag.runtime.user_watt = gBipolar1Coag.runtime.op.max->watt[GENX400];
+    gBipolar1Coag.runtime.user_watt = gFakeMaxWatt;
     TEST_ASSERT_FALSE(touch_bipolarWattKontrol(&gBipolar1Coag));
 }
