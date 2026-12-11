@@ -146,16 +146,35 @@ static Genx_Status_t cbGenxSayacBittiMi(bool kosul, uint32_t *pBasla, int numCal
 
 /**
  * @brief genx_baskaAktifVarMi() için CMock callback'i
- * @param pSelf Sorgulayan kanal (kullanılmıyor)
+ * @param pSelf Sorgulayan kanal, yoksa NULL
  * @param numCalls CMock çağrı sayacı (kullanılmıyor)
- * @retval gOtherActive değeri
+ * @retval true başka kanal aktif, false hiçbiri aktif değil
  */
 static bool cbGenxBaskaAktifVarMi(const Core_Channel_t *pSelf, int numCalls) {
 
-    (void)pSelf;
+    const Core_Channel_t * const pChannels[] = {
+        
+        &gMono1Cut.runtime.op, 
+        &gMono1Coag.runtime.op,
+        &gMono2Cut.runtime.op, 
+        &gMono2Coag.runtime.op,
+        &gBipolar1Cut.runtime.op, 
+        &gBipolar1Coag.runtime.op,
+        &gBipolar2Cut.runtime.op, 
+        &gBipolar2Coag.runtime.op
+    };
+    
+    bool isActive = gOtherActive;
     (void)numCalls;
 
-    return gOtherActive;
+    for (uint32_t i = 0U; i < (sizeof(pChannels) / sizeof(pChannels[0])); i++) {
+        
+        if ((pSelf != pChannels[i]) && (0U != pChannels[i]->start)) {
+            isActive = true;
+        }
+    }
+
+    return isActive;
 }
 
 /**

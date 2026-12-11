@@ -1618,6 +1618,7 @@ void test_touch_basma_bipolar1CutModOk_validMode_returnsToMain(void) {
     gBipolar1Cut.runtime.user_mode = BIPOLAR_CUTMODE_CUTTING;
     gBipolar1Cut.runtime.user_watt = 100U;
     genx_getVarRetry_ExpectAndReturn(&gBipolar1Cut.runtime.user_mode, gTestBipolarCutCfg.pModeGetCmd, sizeof(gBipolar1Cut.runtime.user_mode), GENX_SUCCESS);
+    bipolar_modKontrol_ExpectAndReturn(&gBipolar1Cut, false); // varsayılan atanmadı
     genx_setPage_ExpectAndReturn(UI_PAGE_MAIN, GENX_SUCCESS);
 // -------------------------------------------------------------
 
@@ -2260,6 +2261,6 @@ void test_touch_bipolarWattKontrol_wattBoundaries(void) {
     gBipolar1Coag.runtime.user_watt = gFakeMaxWatt;
     TEST_ASSERT_TRUE(touch_bipolarWattKontrol(&gBipolar1Coag));
 
-    gBipolar1Coag.runtime.user_watt = gFakeMaxWatt;
+    gBipolar1Coag.runtime.user_watt = gFakeMaxWatt + 1U;
     TEST_ASSERT_FALSE(touch_bipolarWattKontrol(&gBipolar1Coag));
 }

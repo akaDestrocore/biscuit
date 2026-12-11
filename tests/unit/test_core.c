@@ -535,11 +535,38 @@ void test_core_kanalUygula_ref101_bipolar2IsAbsent(void) {
  */
 void test_core_initConfig_validHeader_selectsModel(void) {
 
+    // GENX200 
     TEST_ASSERT_TRUE(loadModel(200U, 102U));
 
     TEST_ASSERT_EQUAL_UINT16(200U, gSeri);
     TEST_ASSERT_EQUAL_UINT16(102U, gRefNo);
     TEST_ASSERT_EQUAL_UINT8(GENX200, gSeriesIdx);
+
+    // GENX 300
+    TEST_ASSERT_TRUE(loadModel(300U, 201U));
+
+    TEST_ASSERT_EQUAL_UINT16(300U, gSeri);
+    TEST_ASSERT_EQUAL_UINT16(201U, gRefNo);
+    TEST_ASSERT_EQUAL_UINT8(GENX300, gSeriesIdx);
+}
+
+/**
+ * @brief Geçersiz başlık modeli ve seriyi seçmemeli
+ * @retval None
+ */
+void test_core_initConfig_invalidHeader_fails(void) {
+// -- Test için hazırlık adımları ------------------------------
+    modelSetup_eraseHeader();
+    gSeri = 0U;
+    gRefNo = 0U;
+    gSeriesIdx = 0U;
+// -------------------------------------------------------------
+
+    TEST_ASSERT_FALSE(loadModel(800U, 201U));
+
+    TEST_ASSERT_EQUAL_UINT16(0U, gSeri);
+    TEST_ASSERT_EQUAL_UINT16(0U, gRefNo);
+    TEST_ASSERT_EQUAL_UINT8(0U, gSeriesIdx);
 }
 
 /**

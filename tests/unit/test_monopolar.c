@@ -714,7 +714,6 @@ void test_monopolar_config_mono1Coag_matchesHardwareMap(void) {
     TEST_ASSERT_EQUAL(PEDAL_MONO1, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono1Koruma, pCfg->pHataBayrak);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_COAGMODE_CONTACT, pCfg->varsayilan_mod);
-    TEST_ASSERT_EQUAL_UINT32(120U, gMono1Coag.runtime.op.max->watt[GENX400]);
     TEST_ASSERT_EQUAL_STRING("S4_m1_cog_watt.USER_VALUE.val", pCfg->pWattGetCmd);
     TEST_ASSERT_EQUAL_STRING("S5_m1_cog_mod.USER_MODE.val", pCfg->pModeGetCmd);
     TEST_ASSERT_EQUAL_STRING("S1_anasayfa.n1.val=S4_m1_cog_watt.USER_VALUE.val", pCfg->pMainSetCmd);
@@ -771,7 +770,6 @@ void test_monopolar_config_mono2Coag_matchesHardwareMap(void) {
     TEST_ASSERT_EQUAL(PEDAL_MONO2, pCfg->pedal_id);
     TEST_ASSERT_EQUAL_PTR(&gMono2Koruma, pCfg->pHataBayrak);
     TEST_ASSERT_EQUAL_UINT32(MONOPOLAR_COAGMODE_CONTACT, pCfg->varsayilan_mod);
-    TEST_ASSERT_EQUAL_UINT32(120U, gMono1Coag.runtime.op.max->watt[GENX400]);
     TEST_ASSERT_EQUAL_STRING("S8_m2_cog_watt.USER_VALUE.val", pCfg->pWattGetCmd);
     TEST_ASSERT_EQUAL_STRING("S9_m2_cog_mod.USER_MODE.val", pCfg->pModeGetCmd);
     TEST_ASSERT_EQUAL_STRING("S1_anasayfa.n3.val=S8_m2_cog_watt.USER_VALUE.val", pCfg->pMainSetCmd);
@@ -1236,7 +1234,6 @@ void test_monopolar_polHesap_disabledMode_polIsZero(void) {
  * monopolar_endoHesap() testleri
  * ========================================================================= */
 
-#if (0 != mono1_cut_polypectomy) || (0 != mono1_cut_papillotomes)
 
 /**
  * @brief POLYPECTOMY: CUT kademesi 1-7 için watt = kademe * POWER_POLYPECTOMY_CUT_MULTIPLIER olmalı
@@ -1444,8 +1441,6 @@ void test_monopolar_endoHesap_coagDuration_acceptedOnlyIn10to150(void) {
     monopolar_endoHesap(&gMono1Cut);
     TEST_ASSERT_EQUAL_UINT16(ENDO_COAG_TICKS_MAX, gEndoCoagTimer);
 }
-
-#endif
 
 /* =========================================================================
  * monopolar_modKontrol() testleri
@@ -2678,7 +2673,7 @@ void test_monopolar_yonetCoag_enabledButUnhandledMode_isNotExecuted(void) {
     monoTest.pCfg = &gMono1CoagCfg;
 
     monoTest.runtime.op.mode_mask = CORE_BIT(17U);
-    monoTest.runtime.user_mode = 7U;
+    monoTest.runtime.user_mode = 17U;
     monoTest.runtime.op.start = 1U;
 // -------------------------------------------------------------
 

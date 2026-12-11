@@ -566,6 +566,7 @@ static void prepareEndoCycle(uint8_t startSay) {
     gEndoCutTicks = 3U;
     gEndoCoagTimer = 10U;
     gEndoCutSay = startSay;
+    gIsEndoEnabled = true;
 
     genx_dacUygula_StubWithCallback(cbGenxDacUygula);
 }
