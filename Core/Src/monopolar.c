@@ -266,10 +266,10 @@ void monopolar_polHesap(Monopolar_Handle_t *pH) {
         }
 
         if (pol < 10U) {
-          pol = 10U;
+            pol = 10U;
         }
 
-        if ((pol < 16.0f) && (pol > offset)) {
+        if (pol < 16.0f) {
 
             pol -= offset;
         }

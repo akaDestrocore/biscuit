@@ -53,7 +53,8 @@ void input_yonet(void) {
         // -- Pedal seçilmedi (Error-3) --------------------------
         basildi = (GPIO_PIN_RESET == HAL_GPIO_ReadPin(CIFT_PEDAL_CUT_GPIO_Port, CIFT_PEDAL_CUT_Pin)) \
                     || (GPIO_PIN_RESET == HAL_GPIO_ReadPin(CIFT_PEDAL_COAG_GPIO_Port, CIFT_PEDAL_COAG_Pin));
-        izinVerildi = (PEDAL_NONE == gSeciliPedal) && (ALARM_PLATE_OFF == gAlarmPlate) && (0U == gPedalError3);
+        izinVerildi = (PEDAL_NONE == gSeciliPedal) && (ALARM_PLATE_OFF == gAlarmPlate) && (0U == gPedalError3) \
+                        && (false == genx_baskaAktifVarMi(NULL));
 
         if (GENX_SUCCESS == genx_sayacBittiMi(basildi && izinVerildi, &gPedalError2Burst)) {
             gPedalError3 = 1U;
