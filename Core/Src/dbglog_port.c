@@ -68,9 +68,9 @@ void dbgPort_flush(void) {
 }
 
 /**
-  * @brief TX ring bufferın içindeki boş alan
-  * @retval Bayt cinsinden boş alan
-  */
+ * @brief TX ring bufferın içindeki boş alan
+ * @retval Bayt cinsinden boş alan
+ */
 uint32_t dbgPort_free(void) {
 
     return LOG_TX_SIZE - (gTxHead - gTxTail);
@@ -93,9 +93,9 @@ int32_t dbgPort_read(void) {
 }
 
 /**
-  * @brief USART kesme işleyicesi
-  * @retval None
-  */
+ * @brief USART kesme işleyicesi
+ * @retval None
+ */
 void dbg_irqHandler(void) {
 
     uint32_t sr = USART1->SR;

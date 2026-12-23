@@ -381,6 +381,7 @@ int main(void)
     while (1)
     {
 		    // dbg_loopMonitor();
+        dbgShell_process();
         alarm_yonet();
         nextion_process();
         plate_yonet();
