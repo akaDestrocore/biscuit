@@ -380,8 +380,10 @@ int main(void)
 
     while (1)
     {
+#if defined(DEBUG)
 		    // dbg_loopMonitor();
         dbgShell_process();
+#endif /* DEBUG */
         alarm_yonet();
         nextion_process();
         plate_yonet();
